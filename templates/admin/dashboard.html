@@ -1,0 +1,223 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('Admin Dashboard') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Admin') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span>{{ _('Dashboard') }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('Admin Dashboard') }}</h1>
+        <p class="page-subtitle">{{ _('System overview and management') }}</p>
+    </div>
+</div>
+
+<!-- Row 1: Users Stats -->
+<div class="row g-3 mb-3">
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-label">{{ _('Total Users') }}</div>
+                    <div class="dash-stat-value">{{ stats.total_users }}</div>
+                </div>
+                <div class="dash-stat-icon green">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-label">{{ _('Registered Sellers') }}</div>
+                    <div class="dash-stat-value">{{ stats.sellers_count }}</div>
+                </div>
+                <div class="dash-stat-icon blue">
+                    <i class="bi bi-person-check-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-label">{{ _('Registered Buyers') }}</div>
+                    <div class="dash-stat-value">{{ stats.buyers_count }}</div>
+                </div>
+                <div class="dash-stat-icon purple">
+                    <i class="bi bi-cart-check-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Platform Activity Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-label">{{ _('Total Listings') }}</div>
+                    <div class="dash-stat-value">{{ stats.total_listings }}</div>
+                </div>
+                <div class="dash-stat-icon amber">
+                    <i class="bi bi-card-list"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-label">{{ _('Active Listings') }}</div>
+                    <div class="dash-stat-value">{{ stats.available_listings }}</div>
+                </div>
+                <div class="dash-stat-icon teal">
+                    <i class="bi bi-box-seam-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-label">{{ _('Total Transactions') }}</div>
+                    <div class="dash-stat-value">{{ stats.total_transactions }}</div>
+                </div>
+                <div class="dash-stat-icon red">
+                    <i class="bi bi-arrow-left-right"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity Tables -->
+<div class="row g-4">
+    <!-- Recent Users -->
+    <div class="col-12 col-lg-6">
+        <div class="dash-section h-100">
+            <div class="dash-section-header">
+                <h2 class="dash-section-title">
+                    <i class="bi bi-people me-2 text-primary"></i>{{ _('Recent Users') }}
+                </h2>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary btn-dash-sm">
+                    {{ _('View All') }} <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                {% if recent_users %}
+                <table class="dash-table">
+                    <thead>
+                        <tr>
+                            <th>{{ _('User') }}</th>
+                            <th>{{ _('Role') }}</th>
+                            <th>{{ _('Status') }}</th>
+                            <th>{{ _('Joined') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in recent_users %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-dark">{{ user.full_name }}</div>
+                                <div class="text-muted small">{{ user.email }}</div>
+                            </td>
+                            <td>
+                                <span class="badge-status badge-{{ user.role }}">
+                                    {{ _(user.role|capitalize) }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge-status badge-{{ user.account_status }}">
+                                    {{ _(user.account_status|capitalize) }}
+                                </span>
+                            </td>
+                            <td class="text-muted small">
+                                {{ user.created_at.strftime('%d %b %Y') if user.created_at and user.created_at.strftime else user.created_at }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-people empty-state-icon"></i>
+                    <div class="empty-state-text">{{ _('No registered users yet') }}</div>
+                    <div class="empty-state-sub">{{ _('New registrations will appear here.') }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Listings -->
+    <div class="col-12 col-lg-6">
+        <div class="dash-section h-100">
+            <div class="dash-section-header">
+                <h2 class="dash-section-title">
+                    <i class="bi bi-card-list me-2 text-primary"></i>{{ _('Recent Listings') }}
+                </h2>
+                <a href="{{ url_for('admin.listings') }}" class="btn btn-sm btn-outline-secondary btn-dash-sm">
+                    {{ _('View All') }} <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                {% if recent_listings %}
+                <table class="dash-table">
+                    <thead>
+                        <tr>
+                            <th>{{ _('Item') }}</th>
+                            <th>{{ _('Seller') }}</th>
+                            <th>{{ _('Weight') }}</th>
+                            <th>{{ _('Est. Price') }}</th>
+                            <th>{{ _('Status') }}</th>
+                            <th>{{ _('Date') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in recent_listings %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-dark">{{ _(item.item_name) }}</div>
+                                <span class="badge bg-light text-muted border small">{{ _(item.category_name) }}</span>
+                            </td>
+                            <td class="small">{{ item.seller_name }}</td>
+                            <td class="small">{{ item.weight_kg }} kg</td>
+                            <td class="small fw-semibold text-success">
+                                {% if item.estimated_price %}₹{{ "%.2f"|format(item.estimated_price|float) }}{% else %}—{% endif %}
+                            </td>
+                            <td>
+                                <span class="badge-status badge-{{ item.listing_status }}">
+                                    {{ _(item.listing_status) }}
+                                </span>
+                            </td>
+                            <td class="text-muted small">
+                                {{ item.created_at.strftime('%d %b %Y') if item.created_at and item.created_at.strftime else item.created_at }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-box-seam empty-state-icon"></i>
+                    <div class="empty-state-text">{{ _('No listings created yet') }}</div>
+                    <div class="empty-state-sub">{{ _('New scrap listings will appear here.') }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

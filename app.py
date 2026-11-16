@@ -1,0 +1,257 @@
+"""
+E-Waste Management System — Main Application
+Flask app factory with blueprint registration, CSRF protection, and production features.
+"""
+
+import os
+import secrets
+import hashlib
+from datetime import timedelta
+from flask import Flask, jsonify, request, session, redirect, url_for, flash, render_template
+from werkzeug.middleware.proxy_fix import ProxyFix
+from config import Config
+
+
+def create_app():
+    """Application factory — creates and configures the Flask app."""
+
+    app = Flask(__name__)
+
+    # ── Configuration ──────────────────────────────────────────
+    app.config['SECRET_KEY'] = Config.SECRET_KEY
+    app.config['MAX_CONTENT_LENGTH'] = Config.MAX_CONTENT_LENGTH
+    app.config['SESSION_COOKIE_HTTPONLY'] = Config.SESSION_COOKIE_HTTPONLY
+    app.config['SESSION_COOKIE_SAMESITE'] = Config.SESSION_COOKIE_SAMESITE
+    app.config['SESSION_COOKIE_SECURE'] = Config.SESSION_COOKIE_SECURE
+    app.config['PREFERRED_URL_SCHEME'] = 'https' if not Config.DEBUG else 'http'
+    app.permanent_session_lifetime = timedelta(days=7)
+
+    # Store custom config for easy access in routes
+    app.config['DB_HOST'] = Config.DB_HOST
+    app.config['DB_PORT'] = Config.DB_PORT
+    app.config['DB_USER'] = Config.DB_USER
+    app.config['DB_PASSWORD'] = Config.DB_PASSWORD
+    app.config['DB_NAME'] = Config.DB_NAME
+    app.config['UPLOAD_FOLDER'] = Config.UPLOAD_FOLDER
+    app.config['ALLOWED_EXTENSIONS'] = Config.ALLOWED_EXTENSIONS
+
+    # ── ProxyFix for Production HTTPS Reverse Proxies ──────────
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
+    # ── Ensure upload directory exists ─────────────────────────
+    upload_path = os.path.join(app.root_path, Config.UPLOAD_FOLDER)
+    os.makedirs(upload_path, exist_ok=True)
+
+    # ── CSRF Protection Helper ─────────────────────────────────
+    def get_csrf_token():
+        if '_csrf_token' not in session:
+            session['_csrf_token'] = secrets.token_hex(32)
+        return session['_csrf_token']
+
+    app.jinja_env.globals['csrf_token'] = get_csrf_token
+
+    @app.context_processor
+    def inject_csrf():
+        return {'csrf_token': get_csrf_token}
+
+    # ── Register Blueprints ────────────────────────────────────
+    from routes.main import main_bp
+    app.register_blueprint(main_bp)
+
+    from routes.auth import auth_bp
+    app.register_blueprint(auth_bp)
+
+    from routes.seller import seller_bp
+    app.register_blueprint(seller_bp)
+
+    from routes.buyer import buyer_bp
+    app.register_blueprint(buyer_bp)
+
+    from routes.admin import admin_bp
+    app.register_blueprint(admin_bp)
+
+    # ── Bilingual i18n System (EN | KN) ───────────────────────
+    from utils.i18n import init_app as init_i18n
+    init_i18n(app)
+
+    # ── Session Validation Hook ────────────────────────────────
+    @app.before_request
+    def validate_session_state():
+        # Validate active session state
+        if 'user_id' in session and request.endpoint and not request.endpoint.startswith('static') and request.endpoint != 'auth.logout':
+            try:
+                from db import execute_query
+                user = execute_query(
+                    "SELECT password_hash, account_status FROM users WHERE user_id = %s",
+                    (session['user_id'],), fetchone=True
+                )
+                if not user or user.get('account_status') != 'active':
+                    session.clear()
+                    flash('Your account is no longer active. Please contact support.', 'warning')
+                    return redirect(url_for('auth.login'))
+
+                # Invalidate if password was changed elsewhere
+                if 'pw_ver' in session:
+                    cur_ver = hashlib.sha256(user['password_hash'].encode('utf-8')).hexdigest()[:16]
+                    if session['pw_ver'] != cur_ver:
+                        cur_lang = session.get('lang', 'en')
+                        session.clear()
+                        session['lang'] = cur_lang
+                        flash('Your session has expired because your password was changed. Please login again.', 'info')
+                        return redirect(url_for('auth.login'))
+            except Exception:
+                pass
+
+    # ── Security Response Headers ──────────────────────────────
+    @app.after_request
+    def add_security_headers(response):
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        return response
+
+    # ── Health Check Endpoint ──────────────────────────────────
+    @app.route('/health')
+    def health_check():
+        """Health check endpoint for Render / Railway uptime monitoring."""
+        db_status = "connected"
+        try:
+            from db import execute_query
+            execute_query("SELECT 1", fetchone=True)
+        except Exception as e:
+            db_status = f"error: {str(e)}"
+
+        is_healthy = (db_status == "connected")
+        return jsonify({
+            'status': 'healthy' if is_healthy else 'degraded',
+            'database': db_status,
+            'service': 'EcoScrap',
+            'environment': Config.ENV
+        }), (200 if is_healthy else 503)
+
+    # ── API: Price Estimation (used by listing forms) ─────────
+    from utils.price_estimator import estimate_price
+
+    @app.route('/api/estimate-price')
+    def api_estimate_price():
+        """Return estimated price for a given item_type, condition, weight."""
+        if 'user_id' not in session:
+            return jsonify({'error': 'Login required'}), 401
+        try:
+            item_type_id = int(request.args.get('item_type_id', 0))
+            condition = request.args.get('condition', '')
+            weight = float(request.args.get('weight', 0))
+            if not item_type_id or not condition or weight <= 0:
+                return jsonify({'error': 'Invalid parameters'}), 400
+            result = estimate_price(item_type_id, condition, weight)
+            if result is None:
+                return jsonify({'error': 'No rate found'}), 404
+            return jsonify(result)
+        except (ValueError, TypeError):
+            return jsonify({'error': 'Invalid parameters'}), 400
+
+    # ── API: AI Image Analysis ──────────────────────────────────
+    from werkzeug.utils import secure_filename as _secure_filename
+    from uuid import uuid4 as _uuid4
+
+    @app.route('/api/ai-analyse', methods=['POST'])
+    def api_ai_analyse():
+        """
+        Accepts a multipart image upload and returns AI analysis JSON.
+        Does NOT save to the database — only analyses and returns results.
+        """
+        if 'user_id' not in session:
+            return jsonify({'error': 'Login required'}), 401
+
+        try:
+            from utils.ai_engine import classify_image, is_model_available
+
+            if not is_model_available():
+                return jsonify({
+                    'success': False,
+                    'model_available': False,
+                    'error': 'AI engine not available. ONNX model missing.',
+                }), 503
+
+            image_file = request.files.get('image')
+            if not image_file or image_file.filename == '':
+                return jsonify({'error': 'No image file provided'}), 400
+
+            allowed = app.config.get('ALLOWED_EXTENSIONS', {'png', 'jpg', 'jpeg', 'webp'})
+            ext = image_file.filename.rsplit('.', 1)[-1].lower() if '.' in image_file.filename else ''
+            if ext not in allowed:
+                return jsonify({'error': f'File format not supported: .{ext}'}), 400
+
+            # Save to uploads directory
+            orig_name = _secure_filename(image_file.filename)
+            prefix = _uuid4().hex[:8]
+            unique_filename = f"{prefix}_{orig_name}"
+            upload_dir = os.path.join(app.root_path, app.config['UPLOAD_FOLDER'])
+            os.makedirs(upload_dir, exist_ok=True)
+            save_path = os.path.join(upload_dir, unique_filename)
+            image_file.save(save_path)
+
+            # Run AI classification
+            result = classify_image(save_path)
+            result['temp_image_path'] = f"uploads/{unique_filename}"
+            result['temp_filename'] = unique_filename
+
+            # Translate presentation labels for active language
+            from utils.i18n import translate, get_current_language
+            cur_lang = get_current_language()
+
+            def _localize_obj(obj):
+                if not isinstance(obj, dict):
+                    return
+                obj['item_label_en'] = obj.get('item_label')
+                obj['category_label_en'] = obj.get('category_label')
+                obj['handling_category_en'] = obj.get('handling_category')
+                obj['material_en'] = obj.get('material')
+                obj['recommended_action_en'] = obj.get('recommended_action')
+
+                obj['item_label_kn'] = translate(obj.get('item_label'), 'kn')
+                obj['category_label_kn'] = translate(obj.get('category_label'), 'kn')
+                obj['handling_category_kn'] = translate(obj.get('handling_category'), 'kn')
+                obj['material_kn'] = translate(obj.get('material'), 'kn')
+                obj['recommended_action_kn'] = translate(obj.get('recommended_action'), 'kn')
+
+                if cur_lang == 'kn':
+                    obj['item_label'] = obj['item_label_kn']
+                    obj['category_label'] = obj['category_label_kn']
+                    obj['handling_category'] = obj['handling_category_kn']
+                    obj['material'] = obj['material_kn']
+                    obj['recommended_action'] = obj['recommended_action_kn']
+                    if 'level_1_category' in obj:
+                        obj['level_1_category'] = translate(obj['level_1_category'], 'kn')
+                    if 'level_3_item' in obj:
+                        obj['level_3_item'] = translate(obj['level_3_item'], 'kn')
+                    if 'level_4_material' in obj:
+                        obj['level_4_material'] = translate(obj['level_4_material'], 'kn')
+                    if 'level_5_recycling_class' in obj:
+                        obj['level_5_recycling_class'] = translate(obj['level_5_recycling_class'], 'kn')
+                    if 'level_6_recommended_action' in obj:
+                        obj['level_6_recommended_action'] = translate(obj['level_6_recommended_action'], 'kn')
+
+            if result.get('primary'):
+                _localize_obj(result['primary'])
+            for det in result.get('detections', []):
+                _localize_obj(det)
+
+            return jsonify(result)
+
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).exception("AI analysis API error: %s", e)
+            return jsonify({'success': False, 'error': str(e)}), 500
+
+    return app
+
+
+# ── Entry Point ────────────────────────────────────────────────
+if __name__ == '__main__':
+    app = create_app()
+    app.run(
+        host=os.getenv('FLASK_HOST', '0.0.0.0'),
+        port=int(os.getenv('FLASK_PORT', 5000)),
+        debug=Config.DEBUG,
+    )

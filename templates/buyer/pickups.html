@@ -1,0 +1,162 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('Pickups') }} - EcoScrap{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Transactions') }}</span>
+<i class="bi bi-chevron-right small mx-1"></i>
+<span>{{ _('Pickups') }}</span>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('Pickup & Delivery Tracking') }}</h1>
+        <p class="page-subtitle">{{ _('Track pickup schedules, logistics, and delivery status for your accepted bids.') }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-primary btn-dash">
+            <i class="bi bi-shop me-1"></i> {{ _('Browse Marketplace') }}
+        </a>
+    </div>
+</div>
+
+<!-- Pickups Section -->
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-truck me-2 text-primary"></i>{{ _('Scheduled Doorstep Pickups') }} ({{ pickups|length }})
+        </h2>
+    </div>
+    <div class="dash-section-body p-0">
+        {% if pickups %}
+        <div class="table-responsive">
+            <table class="dash-table table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>{{ _('Item Name') }} &amp; {{ _('Category') }}</th>
+                        <th>{{ _('Seller') }}</th>
+                        <th>{{ _('Total Value') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th>{{ _('Scheduled Date') }}</th>
+                        <th>{{ _('Pickup Address') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in pickups %}
+                    <tr>
+                        <!-- Item & Category -->
+                        <td>
+                            <div class="fw-semibold text-dark">{{ _(item.item_name) }}</div>
+                            <div class="small text-muted">
+                                {{ _(item.category_name) }} &bull; {{ item.weight_kg }} kg
+                                {% if item.condition_grade %}
+                                <span class="badge-status badge-{{ item.condition_grade }} py-0 px-2 ms-1 text-capitalize" style="font-size: 0.65rem;">
+                                    {{ _(item.condition_grade|capitalize) }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <!-- Seller Details -->
+                        <td>
+                            <div class="fw-medium text-dark">{{ item.seller_name }}</div>
+                            {% if item.seller_phone %}
+                            <div class="small text-muted">
+                                <i class="bi bi-telephone me-1"></i>{{ item.seller_phone }}
+                            </div>
+                            {% endif %}
+                        </td>
+
+                        <!-- Amount & Payment Status -->
+                        <td>
+                            <div class="fw-bold text-primary">₹{{ '{:,.2f}'.format(item.final_amount) }}</div>
+                            <div class="small">
+                                {% if item.payment_status == 'paid' %}
+                                    <span class="text-success"><i class="bi bi-check-circle me-1"></i>{{ _('Completed') }}</span>
+                                {% elif item.payment_status == 'pending' %}
+                                    <span class="text-warning"><i class="bi bi-hourglass-split me-1"></i>{{ _('Pending') }}</span>
+                                {% else %}
+                                    <span class="text-danger"><i class="bi bi-x-circle me-1"></i>{{ _(item.payment_status|capitalize) }}</span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <!-- Pickup Status -->
+                        <td>
+                            {% set p_status = item.pickup_status or 'not_scheduled' %}
+                            <span class="badge-status badge-{{ p_status }} text-capitalize">
+                                {{ _(p_status.replace('_', ' ')|capitalize) }}
+                            </span>
+                            <div class="small text-muted mt-1" style="font-size: 0.72rem;">
+                                Trans: {{ _(item.transaction_status.replace('_', ' ')|capitalize) }}
+                            </div>
+                        </td>
+
+                        <!-- Scheduled Date -->
+                        <td>
+                            {% if item.scheduled_date %}
+                            <div class="fw-medium text-dark">
+                                <i class="bi bi-calendar-event text-primary me-1"></i>
+                                {{ item.scheduled_date.strftime('%d %b %Y') }}
+                            </div>
+                            <div class="small text-muted">
+                                <i class="bi bi-clock me-1"></i>{{ item.scheduled_date.strftime('%I:%M %p') }}
+                            </div>
+                            {% else %}
+                            <span class="text-muted small fst-italic">
+                                <i class="bi bi-dash-circle me-1"></i>{{ _('Pending') }}
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Address -->
+                        <td>
+                            <div class="small" style="max-width: 220px;">
+                                {% if item.pickup_address %}
+                                    <div class="text-dark">{{ item.pickup_address }}</div>
+                                    <div class="text-muted">{{ item.city or '' }}{% if item.pincode %} - {{ item.pincode }}{% endif %}</div>
+                                {% elif item.city %}
+                                    <div class="text-muted">{{ item.city }}{% if item.pincode %} - {{ item.pincode }}{% endif %}</div>
+                                {% else %}
+                                    <span class="text-muted fst-italic">{{ _('Pending') }}</span>
+                                {% endif %}
+                                {% if item.pickup_notes %}
+                                <div class="text-secondary small fst-italic mt-1" style="font-size: 0.72rem;">
+                                    "{{ item.pickup_notes }}"
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <!-- Details Link -->
+                        <td class="text-end">
+                            <a href="{{ url_for('buyer.listing_detail', listing_id=item.listing_id) }}"
+                               class="btn btn-outline-secondary btn-dash-sm" title="{{ _('View Details') }}">
+                                <i class="bi bi-eye me-1"></i>{{ _('View') }}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-5">
+            <div class="empty-state-icon">
+                <i class="bi bi-truck"></i>
+            </div>
+            <div class="empty-state-text">{{ _('No pickups assigned yet') }}</div>
+            <div class="empty-state-sub mb-4">
+                {{ _('Once a seller accepts your bid, transaction details and pickup schedules will appear here.') }}
+            </div>
+            <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-primary btn-dash">
+                <i class="bi bi-shop me-1"></i> {{ _('Explore Marketplace') }}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

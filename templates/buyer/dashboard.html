@@ -1,0 +1,220 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('Buyer Dashboard') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Buyer') }}</span>
+<i class="bi bi-chevron-right small mx-1"></i>
+<span>{{ _('Dashboard') }}</span>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('Buyer Dashboard') }}</h1>
+        <p class="page-subtitle">{{ _('Welcome back') }}, {{ session.get('full_name', 'Buyer') }}! {{ _('Manage your bids and explore available scrap.') }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-primary btn-dash">
+            <i class="bi bi-shop me-1"></i> {{ _('Browse Marketplace') }}
+        </a>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-value">{{ stats.available_listings }}</div>
+                    <div class="dash-stat-label">{{ _('Available in Market') }}</div>
+                </div>
+                <div class="dash-stat-icon green">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-value">{{ stats.total_bids }}</div>
+                    <div class="dash-stat-label">{{ _('My Total Bids') }}</div>
+                </div>
+                <div class="dash-stat-icon blue">
+                    <i class="bi bi-hammer"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-value">{{ stats.accepted_bids }}</div>
+                    <div class="dash-stat-label">{{ _('Accepted Offers') }}</div>
+                </div>
+                <div class="dash-stat-icon amber">
+                    <i class="bi bi-check2-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="dash-stat">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="dash-stat-value">{{ stats.active_transactions }}</div>
+                    <div class="dash-stat-label">{{ _('Active Pickups') }}</div>
+                </div>
+                <div class="dash-stat-icon purple">
+                    <i class="bi bi-truck"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Available Listings Section -->
+<div class="dash-section mb-4">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-shop me-2 text-primary"></i>{{ _('Fresh Scrap in Market') }}
+        </h2>
+        <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-outline-primary btn-dash btn-dash-sm">
+            {{ _('Browse Marketplace') }} <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="dash-section-body">
+        {% if recent_listings %}
+        <div class="row g-3">
+            {% for item in recent_listings %}
+            <div class="col-12 col-md-6 col-xl">
+                <div class="listing-card">
+                    {% if item.image_path %}
+                        {% if item.image_path.startswith('static/') %}
+                            <img src="{{ url_for('static', filename=item.image_path[7:]) }}" alt="{{ item.item_name }}" class="listing-card-img" style="height: 140px;">
+                        {% elif item.image_path.startswith('uploads/') %}
+                            <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.item_name }}" class="listing-card-img" style="height: 140px;">
+                        {% else %}
+                            <img src="{{ url_for('static', filename='uploads/' + item.image_path) }}" alt="{{ item.item_name }}" class="listing-card-img" style="height: 140px;">
+                        {% endif %}
+                    {% else %}
+                        <div class="listing-card-img d-flex align-items-center justify-content-center bg-light text-muted" style="height: 140px;">
+                            <i class="bi bi-box-seam fs-2 opacity-50"></i>
+                        </div>
+                    {% endif %}
+                    <div class="listing-card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="listing-card-category text-truncate">{{ _(item.category_name) }}</span>
+                            <span class="badge-status badge-{{ item.condition_grade }} text-capitalize">{{ _(item.condition_grade|capitalize) }}</span>
+                        </div>
+                        <h3 class="listing-card-title text-truncate mb-2" title="{{ item.item_name }}">{{ _(item.item_name) }}</h3>
+                        <div class="listing-card-details mb-2">
+                            <span class="listing-detail-chip">{{ item.weight_kg }} kg</span>
+                            {% if item.city %}<span class="listing-detail-chip text-truncate" style="max-width: 100px;">{{ item.city }}</span>{% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                            <div>
+                                <small class="text-muted d-block" style="font-size: 0.7rem;">{{ _('Estimated Price') }}</small>
+                                <span class="listing-card-price" style="font-size: 1rem;">
+                                    ₹{{ '{:,.2f}'.format(item.estimated_price) if item.estimated_price else 'N/A' }}
+                                </span>
+                            </div>
+                            <a href="{{ url_for('buyer.listing_detail', listing_id=item.listing_id) }}" class="btn btn-outline-primary btn-dash btn-dash-sm">
+                                {{ _('View') }}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+            <div class="empty-state-icon">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="empty-state-text">{{ _('No items found') }}</div>
+            <div class="empty-state-sub">{{ _('New scrap listings from sellers will appear here once posted.') }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- My Recent Bids Section -->
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-clock-history me-2 text-primary"></i>{{ _('Recent Bids Placed') }}
+        </h2>
+        <a href="{{ url_for('buyer.my_bids') }}" class="btn btn-outline-primary btn-dash btn-dash-sm">
+            {{ _('View All Bids') }} <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="dash-section-body p-0">
+        {% if recent_bids %}
+        <div class="table-responsive">
+            <table class="dash-table table mb-0">
+                <thead>
+                    <tr>
+                        <th>{{ _('Item Name') }}</th>
+                        <th>{{ _('Category') }}</th>
+                        <th>{{ _('Weight') }}</th>
+                        <th>{{ _('Your Bid') }}</th>
+                        <th>{{ _('Estimated Price') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th>{{ _('Date') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bid in recent_bids %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('buyer.listing_detail', listing_id=bid.listing_id) }}" class="fw-semibold text-dark text-decoration-none">
+                                {{ _(bid.item_name) }}
+                            </a>
+                        </td>
+                        <td><span class="text-muted">{{ _(bid.category_name) }}</span></td>
+                        <td>{{ bid.weight_kg }} kg</td>
+                        <td class="fw-bold text-primary">₹{{ '{:,.2f}'.format(bid.bid_amount) }}</td>
+                        <td>₹{{ '{:,.2f}'.format(bid.estimated_price) if bid.estimated_price else 'N/A' }}</td>
+                        <td>
+                            <span class="badge-status badge-{{ bid.bid_status }} text-capitalize">
+                                {{ _(bid.bid_status|capitalize) }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="text-muted small">
+                                {{ bid.created_at.strftime('%d %b %Y, %I:%M %p') if bid.created_at else '—' }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('buyer.listing_detail', listing_id=bid.listing_id) }}" class="btn btn-outline-secondary btn-dash btn-dash-sm">
+                                <i class="bi bi-eye me-1"></i>{{ _('View') }}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+            <div class="empty-state-icon">
+                <i class="bi bi-hammer"></i>
+            </div>
+            <div class="empty-state-text">{{ _('No bids placed yet') }}</div>
+            <div class="empty-state-sub mb-3">{{ _('Explore available items in the marketplace and submit competitive bids.') }}</div>
+            <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-primary btn-dash">
+                <i class="bi bi-shop me-1"></i> {{ _('Explore Marketplace') }}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

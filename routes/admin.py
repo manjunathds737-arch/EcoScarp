@@ -1,0 +1,742 @@
+"""
+Admin routes — Dashboard, Users, Categories, Item Types, Price Rates, Listings, Bids, and Pickups.
+"""
+
+from decimal import Decimal
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, g
+from db import execute_query
+from utils.auth_helpers import login_required, role_required
+from utils.notifications import create_notification, get_unread_count
+from utils.price_estimator import get_all_rates
+
+admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
+
+
+@admin_bp.before_request
+def inject_unread():
+    """Inject unread notifications count for the current admin user."""
+    if 'user_id' in session:
+        g.unread_count = get_unread_count(session['user_id'])
+
+
+@admin_bp.context_processor
+def admin_context():
+    """Context processor exposing unread_count to admin templates."""
+    return {'unread_count': getattr(g, 'unread_count', 0)}
+
+
+# ── 1. Admin Dashboard ─────────────────────────────────────────
+
+@admin_bp.route('/dashboard', methods=['GET'])
+@login_required
+@role_required('admin')
+def dashboard():
+    """Admin dashboard with comprehensive system statistics and recent activity."""
+
+    # Stats queries
+    users_stat = execute_query(
+        """SELECT
+            COUNT(*) AS total_users,
+            SUM(CASE WHEN role = 'seller' THEN 1 ELSE 0 END) AS sellers_count,
+            SUM(CASE WHEN role = 'buyer' THEN 1 ELSE 0 END) AS buyers_count
+           FROM users""",
+        fetchone=True
+    ) or {}
+
+    listings_stat = execute_query(
+        """SELECT
+            COUNT(*) AS total_listings,
+            SUM(CASE WHEN listing_status = 'available' THEN 1 ELSE 0 END) AS available_listings,
+            SUM(CASE WHEN listing_status = 'completed' THEN 1 ELSE 0 END) AS completed_listings
+           FROM listings""",
+        fetchone=True
+    ) or {}
+
+    bids_stat = execute_query(
+        """SELECT
+            COUNT(*) AS total_bids,
+            SUM(CASE WHEN bid_status = 'accepted' THEN 1 ELSE 0 END) AS accepted_bids
+           FROM bids""",
+        fetchone=True
+    ) or {}
+
+    transactions_stat = execute_query(
+        "SELECT COUNT(*) AS total_transactions FROM transactions",
+        fetchone=True
+    ) or {}
+
+    stats = {
+        'total_users': users_stat.get('total_users') or 0,
+        'sellers_count': users_stat.get('sellers_count') or 0,
+        'buyers_count': users_stat.get('buyers_count') or 0,
+        'total_listings': listings_stat.get('total_listings') or 0,
+        'available_listings': listings_stat.get('available_listings') or 0,
+        'completed_listings': listings_stat.get('completed_listings') or 0,
+        'total_bids': bids_stat.get('total_bids') or 0,
+        'accepted_bids': bids_stat.get('accepted_bids') or 0,
+        'total_transactions': transactions_stat.get('total_transactions') or 0,
+    }
+
+    # Recent users (last 5)
+    recent_users = execute_query(
+        """SELECT user_id, full_name, email, phone, role, account_status, created_at
+           FROM users
+           ORDER BY created_at DESC
+           LIMIT 5""",
+        fetchall=True
+    ) or []
+
+    # Recent listings (last 5)
+    recent_listings = execute_query(
+        """SELECT l.listing_id, l.weight_kg, l.condition_grade, l.estimated_price,
+                  l.listing_status, l.created_at,
+                  it.item_name, c.category_name, u.full_name AS seller_name
+           FROM listings l
+           JOIN item_types it ON l.item_type_id = it.item_type_id
+           JOIN categories c ON it.category_id = c.category_id
+           JOIN users u ON l.seller_id = u.user_id
+           ORDER BY l.created_at DESC
+           LIMIT 5""",
+        fetchall=True
+    ) or []
+
+    return render_template(
+        'admin/dashboard.html',
+        stats=stats,
+        recent_users=recent_users,
+        recent_listings=recent_listings
+    )
+
+
+# ── 2. Users Management ────────────────────────────────────────
+
+@admin_bp.route('/users', methods=['GET'])
+@login_required
+@role_required('admin')
+def users():
+    """Users management page with filtering by role and status."""
+    role_filter = request.args.get('role', '').strip().lower()
+    status_filter = request.args.get('status', '').strip().lower()
+
+    query = """SELECT user_id, full_name, email, phone, role, account_status, created_at
+               FROM users
+               WHERE 1=1"""
+    params = []
+
+    valid_roles = ('seller', 'buyer', 'admin')
+    valid_statuses = ('active', 'inactive', 'blocked')
+
+    if role_filter in valid_roles:
+        query += " AND role = %s"
+        params.append(role_filter)
+    else:
+        role_filter = ''
+
+    if status_filter in valid_statuses:
+        query += " AND account_status = %s"
+        params.append(status_filter)
+    else:
+        status_filter = ''
+
+    query += " ORDER BY created_at DESC"
+
+    user_list = execute_query(
+        query,
+        tuple(params) if params else None,
+        fetchall=True
+    ) or []
+
+    return render_template(
+        'admin/users.html',
+        users=user_list,
+        current_role=role_filter,
+        current_status=status_filter
+    )
+
+
+# ── 3. Toggle User Status ──────────────────────────────────────
+
+@admin_bp.route('/users/<int:user_id>/toggle-status', methods=['POST'])
+@login_required
+@role_required('admin')
+def toggle_user_status(user_id):
+    """Toggle a user's account status between active and blocked."""
+    current_admin_id = session.get('user_id')
+
+    # Prevent admin from blocking themselves
+    if user_id == current_admin_id:
+        flash('You cannot block your own admin account.', 'danger')
+        return redirect(url_for('admin.users'))
+
+    user = execute_query(
+        "SELECT user_id, full_name, account_status FROM users WHERE user_id = %s",
+        (user_id,),
+        fetchone=True
+    )
+
+    if not user:
+        flash('User not found.', 'danger')
+        return redirect(url_for('admin.users'))
+
+    # If active -> blocked; if blocked/inactive -> active
+    new_status = 'blocked' if user['account_status'] == 'active' else 'active'
+
+    execute_query(
+        "UPDATE users SET account_status = %s, updated_at = NOW() WHERE user_id = %s",
+        (new_status, user_id),
+        commit=True
+    )
+
+    action_text = 'blocked' if new_status == 'blocked' else 'activated'
+    flash(f"User '{user['full_name']}' has been {action_text}.", 'success')
+    return redirect(url_for('admin.users'))
+
+
+# ── 4. Categories Management ───────────────────────────────────
+
+@admin_bp.route('/categories', methods=['GET'])
+@login_required
+@role_required('admin')
+def categories():
+    """Categories management listing with item types count."""
+    category_list = execute_query(
+        """SELECT c.category_id, c.category_name, c.description, c.created_at,
+                  COUNT(it.item_type_id) AS item_types_count
+           FROM categories c
+           LEFT JOIN item_types it ON c.category_id = it.category_id
+           GROUP BY c.category_id, c.category_name, c.description, c.created_at
+           ORDER BY c.category_name ASC""",
+        fetchall=True
+    ) or []
+
+    return render_template('admin/categories.html', categories=category_list)
+
+
+# ── 5. Add New Category ────────────────────────────────────────
+
+@admin_bp.route('/categories', methods=['POST'])
+@login_required
+@role_required('admin')
+def add_category():
+    """Add a new category."""
+    category_name = request.form.get('category_name', '').strip()
+    description = request.form.get('description', '').strip()
+
+    if not category_name:
+        flash('Category name cannot be empty.', 'danger')
+        return redirect(url_for('admin.categories'))
+
+    if len(category_name) > 100:
+        flash('Category name must not exceed 100 characters.', 'danger')
+        return redirect(url_for('admin.categories'))
+
+    # Check for duplicate category name
+    existing = execute_query(
+        "SELECT category_id FROM categories WHERE LOWER(category_name) = LOWER(%s)",
+        (category_name,),
+        fetchone=True
+    )
+    if existing:
+        flash(f"A category named '{category_name}' already exists.", 'danger')
+        return redirect(url_for('admin.categories'))
+
+    try:
+        execute_query(
+            "INSERT INTO categories (category_name, description) VALUES (%s, %s)",
+            (category_name, description if description else None),
+            commit=True
+        )
+        flash(f"Category '{category_name}' created successfully.", 'success')
+    except Exception as e:
+        flash(f'Failed to add category: {str(e)}', 'danger')
+
+    return redirect(url_for('admin.categories'))
+
+
+# ── 6. Delete Category ─────────────────────────────────────────
+
+@admin_bp.route('/categories/<int:category_id>/delete', methods=['POST'])
+@login_required
+@role_required('admin')
+def delete_category(category_id):
+    """Delete a category only if no item types reference it."""
+    category = execute_query(
+        "SELECT category_id, category_name FROM categories WHERE category_id = %s",
+        (category_id,),
+        fetchone=True
+    )
+
+    if not category:
+        flash('Category not found.', 'danger')
+        return redirect(url_for('admin.categories'))
+
+    # Check for referencing item types
+    in_use = execute_query(
+        "SELECT COUNT(*) AS cnt FROM item_types WHERE category_id = %s",
+        (category_id,),
+        fetchone=True
+    )
+    if in_use and in_use['cnt'] > 0:
+        flash(f"Cannot delete '{category['category_name']}': it contains {in_use['cnt']} item type(s). Delete or reassign those item types first.", 'danger')
+        return redirect(url_for('admin.categories'))
+
+    try:
+        execute_query(
+            "DELETE FROM categories WHERE category_id = %s",
+            (category_id,),
+            commit=True
+        )
+        flash(f"Category '{category['category_name']}' deleted successfully.", 'success')
+    except Exception as e:
+        flash(f'Failed to delete category: {str(e)}', 'danger')
+
+    return redirect(url_for('admin.categories'))
+
+
+# ── 7. Item Types Management ───────────────────────────────────
+
+@admin_bp.route('/item-types', methods=['GET'])
+@login_required
+@role_required('admin')
+def item_types():
+    """Item types management page with category names and price rates count."""
+    item_types_list = execute_query(
+        """SELECT it.item_type_id, it.item_name, it.description, it.created_at,
+                  c.category_id, c.category_name,
+                  COUNT(pr.rate_id) AS rates_count
+           FROM item_types it
+           JOIN categories c ON it.category_id = c.category_id
+           LEFT JOIN price_rates pr ON it.item_type_id = pr.item_type_id
+           GROUP BY it.item_type_id, it.item_name, it.description, it.created_at,
+                    c.category_id, c.category_name
+           ORDER BY c.category_name ASC, it.item_name ASC""",
+        fetchall=True
+    ) or []
+
+    categories_list = execute_query(
+        "SELECT category_id, category_name FROM categories ORDER BY category_name ASC",
+        fetchall=True
+    ) or []
+
+    return render_template(
+        'admin/item_types.html',
+        item_types=item_types_list,
+        categories=categories_list
+    )
+
+
+# ── 8. Add New Item Type ───────────────────────────────────────
+
+@admin_bp.route('/item-types', methods=['POST'])
+@login_required
+@role_required('admin')
+def add_item_type():
+    """Add a new item type under a category."""
+    item_name = request.form.get('item_name', '').strip()
+    category_id = request.form.get('category_id', '').strip()
+    description = request.form.get('description', '').strip()
+
+    if not item_name:
+        flash('Item type name is required.', 'danger')
+        return redirect(url_for('admin.item_types'))
+
+    if not category_id or not category_id.isdigit():
+        flash('Please select a valid category.', 'danger')
+        return redirect(url_for('admin.item_types'))
+
+    # Check category existence
+    cat = execute_query(
+        "SELECT category_id FROM categories WHERE category_id = %s",
+        (int(category_id),),
+        fetchone=True
+    )
+    if not cat:
+        flash('Selected category does not exist.', 'danger')
+        return redirect(url_for('admin.item_types'))
+
+    # Check duplicate item name
+    existing = execute_query(
+        "SELECT item_type_id FROM item_types WHERE LOWER(item_name) = LOWER(%s)",
+        (item_name,),
+        fetchone=True
+    )
+    if existing:
+        flash(f"An item type named '{item_name}' already exists.", 'danger')
+        return redirect(url_for('admin.item_types'))
+
+    try:
+        execute_query(
+            """INSERT INTO item_types (category_id, item_name, description)
+               VALUES (%s, %s, %s)""",
+            (int(category_id), item_name, description if description else None),
+            commit=True
+        )
+        flash(f"Item type '{item_name}' added successfully.", 'success')
+    except Exception as e:
+        flash(f'Failed to add item type: {str(e)}', 'danger')
+
+    return redirect(url_for('admin.item_types'))
+
+
+# ── 9. Price Rates Management ──────────────────────────────────
+
+@admin_bp.route('/price-rates', methods=['GET'])
+@login_required
+@role_required('admin')
+def price_rates():
+    """Price rates management page showing all rates with inline edit and add forms."""
+    rates_list = get_all_rates()
+
+    item_types_list = execute_query(
+        """SELECT it.item_type_id, it.item_name, c.category_name
+           FROM item_types it
+           JOIN categories c ON it.category_id = c.category_id
+           ORDER BY c.category_name ASC, it.item_name ASC""",
+        fetchall=True
+    ) or []
+
+    return render_template(
+        'admin/price_rates.html',
+        rates=rates_list,
+        item_types=item_types_list
+    )
+
+
+# ── 10. Update Price Rate ──────────────────────────────────────
+
+@admin_bp.route('/price-rates/<int:rate_id>/update', methods=['POST'])
+@login_required
+@role_required('admin')
+def update_price_rate(rate_id):
+    """Update an existing rate per kg in price_rates."""
+    rate_str = request.form.get('rate_per_kg', '').strip()
+
+    try:
+        rate_val = Decimal(rate_str)
+        if rate_val <= 0:
+            raise ValueError()
+    except (ValueError, TypeError):
+        flash('Please enter a valid positive number for rate per kg.', 'danger')
+        return redirect(url_for('admin.price_rates'))
+
+    # Verify rate exists
+    rate_row = execute_query(
+        """SELECT pr.rate_id, it.item_name, pr.condition_grade
+           FROM price_rates pr
+           JOIN item_types it ON pr.item_type_id = it.item_type_id
+           WHERE pr.rate_id = %s""",
+        (rate_id,),
+        fetchone=True
+    )
+    if not rate_row:
+        flash('Price rate record not found.', 'danger')
+        return redirect(url_for('admin.price_rates'))
+
+    try:
+        execute_query(
+            "UPDATE price_rates SET rate_per_kg = %s, updated_at = NOW() WHERE rate_id = %s",
+            (rate_val, rate_id),
+            commit=True
+        )
+        flash(f"Rate for {rate_row['item_name']} ({rate_row['condition_grade']}) updated to ₹{rate_val:.2f}/kg.", 'success')
+    except Exception as e:
+        flash(f'Failed to update price rate: {str(e)}', 'danger')
+
+    return redirect(url_for('admin.price_rates'))
+
+
+# ── 11. Add New Price Rate ─────────────────────────────────────
+
+@admin_bp.route('/price-rates/add', methods=['POST'])
+@login_required
+@role_required('admin')
+def add_price_rate():
+    """Add a new baseline price rate."""
+    item_type_id_str = request.form.get('item_type_id', '').strip()
+    condition_grade = request.form.get('condition_grade', '').strip().lower()
+    rate_str = request.form.get('rate_per_kg', '').strip()
+
+    if not item_type_id_str or not item_type_id_str.isdigit():
+        flash('Please select an item type.', 'danger')
+        return redirect(url_for('admin.price_rates'))
+
+    item_type_id = int(item_type_id_str)
+
+    if condition_grade not in ('good', 'fair', 'poor'):
+        flash('Please select a valid condition grade (good, fair, or poor).', 'danger')
+        return redirect(url_for('admin.price_rates'))
+
+    try:
+        rate_val = Decimal(rate_str)
+        if rate_val <= 0:
+            raise ValueError()
+    except (ValueError, TypeError):
+        flash('Please enter a valid positive number for rate per kg.', 'danger')
+        return redirect(url_for('admin.price_rates'))
+
+    # Check if active rate already exists for this item and condition
+    existing = execute_query(
+        """SELECT rate_id FROM price_rates
+           WHERE item_type_id = %s AND condition_grade = %s AND is_active = 1""",
+        (item_type_id, condition_grade),
+        fetchone=True
+    )
+    if existing:
+        flash('An active price rate already exists for this item and condition. Please update the existing rate instead.', 'danger')
+        return redirect(url_for('admin.price_rates'))
+
+    try:
+        execute_query(
+            """INSERT INTO price_rates (item_type_id, condition_grade, rate_per_kg, valid_from, is_active)
+               VALUES (%s, %s, %s, CURDATE(), 1)""",
+            (item_type_id, condition_grade, rate_val),
+            commit=True
+        )
+        flash('New price rate added successfully.', 'success')
+    except Exception as e:
+        flash(f'Failed to add price rate: {str(e)}', 'danger')
+
+    return redirect(url_for('admin.price_rates'))
+
+
+# ── 12. Monitor Listings ───────────────────────────────────────
+
+@admin_bp.route('/listings', methods=['GET'])
+@login_required
+@role_required('admin')
+def listings():
+    """Monitor all listings across the platform with status filtering."""
+    status_filter = request.args.get('status', '').strip().lower()
+
+    valid_statuses = ('pending', 'available', 'bid_selected', 'pickup_scheduled', 'completed', 'cancelled')
+
+    query = """SELECT l.listing_id, l.seller_id, l.item_type_id, l.image_path,
+                      l.predicted_item_name, l.ai_confidence, l.identification_method,
+                      l.weight_kg, l.condition_grade, l.estimated_rate_per_kg,
+                      l.estimated_price, l.pickup_address, l.city, l.state, l.pincode,
+                      l.listing_status, l.description, l.created_at,
+                      it.item_name, c.category_name,
+                      u.full_name AS seller_name, u.email AS seller_email
+               FROM listings l
+               JOIN item_types it ON l.item_type_id = it.item_type_id
+               JOIN categories c ON it.category_id = c.category_id
+               JOIN users u ON l.seller_id = u.user_id
+               WHERE 1=1"""
+    params = []
+
+    if status_filter in valid_statuses:
+        query += " AND l.listing_status = %s"
+        params.append(status_filter)
+    else:
+        status_filter = ''
+
+    query += " ORDER BY l.created_at DESC"
+
+    listing_list = execute_query(
+        query,
+        tuple(params) if params else None,
+        fetchall=True
+    ) or []
+
+    return render_template(
+        'admin/listings.html',
+        listings=listing_list,
+        current_status=status_filter
+    )
+
+
+# ── 13. Monitor Bids ───────────────────────────────────────────
+
+@admin_bp.route('/bids', methods=['GET'])
+@login_required
+@role_required('admin')
+def bids():
+    """Monitor all bids across the platform with status filtering."""
+    status_filter = request.args.get('status', '').strip().lower()
+
+    valid_statuses = ('pending', 'accepted', 'rejected', 'withdrawn')
+
+    query = """SELECT b.bid_id, b.listing_id, b.buyer_id, b.bid_amount, b.message,
+                      b.bid_status, b.created_at,
+                      it.item_name, c.category_name,
+                      buyer.full_name AS buyer_name, buyer.email AS buyer_email,
+                      seller.full_name AS seller_name, seller.email AS seller_email
+               FROM bids b
+               JOIN listings l ON b.listing_id = l.listing_id
+               JOIN item_types it ON l.item_type_id = it.item_type_id
+               JOIN categories c ON it.category_id = c.category_id
+               JOIN users buyer ON b.buyer_id = buyer.user_id
+               JOIN users seller ON l.seller_id = seller.user_id
+               WHERE 1=1"""
+    params = []
+
+    if status_filter in valid_statuses:
+        query += " AND b.bid_status = %s"
+        params.append(status_filter)
+    else:
+        status_filter = ''
+
+    query += " ORDER BY b.created_at DESC"
+
+    bid_list = execute_query(
+        query,
+        tuple(params) if params else None,
+        fetchall=True
+    ) or []
+
+    return render_template(
+        'admin/bids.html',
+        bids=bid_list,
+        current_status=status_filter
+    )
+
+
+# ── 14. Monitor Pickups ────────────────────────────────────────
+
+@admin_bp.route('/pickups', methods=['GET'])
+@login_required
+@role_required('admin')
+def pickups():
+    """Monitor and manage all pickup logistics with status filtering."""
+    status_filter = request.args.get('status', '').strip().lower()
+
+    valid_statuses = ('not_scheduled', 'scheduled', 'collected', 'delivered', 'cancelled')
+
+    query = """SELECT pd.pickup_id, pd.transaction_id, pd.pickup_address, pd.city, pd.pincode,
+                      pd.latitude, pd.longitude, pd.scheduled_date, pd.pickup_status,
+                      pd.pickup_notes, pd.created_at, pd.updated_at,
+                      t.final_amount, t.transaction_status, t.payment_status,
+                      l.listing_id, it.item_name, c.category_name,
+                      buyer.user_id AS buyer_id, buyer.full_name AS buyer_name, buyer.phone AS buyer_phone,
+                      seller.user_id AS seller_id, seller.full_name AS seller_name, seller.phone AS seller_phone
+               FROM pickup_details pd
+               JOIN transactions t ON pd.transaction_id = t.transaction_id
+               JOIN listings l ON t.listing_id = l.listing_id
+               JOIN item_types it ON l.item_type_id = it.item_type_id
+               JOIN categories c ON it.category_id = c.category_id
+               JOIN users buyer ON t.buyer_id = buyer.user_id
+               JOIN users seller ON t.seller_id = seller.user_id
+               WHERE 1=1"""
+    params = []
+
+    if status_filter in valid_statuses:
+        query += " AND pd.pickup_status = %s"
+        params.append(status_filter)
+    else:
+        status_filter = ''
+
+    query += " ORDER BY pd.created_at DESC"
+
+    pickup_list = execute_query(
+        query,
+        tuple(params) if params else None,
+        fetchall=True
+    ) or []
+
+    return render_template(
+        'admin/pickups.html',
+        pickups=pickup_list,
+        current_status=status_filter
+    )
+
+
+# ── 15. Update Pickup Status ───────────────────────────────────
+
+@admin_bp.route('/pickups/<int:pickup_id>/update-status', methods=['POST'])
+@login_required
+@role_required('admin')
+def update_pickup_status(pickup_id):
+    """Update pickup status, optional scheduled date, notifications, and cascade completions."""
+    new_status = request.form.get('pickup_status', '').strip().lower()
+    scheduled_date_raw = request.form.get('scheduled_date', '').strip()
+
+    valid_statuses = ('not_scheduled', 'scheduled', 'collected', 'delivered', 'cancelled')
+    if new_status not in valid_statuses:
+        flash('Invalid pickup status selected.', 'danger')
+        return redirect(url_for('admin.pickups'))
+
+    # Retrieve pickup, transaction, and party details
+    pickup = execute_query(
+        """SELECT pd.pickup_id, pd.transaction_id, pd.pickup_status, pd.scheduled_date,
+                  t.listing_id, t.seller_id, t.buyer_id, it.item_name
+           FROM pickup_details pd
+           JOIN transactions t ON pd.transaction_id = t.transaction_id
+           JOIN listings l ON t.listing_id = l.listing_id
+           JOIN item_types it ON l.item_type_id = it.item_type_id
+           WHERE pd.pickup_id = %s""",
+        (pickup_id,),
+        fetchone=True
+    )
+
+    if not pickup:
+        flash('Pickup details not found.', 'danger')
+        return redirect(url_for('admin.pickups'))
+
+    # Handle scheduled date if status is 'scheduled'
+    scheduled_date_val = None
+    if new_status == 'scheduled':
+        if scheduled_date_raw:
+            # datetime-local sends YYYY-MM-DDTHH:MM -> convert to YYYY-MM-DD HH:MM:SS
+            scheduled_date_val = scheduled_date_raw.replace('T', ' ')
+            if len(scheduled_date_val) == 16:
+                scheduled_date_val += ':00'
+        else:
+            # retain existing scheduled_date if already set
+            scheduled_date_val = pickup['scheduled_date']
+
+    try:
+        if new_status == 'scheduled' and scheduled_date_val:
+            execute_query(
+                """UPDATE pickup_details
+                   SET pickup_status = %s, scheduled_date = %s, updated_at = NOW()
+                   WHERE pickup_id = %s""",
+                (new_status, scheduled_date_val, pickup_id),
+                commit=True
+            )
+            # Update listing status to pickup_scheduled
+            execute_query(
+                "UPDATE listings SET listing_status = 'pickup_scheduled', updated_at = NOW() WHERE listing_id = %s",
+                (pickup['listing_id'],),
+                commit=True
+            )
+        else:
+            execute_query(
+                """UPDATE pickup_details
+                   SET pickup_status = %s, updated_at = NOW()
+                   WHERE pickup_id = %s""",
+                (new_status, pickup_id),
+                commit=True
+            )
+
+        # If delivered, mark transaction and listing as completed
+        if new_status == 'delivered':
+            execute_query(
+                """UPDATE transactions
+                   SET transaction_status = 'completed', completed_at = NOW()
+                   WHERE transaction_id = %s""",
+                (pickup['transaction_id'],),
+                commit=True
+            )
+            execute_query(
+                "UPDATE listings SET listing_status = 'completed', updated_at = NOW() WHERE listing_id = %s",
+                (pickup['listing_id'],),
+                commit=True
+            )
+
+        # Notify both seller and buyer
+        status_readable = new_status.replace('_', ' ').title()
+        item_title = pickup['item_name']
+        title = f"Pickup Status: {status_readable}"
+        message = f"The pickup status for your transaction on '{item_title}' has been updated to {status_readable}."
+        if new_status == 'scheduled' and scheduled_date_val:
+            message += f" Scheduled for: {scheduled_date_val}."
+
+        create_notification(pickup['seller_id'], title, message, 'pickup_update')
+        create_notification(pickup['buyer_id'], title, message, 'pickup_update')
+
+        flash(f"Pickup status successfully updated to '{status_readable}'.", 'success')
+
+    except Exception as e:
+        flash(f'Failed to update pickup status: {str(e)}', 'danger')
+
+    return redirect(url_for('admin.pickups'))

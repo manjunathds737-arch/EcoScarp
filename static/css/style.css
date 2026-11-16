@@ -1,0 +1,437 @@
+/* =============================================
+   E-Waste Management System — Custom Styles
+   Built on Bootstrap 5.3
+   ============================================= */
+
+/* ---------- CSS Custom Properties ---------- */
+:root {
+    --primary: #0d9668;
+    --primary-dark: #087a54;
+    --primary-light: #e6f7f1;
+    --secondary: #1e293b;
+    --accent: #f59e0b;
+    --accent-light: #fef3c7;
+    --gradient-start: #0d9668;
+    --gradient-end: #065f46;
+    --gradient-accent: #047857;
+    --bg-light: #f8fafc;
+    --text-dark: #1e293b;
+    --text-muted: #64748b;
+    --border-color: #e2e8f0;
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+    --card-shadow-hover: 0 10px 25px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06);
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---------- Global ---------- */
+body {
+    font-family: 'Inter', 'Noto Sans Kannada', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--text-dark);
+    background: var(--bg-light);
+    line-height: 1.6;
+}
+
+a {
+    color: var(--primary);
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+a:hover {
+    color: var(--primary-dark);
+}
+
+/* ---------- Navbar ---------- */
+.navbar-custom {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.75rem 0;
+    transition: var(--transition);
+}
+
+.navbar-custom.scrolled {
+    box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+}
+
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.4rem;
+    color: var(--primary) !important;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.navbar-brand i {
+    font-size: 1.6rem;
+}
+
+.nav-link {
+    font-weight: 500;
+    color: var(--text-dark) !important;
+    padding: 0.5rem 1rem !important;
+    border-radius: 8px;
+    transition: var(--transition);
+}
+
+.nav-link:hover,
+.nav-link.active {
+    color: var(--primary) !important;
+    background: var(--primary-light);
+}
+
+/* ---------- Buttons ---------- */
+.btn-primary-custom {
+    background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+    border: none;
+    color: #fff;
+    font-weight: 600;
+    padding: 0.65rem 1.75rem;
+    border-radius: 10px;
+    transition: var(--transition);
+    box-shadow: 0 4px 12px rgba(13, 150, 104, 0.3);
+}
+
+.btn-primary-custom:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(13, 150, 104, 0.4);
+    color: #fff;
+    background: linear-gradient(135deg, var(--primary-dark), var(--gradient-end));
+}
+
+.btn-outline-custom {
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+    padding: 0.6rem 1.75rem;
+    border-radius: 10px;
+    background: transparent;
+    transition: var(--transition);
+}
+
+.btn-outline-custom:hover {
+    background: var(--primary);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(13, 150, 104, 0.3);
+}
+
+/* ---------- Hero Section ---------- */
+.hero-section {
+    background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-accent) 50%, var(--gradient-end) 100%);
+    color: #fff;
+    padding: 7rem 0 5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 600px;
+    height: 600px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 50%;
+}
+
+.hero-section::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    left: -10%;
+    width: 400px;
+    height: 400px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 50%;
+}
+
+.hero-section h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 1.25rem;
+}
+
+.hero-section p {
+    font-size: 1.15rem;
+    opacity: 0.9;
+    max-width: 600px;
+}
+
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    padding: 0.4rem 1rem;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- Cards ---------- */
+.card-custom {
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--card-shadow);
+    transition: var(--transition);
+    overflow: hidden;
+}
+
+.card-custom:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--card-shadow-hover);
+}
+
+.card-custom .card-body {
+    padding: 1.75rem;
+}
+
+.card-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.card-icon.green {
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.card-icon.amber {
+    background: var(--accent-light);
+    color: var(--accent);
+}
+
+.card-icon.blue {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.card-icon.purple {
+    background: #ede9fe;
+    color: #7c3aed;
+}
+
+/* ---------- Stats Section ---------- */
+.stat-card {
+    text-align: center;
+    padding: 2rem 1.5rem;
+}
+
+.stat-card .stat-number {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+}
+
+.stat-card .stat-label {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+/* ---------- How It Works ---------- */
+.step-number {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin: 0 auto 1rem;
+    box-shadow: 0 4px 12px rgba(13, 150, 104, 0.3);
+}
+
+/* ---------- Section Headings ---------- */
+.section-heading {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.section-heading h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+}
+
+.section-heading p {
+    color: var(--text-muted);
+    font-size: 1.05rem;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.section-divider {
+    width: 60px;
+    height: 4px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 2px;
+    margin: 0 auto 1rem;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+    background: var(--secondary);
+    color: #cbd5e1;
+    padding: 3rem 0 1.5rem;
+}
+
+.footer h5 {
+    color: #fff;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.footer a {
+    color: #94a3b8;
+    transition: var(--transition);
+}
+
+.footer a:hover {
+    color: var(--primary);
+}
+
+.footer-bottom {
+    border-top: 1px solid #334155;
+    padding-top: 1.5rem;
+    margin-top: 2rem;
+}
+
+/* ---------- Flash Messages ---------- */
+.alert-dismissible {
+    border: none;
+    border-radius: 12px;
+    font-weight: 500;
+    box-shadow: var(--card-shadow);
+}
+
+/* ---------- Utilities ---------- */
+.text-gradient {
+    background: linear-gradient(135deg, var(--gradient-start), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.bg-gradient-primary {
+    background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+}
+
+.rounded-xl {
+    border-radius: 16px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+    .hero-section {
+        padding: 5rem 0 3rem;
+    }
+
+    .hero-section h1 {
+        font-size: 2rem;
+    }
+
+    .stat-card .stat-number {
+        font-size: 2rem;
+    }
+}
+
+/* ---------- Auth Forms ---------- */
+.form-control:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 150, 104, 0.15);
+}
+
+.form-control-lg {
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    border-color: var(--border-color);
+}
+
+.input-group .btn-outline-secondary {
+    border-color: var(--border-color);
+    color: var(--text-muted);
+    border-radius: 0 10px 10px 0;
+}
+
+.input-group .btn-outline-secondary:hover {
+    background: var(--bg-light);
+    color: var(--text-dark);
+    border-color: var(--border-color);
+}
+
+.btn-check:checked + .btn-outline-custom,
+.active-role {
+    background: var(--primary) !important;
+    color: #fff !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 4px 12px rgba(13, 150, 104, 0.3);
+}
+
+/* ---------- Language Switcher (EN | ಕನ್ನಡ) ---------- */
+.lang-switcher {
+    display: inline-flex;
+    align-items: center;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 20px;
+    padding: 3px 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+.lang-switcher .lang-btn {
+    color: #475569;
+    text-decoration: none;
+    padding: 2px 9px;
+    border-radius: 14px;
+    transition: all 0.2s ease;
+    line-height: 1.3;
+}
+.lang-switcher .lang-btn:hover {
+    color: #0f172a;
+}
+.lang-switcher .lang-btn.active {
+    background: var(--primary);
+    color: #ffffff !important;
+    box-shadow: 0 1px 4px rgba(13, 150, 104, 0.35);
+}
+.lang-divider {
+    color: #94a3b8;
+    font-size: 0.75rem;
+    margin: 0 1px;
+    user-select: none;
+}
+
+/* ---------- Kannada Typography & Layout Optimization ---------- */
+html[lang="kn"] body,
+html[lang="kn"] h1, html[lang="kn"] h2, html[lang="kn"] h3,
+html[lang="kn"] h4, html[lang="kn"] h5, html[lang="kn"] h6,
+html[lang="kn"] button, html[lang="kn"] input, html[lang="kn"] select,
+html[lang="kn"] textarea, html[lang="kn"] .btn, html[lang="kn"] .table,
+html[lang="kn"] .card, html[lang="kn"] .navbar, html[lang="kn"] .badge {
+    font-family: 'Noto Sans Kannada', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+    line-height: 1.5;
+    letter-spacing: normal;
+}
+
+

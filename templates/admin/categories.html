@@ -1,0 +1,104 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('Category Management') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Admin') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span>{{ _('Categories') }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('Category Management') }}</h1>
+        <p class="page-subtitle">{{ _('Manage waste and scrap item classifications') }}</p>
+    </div>
+</div>
+
+<!-- Add Category Form -->
+<div class="form-section">
+    <h2 class="form-section-title">
+        <i class="bi bi-plus-circle me-2 text-primary"></i>{{ _('Add New Category') }}
+    </h2>
+    <form method="POST" action="{{ url_for('admin.add_category') }}">
+        <div class="row g-3">
+            <div class="col-12 col-md-5">
+                <label for="category_name" class="form-label form-label-dash">{{ _('Category Name') }} <span class="text-danger">*</span></label>
+                <input type="text" id="category_name" name="category_name" class="form-control" placeholder="{{ _('e.g. Industrial E-Waste') }}" required maxlength="100">
+            </div>
+            <div class="col-12 col-md-5">
+                <label for="description" class="form-label form-label-dash">{{ _('Description') }}</label>
+                <input type="text" id="description" name="description" class="form-control" placeholder="{{ _('Brief description of the category') }}">
+            </div>
+            <div class="col-12 col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary btn-dash w-100">
+                    <i class="bi bi-plus-lg me-1"></i> {{ _('Add Category') }}
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Categories Table Section -->
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-tags me-2 text-primary"></i>{{ _('Existing Categories') }} ({{ categories|length }})
+        </h2>
+    </div>
+    <div class="table-responsive">
+        {% if categories %}
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th>{{ _('Category Name') }}</th>
+                    <th>{{ _('Description') }}</th>
+                    <th>{{ _('Item Types') }}</th>
+                    <th>{{ _('Created') }}</th>
+                    <th class="text-end">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                <tr>
+                    <td class="text-muted font-monospace">#{{ category.category_id }}</td>
+                    <td class="fw-semibold text-dark">{{ _(category.category_name) }}</td>
+                    <td class="text-muted">{{ _(category.description) if category.description else '—' }}</td>
+                    <td>
+                        <span class="badge rounded-pill bg-light text-dark border">
+                            <i class="bi bi-boxes me-1 text-primary"></i>{{ category.item_types_count }} {{ _('items') }}
+                        </span>
+                    </td>
+                    <td class="text-muted small">
+                        {{ category.created_at.strftime('%d %b %Y') if category.created_at and category.created_at.strftime else category.created_at }}
+                    </td>
+                    <td class="text-end">
+                        {% if category.item_types_count == 0 %}
+                        <form method="POST" action="{{ url_for('admin.delete_category', category_id=category.category_id) }}" class="d-inline"
+                              onsubmit="return confirm('{{ _('Are you sure you want to delete this category?') }}');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger btn-dash-sm">
+                                <i class="bi bi-trash3 me-1"></i> {{ _('Delete') }}
+                            </button>
+                        </form>
+                        {% else %}
+                        <button class="btn btn-sm btn-outline-secondary btn-dash-sm disabled" title="{{ _('Cannot delete: category has linked item types') }}">
+                            <i class="bi bi-lock me-1"></i> {{ _('In Use') }}
+                        </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-tags empty-state-icon"></i>
+            <div class="empty-state-text">{{ _('No categories defined yet') }}</div>
+            <div class="empty-state-sub">{{ _('Use the form above to add your first scrap category.') }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

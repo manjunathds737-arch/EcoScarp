@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+{% block title %}{{ _('Home') }}{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <div class="hero-badge">
+                    <i class="bi bi-cpu"></i>
+                    {{ _('AI-Powered Waste Classification') }}
+                </div>
+                <h1>{{ _('AI-Powered E-Waste & Scrap Management') }}</h1>
+                <p class="mb-4">
+                    {{ _('Turn your electronic waste and scrap materials into value. Our AI identifies items instantly, estimates fair prices, and connects you with verified buyers — all in one platform.') }}
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    {% if session.get('user_id') %}
+                        {% if session.get('role') == 'seller' %}
+                        <a href="{{ url_for('seller.new_listing') }}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                            <i class="bi bi-plus-circle me-2"></i>{{ _('Sell Scrap') }}
+                        </a>
+                        <a href="{{ url_for('seller.dashboard') }}" class="btn btn-outline-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                            <i class="bi bi-speedometer2 me-2"></i>{{ _('Dashboard') }}
+                        </a>
+                        {% elif session.get('role') == 'buyer' %}
+                        <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                            <i class="bi bi-shop me-2"></i>{{ _('Explore Marketplace') }}
+                        </a>
+                        <a href="{{ url_for('buyer.dashboard') }}" class="btn btn-outline-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                            <i class="bi bi-speedometer2 me-2"></i>{{ _('Dashboard') }}
+                        </a>
+                        {% elif session.get('role') == 'admin' %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                            <i class="bi bi-shield-lock me-2"></i>{{ _('Admin Panel') }}
+                        </a>
+                        {% endif %}
+                    {% else %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                        <i class="bi bi-person-plus me-2"></i>{{ _('Get Started') }}
+                    </a>
+                    <a href="#how-it-works" class="btn btn-outline-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                        <i class="bi bi-play-circle me-2"></i>{{ _('How It Works') }}
+                    </a>
+                    <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-outline-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                        <i class="bi bi-shop me-2"></i>{{ _('Marketplace') }}
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block text-center">
+                <div style="font-size: 12rem; opacity: 0.15; line-height: 1;">
+                    <i class="bi bi-recycle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="py-5" style="margin-top: -3rem; position: relative; z-index: 10;">
+    <div class="container">
+        <div class="row g-4 justify-content-center">
+            <div class="col-6 col-md-3">
+                <div class="card-custom stat-card">
+                    <div class="stat-number">{{ stats.users }}+</div>
+                    <div class="stat-label">{{ _('Active Users') }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card-custom stat-card">
+                    <div class="stat-number">{{ stats.listings }}+</div>
+                    <div class="stat-label">{{ _('Listings Posted') }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card-custom stat-card">
+                    <div class="stat-number">{{ stats.transactions }}+</div>
+                    <div class="stat-label">{{ _('Transactions') }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card-custom stat-card">
+                    <div class="stat-number">{{ stats.categories }}+</div>
+                    <div class="stat-label">{{ _('Categories') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Our Services -->
+<section class="py-5">
+    <div class="container">
+        <div class="section-heading">
+            <div class="section-divider"></div>
+            <h2>{{ _('Our Services') }}</h2>
+            <p>{{ _('A complete ecosystem for responsible e-waste and scrap management') }}</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="card-custom h-100">
+                    <div class="card-body text-center">
+                        <div class="card-icon green mx-auto">
+                            <i class="bi bi-robot"></i>
+                        </div>
+                        <h5 class="fw-semibold">{{ _('AI Classification') }}</h5>
+                        <p class="text-muted small">{{ _('Upload a photo and our MobileNetV2 model instantly identifies the waste type, saving you time and guesswork.') }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card-custom h-100">
+                    <div class="card-body text-center">
+                        <div class="card-icon amber mx-auto">
+                            <i class="bi bi-currency-rupee"></i>
+                        </div>
+                        <h5 class="fw-semibold">{{ _('Fair Pricing') }}</h5>
+                        <p class="text-muted small">{{ _('Automatic price estimation based on item type, weight, and condition using real admin-maintained market rates.') }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card-custom h-100">
+                    <div class="card-body text-center">
+                        <div class="card-icon blue mx-auto">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <h5 class="fw-semibold">{{ _('Secure Bidding') }}</h5>
+                        <p class="text-muted small">{{ _('Verified buyers place transparent competitive bids. Sellers review and accept the best offers on their terms.') }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card-custom h-100">
+                    <div class="card-body text-center">
+                        <div class="card-icon purple mx-auto">
+                            <i class="bi bi-truck"></i>
+                        </div>
+                        <h5 class="fw-semibold">{{ _('Pickup Service') }}</h5>
+                        <p class="text-muted small">{{ _('Schedule doorstep pickups at your convenience. Track collection status with real-time notifications.') }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5 bg-white" id="how-it-works">
+    <div class="container">
+        <div class="section-heading">
+            <div class="section-divider"></div>
+            <h2>{{ _('How It Works') }}</h2>
+            <p>{{ _('Four simple steps to turn your waste into value') }}</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3 text-center">
+                <div class="step-number">1</div>
+                <h5 class="fw-semibold">{{ _('Upload Photo') }}</h5>
+                <p class="text-muted small">{{ _('Take a photo of your e-waste or scrap item and upload it to the platform.') }}</p>
+            </div>
+            <div class="col-md-6 col-lg-3 text-center">
+                <div class="step-number">2</div>
+                <h5 class="fw-semibold">{{ _('AI Identifies') }}</h5>
+                <p class="text-muted small">{{ _('Our AI model classifies the item and estimates a fair market price instantly.') }}</p>
+            </div>
+            <div class="col-md-6 col-lg-3 text-center">
+                <div class="step-number">3</div>
+                <h5 class="fw-semibold">{{ _('Receive Bids') }}</h5>
+                <p class="text-muted small">{{ _('Verified buyers browse your listing and place competitive bids on your item.') }}</p>
+            </div>
+            <div class="col-md-6 col-lg-3 text-center">
+                <div class="step-number">4</div>
+                <h5 class="fw-semibold">{{ _('Schedule Pickup') }}</h5>
+                <p class="text-muted small">{{ _('Accept the best bid and schedule a convenient doorstep pickup.') }}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Environmental Impact -->
+<section class="py-5">
+    <div class="container">
+        <div class="section-heading">
+            <div class="section-divider"></div>
+            <h2>{{ _('Environmental Impact') }}</h2>
+            <p>{{ _('Why responsible e-waste management matters') }}</p>
+        </div>
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-6">
+                <div class="card-custom">
+                    <div class="card-body">
+                        <h4 class="fw-bold mb-3"><i class="bi bi-globe-americas text-primary me-2"></i>{{ _('The E-Waste Challenge') }}</h4>
+                        <p class="text-muted">{{ _('India generates over 3 million tonnes of e-waste annually, making it one of the largest producers globally. Only a fraction is recycled properly — the rest ends up in landfills, releasing toxic chemicals into soil and water.') }}</p>
+                        <p class="text-muted mb-0">{{ _('EcoScrap bridges the gap between waste generators and certified recyclers, ensuring every piece of electronic waste and scrap material finds its way to responsible processing.') }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="card-custom">
+                            <div class="card-body text-center py-4">
+                                <i class="bi bi-tree text-success" style="font-size: 2rem;"></i>
+                                <h6 class="fw-semibold mt-2 mb-1">{{ _('Reduce Landfill') }}</h6>
+                                <p class="text-muted small mb-0">{{ _('Divert scrap from landfills through organized recycling') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card-custom">
+                            <div class="card-body text-center py-4">
+                                <i class="bi bi-droplet text-info" style="font-size: 2rem;"></i>
+                                <h6 class="fw-semibold mt-2 mb-1">{{ _('Protect Water') }}</h6>
+                                <p class="text-muted small mb-0">{{ _('Prevent toxic heavy metals from contaminating groundwater') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card-custom">
+                            <div class="card-body text-center py-4">
+                                <i class="bi bi-arrow-repeat text-primary" style="font-size: 2rem;"></i>
+                                <h6 class="fw-semibold mt-2 mb-1">{{ _('Circular Economy') }}</h6>
+                                <p class="text-muted small mb-0">{{ _('Recover precious metals and materials for reuse') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card-custom">
+                            <div class="card-body text-center py-4">
+                                <i class="bi bi-people text-warning" style="font-size: 2rem;"></i>
+                                <h6 class="fw-semibold mt-2 mb-1">{{ _('Fair Income') }}</h6>
+                                <p class="text-muted small mb-0">{{ _('Ensure fair pricing for waste collectors and sellers') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="card-custom bg-gradient-primary text-white">
+            <div class="card-body text-center py-5">
+                <h2 class="fw-bold mb-3">{{ _('Ready to Make a Difference?') }}</h2>
+                <p class="mb-4 opacity-90">{{ _('Join EcoScrap and start managing your e-waste and scrap materials responsibly.') }}</p>
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    {% if session.get('user_id') %}
+                        {% if session.get('role') == 'seller' %}
+                        <a href="{{ url_for('seller.new_listing') }}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                            <i class="bi bi-plus-circle me-2"></i>{{ _('Sell Scrap') }}
+                        </a>
+                        {% elif session.get('role') == 'buyer' %}
+                        <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                            <i class="bi bi-shop me-2"></i>{{ _('Browse Marketplace') }}
+                        </a>
+                        {% endif %}
+                    {% else %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                        <i class="bi bi-box-arrow-up-right me-2"></i>{{ _('Sell Scrap') }}
+                    </a>
+                    <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-outline-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
+                        <i class="bi bi-cart me-2"></i>{{ _('Buy Scrap') }}
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

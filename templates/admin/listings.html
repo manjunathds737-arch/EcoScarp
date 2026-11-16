@@ -1,0 +1,124 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('All Listings') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Admin') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span>{{ _('Listings') }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('All Listings') }}</h1>
+        <p class="page-subtitle">{{ _('Monitor scrap listings submitted by sellers across the platform') }}</p>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <form method="GET" action="{{ url_for('admin.listings') }}" class="row g-2 align-items-center">
+        <div class="col-12 col-md-5">
+            <select name="status" class="form-select">
+                <option value="">{{ _('All Listing Statuses') }}</option>
+                <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>{{ _('Pending') }}</option>
+                <option value="available" {% if current_status == 'available' %}selected{% endif %}>{{ _('Available') }}</option>
+                <option value="bid_selected" {% if current_status == 'bid_selected' %}selected{% endif %}>{{ _('Bid Selected') }}</option>
+                <option value="pickup_scheduled" {% if current_status == 'pickup_scheduled' %}selected{% endif %}>{{ _('Pickup Scheduled') }}</option>
+                <option value="completed" {% if current_status == 'completed' %}selected{% endif %}>{{ _('Completed') }}</option>
+                <option value="cancelled" {% if current_status == 'cancelled' %}selected{% endif %}>{{ _('Cancelled') }}</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-dash flex-grow-1">
+                <i class="bi bi-funnel me-1"></i> {{ _('Filter') }}
+            </button>
+            {% if current_status %}
+            <a href="{{ url_for('admin.listings') }}" class="btn btn-outline-secondary btn-dash" title="{{ _('Clear Filter') }}">
+                <i class="bi bi-x-circle"></i>
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Listings Table Section -->
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-card-list me-2 text-primary"></i>{{ _('Listings') }} ({{ listings|length }})
+        </h2>
+    </div>
+    <div class="table-responsive">
+        {% if listings %}
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th>{{ _('Item') }}</th>
+                    <th>{{ _('Seller') }}</th>
+                    <th>{{ _('Weight') }}</th>
+                    <th>{{ _('Condition') }}</th>
+                    <th>{{ _('Est. Price') }}</th>
+                    <th>{{ _('Status') }}</th>
+                    <th>{{ _('Created') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in listings %}
+                <tr>
+                    <td class="text-muted font-monospace">#{{ item.listing_id }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ _(item.item_name) }}</div>
+                        <span class="badge bg-light text-muted border small">{{ _(item.category_name) }}</span>
+                        {% if item.identification_method == 'ai' and item.ai_confidence %}
+                        <span class="badge bg-success-subtle text-success small" title="Identified with AI confidence {{ item.ai_confidence }}%">
+                            AI {{ item.ai_confidence }}%
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-medium text-dark">{{ item.seller_name }}</div>
+                        <div class="text-muted small">{{ item.seller_email }}</div>
+                    </td>
+                    <td>{{ item.weight_kg }} kg</td>
+                    <td>
+                        <span class="badge-status badge-{{ item.condition_grade }}">
+                            {{ _(item.condition_grade|capitalize) }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-success">
+                            {% if item.estimated_price %}
+                            ₹{{ "%.2f"|format(item.estimated_price|float) }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </div>
+                        {% if item.estimated_rate_per_kg %}
+                        <div class="text-muted small">@ ₹{{ "%.2f"|format(item.estimated_rate_per_kg|float) }}/kg</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge-status badge-{{ item.listing_status }}">
+                            {{ _(item.listing_status) }}
+                        </span>
+                    </td>
+                    <td class="text-muted small">
+                        {{ item.created_at.strftime('%d %b %Y') if item.created_at and item.created_at.strftime else item.created_at }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-card-list empty-state-icon"></i>
+            <div class="empty-state-text">{{ _('No listings found') }}</div>
+            <div class="empty-state-sub">{{ _('Try selecting another status filter or check back later.') }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

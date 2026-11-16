@@ -1,0 +1,43 @@
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# Environment Variables & Secrets
+.env
+*.env.local
+
+# Logs
+*.log
+flask_stdout.log
+flask_stderr.log
+
+# Scratch and Backups
+scratch/
+backups/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Uploads (Keep directory structure but exclude uploaded test binaries)
+static/uploads/*
+!static/uploads/.gitkeep
+
+# AI Model Files
+ai_model/saved_model/
+*.h5
+*.tflite
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store

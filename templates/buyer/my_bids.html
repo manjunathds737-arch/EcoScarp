@@ -1,0 +1,154 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('My Bids') }} - EcoScrap{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Transactions') }}</span>
+<i class="bi bi-chevron-right small mx-1"></i>
+<span>{{ _('My Bids') }}</span>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('My Bids') }}</h1>
+        <p class="page-subtitle">{{ _('Track, monitor, and manage all your submitted offers for scrap materials.') }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-primary btn-dash">
+            <i class="bi bi-shop me-1"></i> {{ _('Browse Marketplace') }}
+        </a>
+    </div>
+</div>
+
+<!-- Bids Section -->
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-hammer me-2 text-primary"></i>{{ _('My Placed Bids') }} ({{ bids|length }})
+        </h2>
+    </div>
+    <div class="dash-section-body p-0">
+        {% if bids %}
+        <div class="table-responsive">
+            <table class="dash-table table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>{{ _('Item Name') }}</th>
+                        <th>{{ _('Category') }}</th>
+                        <th>{{ _('Weight') }}</th>
+                        <th>{{ _('Your Bid') }}</th>
+                        <th>{{ _('Estimated Price') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th>{{ _('Date') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bid in bids %}
+                    <tr>
+                        <!-- Item -->
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if bid.image_path %}
+                                    {% if bid.image_path.startswith('static/') %}
+                                        <img src="{{ url_for('static', filename=bid.image_path[7:]) }}" alt="" class="rounded" style="width: 40px; height: 40px; object-fit: cover;">
+                                    {% elif bid.image_path.startswith('uploads/') %}
+                                        <img src="{{ url_for('static', filename=bid.image_path) }}" alt="" class="rounded" style="width: 40px; height: 40px; object-fit: cover;">
+                                    {% else %}
+                                        <img src="{{ url_for('static', filename='uploads/' + bid.image_path) }}" alt="" class="rounded" style="width: 40px; height: 40px; object-fit: cover;">
+                                    {% endif %}
+                                {% else %}
+                                    <div class="rounded bg-light d-flex align-items-center justify-content-center text-muted" style="width: 40px; height: 40px;">
+                                        <i class="bi bi-box-seam"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <a href="{{ url_for('buyer.listing_detail', listing_id=bid.listing_id) }}" class="fw-semibold text-dark text-decoration-none">
+                                        {{ _(bid.item_name) }}
+                                    </a>
+                                    <div class="small text-muted">{{ _('Seller') }}: {{ bid.seller_name }}</div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Category -->
+                        <td>
+                            <span class="badge bg-light text-secondary border small">{{ _(bid.category_name) }}</span>
+                        </td>
+
+                        <!-- Weight -->
+                        <td>
+                            <span class="fw-medium">{{ bid.weight_kg }} kg</span>
+                        </td>
+
+                        <!-- My Bid -->
+                        <td>
+                            <span class="fw-bold text-primary fs-6">₹{{ '{:,.2f}'.format(bid.bid_amount) }}</span>
+                        </td>
+
+                        <!-- Est Price -->
+                        <td>
+                            <span class="text-muted">
+                                ₹{{ '{:,.2f}'.format(bid.estimated_price) if bid.estimated_price else 'N/A' }}
+                            </span>
+                        </td>
+
+                        <!-- Status -->
+                        <td>
+                            <span class="badge-status badge-{{ bid.bid_status }} text-capitalize">
+                                {{ _(bid.bid_status|capitalize) }}
+                            </span>
+                        </td>
+
+                        <!-- Date -->
+                        <td>
+                            <span class="small text-muted">
+                                {{ bid.created_at.strftime('%d %b %Y, %I:%M %p') if bid.created_at else '—' }}
+                            </span>
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{{ url_for('buyer.listing_detail', listing_id=bid.listing_id) }}"
+                                   class="btn btn-outline-secondary btn-dash-sm" title="{{ _('View Details') }}">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
+                                {% if bid.bid_status == 'pending' %}
+                                <form method="POST" action="{{ url_for('buyer.withdraw_bid', bid_id=bid.bid_id) }}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('{{ _('Are you sure you want to withdraw your bid?') }}');">
+                                    <button type="submit" class="btn btn-outline-danger btn-dash-sm" title="{{ _('Cancel') }}">
+                                        <i class="bi bi-x-circle me-1"></i>{{ _('Cancel') }}
+                                    </button>
+                                </form>
+                                {% elif bid.bid_status == 'accepted' %}
+                                <a href="{{ url_for('buyer.my_pickups') }}" class="btn btn-success btn-dash-sm" title="{{ _('Pickups') }}">
+                                    <i class="bi bi-truck me-1"></i>{{ _('Pickups') }}
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-5">
+            <div class="empty-state-icon">
+                <i class="bi bi-hammer"></i>
+            </div>
+            <div class="empty-state-text">{{ _('No bids placed yet') }}</div>
+            <div class="empty-state-sub mb-4">{{ _('You have not submitted any bids on available scrap listings.') }}</div>
+            <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-primary btn-dash">
+                <i class="bi bi-shop me-1"></i> {{ _('Explore Marketplace') }}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

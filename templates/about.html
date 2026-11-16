@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}{{ _('About') }}{% endblock %}
+
+{% block content %}
+<section style="padding-top: 6rem;">
+    <div class="container py-5">
+        <div class="section-heading">
+            <div class="section-divider"></div>
+            <h2>{{ _('About EcoScrap') }}</h2>
+            <p>{{ _('Empowering sustainable waste management with artificial intelligence') }}</p>
+        </div>
+
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-6">
+                <div class="card-custom">
+                    <div class="card-body">
+                        <h4 class="fw-bold mb-3"><i class="bi bi-bullseye text-primary me-2"></i>{{ _('Our Mission') }}</h4>
+                        <p class="text-muted">
+                            {{ _('EcoScrap is an AI-based e-waste and scrap management platform built to bridge the gap between waste generators and recyclers. We leverage MobileNetV2 deep learning to classify e-waste items, estimate fair market prices, and facilitate transparent transactions between sellers and buyers.') }}
+                        </p>
+                        <p class="text-muted">
+                            {{ _('With India generating over 3 million tonnes of e-waste annually, proper management is critical for environmental sustainability. Our platform makes it easy, efficient, and profitable to recycle responsibly.') }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="card-custom">
+                            <div class="card-body text-center">
+                                <div class="card-icon green mx-auto"><i class="bi bi-cpu"></i></div>
+                                <h6 class="fw-semibold">{{ _('AI Powered') }}</h6>
+                                <p class="text-muted small mb-0">{{ _('MobileNetV2 classification') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card-custom">
+                            <div class="card-body text-center">
+                                <div class="card-icon amber mx-auto"><i class="bi bi-graph-up-arrow"></i></div>
+                                <h6 class="fw-semibold">{{ _('Fair Rates') }}</h6>
+                                <p class="text-muted small mb-0">{{ _('Market-based pricing') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card-custom">
+                            <div class="card-body text-center">
+                                <div class="card-icon blue mx-auto"><i class="bi bi-people"></i></div>
+                                <h6 class="fw-semibold">{{ _('Community') }}</h6>
+                                <p class="text-muted small mb-0">{{ _('Connecting sellers & buyers') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card-custom">
+                            <div class="card-body text-center">
+                                <div class="card-icon purple mx-auto"><i class="bi bi-globe2"></i></div>
+                                <h6 class="fw-semibold">{{ _('Eco-Friendly') }}</h6>
+                                <p class="text-muted small mb-0">{{ _('Reducing landfill waste') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tech Stack -->
+        <div class="mt-5">
+            <div class="section-heading">
+                <div class="section-divider"></div>
+                <h2>{{ _('Technology Stack') }}</h2>
+            </div>
+            <div class="row g-3 justify-content-center">
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="card-custom">
+                        <div class="card-body text-center py-3">
+                            <i class="bi bi-filetype-py text-primary" style="font-size: 2rem;"></i>
+                            <p class="small fw-semibold mb-0 mt-2">Flask</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="card-custom">
+                        <div class="card-body text-center py-3">
+                            <i class="bi bi-database text-primary" style="font-size: 2rem;"></i>
+                            <p class="small fw-semibold mb-0 mt-2">MySQL</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="card-custom">
+                        <div class="card-body text-center py-3">
+                            <i class="bi bi-bootstrap text-primary" style="font-size: 2rem;"></i>
+                            <p class="small fw-semibold mb-0 mt-2">Bootstrap 5</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="card-custom">
+                        <div class="card-body text-center py-3">
+                            <i class="bi bi-robot text-primary" style="font-size: 2rem;"></i>
+                            <p class="small fw-semibold mb-0 mt-2">TensorFlow</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="card-custom">
+                        <div class="card-body text-center py-3">
+                            <i class="bi bi-image text-primary" style="font-size: 2rem;"></i>
+                            <p class="small fw-semibold mb-0 mt-2">MobileNetV2</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

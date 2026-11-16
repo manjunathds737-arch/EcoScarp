@@ -1,0 +1,272 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _(listing.item_name) }} - {{ _('Details') }}{% endblock %}
+
+{% block breadcrumb %}
+<a href="{{ url_for('buyer.marketplace') }}" class="text-muted text-decoration-none">{{ _('Marketplace') }}</a>
+<i class="bi bi-chevron-right small mx-1"></i>
+<span>{{ _('Details') }} #{{ listing.listing_id }}</span>
+{% endblock %}
+
+{% block content %}
+<!-- Top Action Bar -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div>
+        <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-outline-secondary btn-dash">
+            <i class="bi bi-arrow-left me-1"></i> {{ _('Browse Marketplace') }}
+        </a>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge-status badge-{{ listing.listing_status }} text-uppercase px-3 py-2">
+            {{ _('Status') }}: {{ _(listing.listing_status|capitalize) }}
+        </span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Image & AI / Identification Specs -->
+    <div class="col-12 col-lg-5">
+        <div class="dash-section p-3 mb-4">
+            <div class="rounded overflow-hidden bg-light text-center position-relative" style="min-height: 320px; max-height: 420px; display: flex; align-items: center; justify-content: center;">
+                {% if listing.image_path %}
+                    {% if listing.image_path.startswith('static/') %}
+                        <img src="{{ url_for('static', filename=listing.image_path[7:]) }}" alt="{{ listing.item_name }}" class="w-100 h-100 object-fit-cover rounded" style="max-height: 420px; object-fit: contain;">
+                    {% elif listing.image_path.startswith('uploads/') %}
+                        <img src="{{ url_for('static', filename=listing.image_path) }}" alt="{{ listing.item_name }}" class="w-100 h-100 object-fit-cover rounded" style="max-height: 420px; object-fit: contain;">
+                    {% else %}
+                        <img src="{{ url_for('static', filename='uploads/' + listing.image_path) }}" alt="{{ listing.item_name }}" class="w-100 h-100 object-fit-cover rounded" style="max-height: 420px; object-fit: contain;">
+                    {% endif %}
+                {% else %}
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-box-seam fs-1 opacity-25 d-block mb-2"></i>
+                        <span>{{ _('No image provided for this listing') }}</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Meta details row below image -->
+            <div class="row g-2 mt-3 pt-3 border-top text-center">
+                <div class="col-4">
+                    <div class="text-muted small">{{ _('Bids Received') }}</div>
+                    <div class="fw-bold fs-5 text-primary">{{ bid_count }}</div>
+                </div>
+                <div class="col-4 border-start border-end">
+                    <div class="text-muted small">{{ _('AI Classification') }}</div>
+                    <div class="fw-semibold text-capitalize small mt-1">
+                        {% if listing.identification_method == 'ai' %}
+                            <i class="bi bi-cpu text-success me-1"></i>AI
+                            {% if listing.ai_confidence %}({{ listing.ai_confidence }}%){% endif %}
+                        {% else %}
+                            <i class="bi bi-pencil-square text-secondary me-1"></i>{{ _('Manual Override / Details') }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="text-muted small">{{ _('Date') }}</div>
+                    <div class="fw-semibold small mt-1">
+                        {{ listing.created_at.strftime('%d %b %Y') if listing.created_at else 'Recent' }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Location Information -->
+        <div class="dash-section p-3">
+            <h6 class="fw-bold mb-2 text-dark">
+                <i class="bi bi-geo-alt text-primary me-2"></i>{{ _('Location') }}
+            </h6>
+            <p class="text-muted small mb-0">
+                {% if listing.city or listing.state %}
+                    {{ listing.city or '' }}{% if listing.city and listing.state %}, {% endif %}{{ listing.state or '' }}
+                    {% if listing.pincode %} - {{ listing.pincode }}{% endif %}
+                {% else %}
+                    {{ _('Location details will be shared upon bid acceptance.') }}
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- Right Column: Details, Price, and Bid Action -->
+    <div class="col-12 col-lg-7">
+        <!-- Main Listing Info Card -->
+        <div class="dash-section p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <span class="badge bg-light text-primary border text-uppercase px-2 py-1 fw-semibold small">
+                    <i class="bi bi-tag me-1"></i>{{ _(listing.category_name) }}
+                </span>
+                <span class="badge-status badge-{{ listing.condition_grade }} text-capitalize px-3 py-1">
+                    {{ _('Condition') }}: {{ _(listing.condition_grade|capitalize) }}
+                </span>
+            </div>
+
+            <h2 class="page-title mb-2">{{ _(listing.item_name) }}</h2>
+
+            <div class="text-muted small mb-3">
+                <i class="bi bi-person me-1"></i>{{ _('Seller') }}: <strong>{{ listing.seller_name }}</strong>
+            </div>
+
+            <!-- Price Box -->
+            <div class="price-box mb-4 text-center p-3 bg-light rounded-3 border">
+                <div class="price-label">{{ _('Estimated Price') }}</div>
+                <div class="price-value text-primary fs-2">
+                    ₹{{ '{:,.2f}'.format(listing.estimated_price) if listing.estimated_price else 'N/A' }}
+                </div>
+                <div class="price-rate text-muted small mt-1">
+                    {{ _('Rate per kg') }}: ₹{{ listing.estimated_rate_per_kg or '0.00' }}/kg &bull; {{ _('Weight') }}: {{ listing.weight_kg }} kg
+                </div>
+            </div>
+
+            <!-- Key Specifications Grid -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-sm-4">
+                    <div class="p-2 border rounded bg-white">
+                        <small class="text-muted d-block" style="font-size: 0.72rem;">{{ _('Category') }}</small>
+                        <span class="fw-semibold small text-dark">{{ _(listing.category_name) }}</span>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="p-2 border rounded bg-white">
+                        <small class="text-muted d-block" style="font-size: 0.72rem;">{{ _('Weight') }}</small>
+                        <span class="fw-semibold small text-dark">{{ listing.weight_kg }} kg</span>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="p-2 border rounded bg-white">
+                        <small class="text-muted d-block" style="font-size: 0.72rem;">{{ _('Condition') }}</small>
+                        <span class="fw-semibold small text-capitalize text-dark">{{ _(listing.condition_grade|capitalize) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            {% if listing.description %}
+            <div class="mb-3">
+                <h6 class="fw-semibold text-secondary small text-uppercase mb-2">{{ _('Description') }}</h6>
+                <p class="text-muted small mb-0" style="white-space: pre-line;">{{ listing.description }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Bidding Interaction Section -->
+        <div class="dash-section p-4">
+            {% if is_own_listing %}
+                <!-- Seller View: Cannot bid on own listing -->
+                <div class="alert alert-info d-flex align-items-center mb-0" role="alert">
+                    <i class="bi bi-info-circle-fill fs-3 me-3 text-info"></i>
+                    <div>
+                        <h6 class="alert-heading fw-bold mb-1">{{ _('Your Listing') }}</h6>
+                        <p class="mb-0 small">{{ _('You are the seller of this listing. You cannot place bids on your own items.') }}</p>
+                    </div>
+                </div>
+
+            {% elif existing_bid and existing_bid.bid_status != 'withdrawn' %}
+                <!-- Already Bid View -->
+                <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-check2-circle text-success me-2"></i>{{ _('Your Bid') }}
+                    </h5>
+                    <span class="badge-status badge-{{ existing_bid.bid_status }} text-capitalize">
+                        {{ _(existing_bid.bid_status|capitalize) }}
+                    </span>
+                </div>
+
+                <div class="p-3 bg-light rounded-3 border mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block">{{ _('Bid Amount') }}</span>
+                            <span class="fs-4 fw-bold text-primary">₹{{ '{:,.2f}'.format(existing_bid.bid_amount) }}</span>
+                        </div>
+                        <div class="col-sm-6 text-sm-end">
+                            <span class="text-muted small d-block">{{ _('Date') }}</span>
+                            <span class="small fw-semibold text-dark">
+                                {{ existing_bid.created_at.strftime('%d %b %Y, %I:%M %p') if existing_bid.created_at else 'Recent' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    {% if existing_bid.message %}
+                    <div class="mt-2 pt-2 border-top">
+                        <span class="text-muted small d-block fw-semibold">{{ _('Message') }}:</span>
+                        <p class="small text-secondary mb-0 fst-italic">"{{ existing_bid.message }}"</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if existing_bid.bid_status == 'pending' %}
+                <div class="d-flex justify-content-between align-items-center pt-2">
+                    <span class="small text-muted">{{ _('You can withdraw this bid while it is still pending review by the seller.') }}</span>
+                    <form method="POST" action="{{ url_for('buyer.withdraw_bid', bid_id=existing_bid.bid_id) }}"
+                          onsubmit="return confirm('{{ _('Are you sure you want to withdraw your bid?') }}');">
+                        <button type="submit" class="btn btn-outline-danger btn-dash btn-dash-sm">
+                            <i class="bi bi-x-circle me-1"></i> {{ _('Withdraw Bid') }}
+                        </button>
+                    </form>
+                </div>
+                {% elif existing_bid.bid_status == 'accepted' %}
+                <div class="alert alert-success d-flex align-items-center mb-0 mt-3" role="alert">
+                    <i class="bi bi-trophy-fill fs-3 me-3 text-success"></i>
+                    <div>
+                        <h6 class="alert-heading fw-bold mb-1">{{ _('Bid Accepted!') }}</h6>
+                        <p class="mb-1 small">{{ _('The seller accepted your bid. Check your pickups page for transaction and collection details.') }}</p>
+                        <a href="{{ url_for('buyer.my_pickups') }}" class="btn btn-success btn-dash-sm mt-1">
+                            <i class="bi bi-truck me-1"></i> {{ _('Pickups') }}
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+
+            {% elif listing.listing_status != 'available' %}
+                <!-- Listing Not Available for Bidding -->
+                <div class="alert alert-warning d-flex align-items-center mb-0" role="alert">
+                    <i class="bi bi-lock-fill fs-3 me-3 text-warning"></i>
+                    <div>
+                        <h6 class="alert-heading fw-bold mb-1">{{ _('Listing Closed') }}</h6>
+                        <p class="mb-0 small">{{ _('This listing is currently marked as') }} <strong>{{ _(listing.listing_status|capitalize) }}</strong>.</p>
+                    </div>
+                </div>
+
+            {% elif can_bid %}
+                <!-- Bid Form -->
+                <div class="form-section-title d-flex align-items-center justify-content-between">
+                    <span><i class="bi bi-hammer text-primary me-2"></i>{{ _('Place Your Bid') }}</span>
+                    <span class="small text-muted">{{ _('Estimated Price') }}: ₹{{ '{:,.2f}'.format(listing.estimated_price) if listing.estimated_price else 'N/A' }}</span>
+                </div>
+
+                <form method="POST" action="{{ url_for('buyer.place_bid') }}">
+                    <input type="hidden" name="listing_id" value="{{ listing.listing_id }}">
+
+                    <div class="mb-3">
+                        <label for="bid_amount" class="form-label-dash">
+                            {{ _('Bid Amount (₹)') }} <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light fw-bold">₹</span>
+                            <input type="number" step="0.01" min="1" class="form-control form-control-lg"
+                                   id="bid_amount" name="bid_amount"
+                                   placeholder="{{ _('Enter your bid in INR') }}"
+                                   required>
+                        </div>
+                        <div class="form-text small text-muted">
+                            {{ _('Enter your bid in INR') }} ({{ listing.weight_kg }} kg).
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="message" class="form-label-dash">
+                            {{ _('Message (Optional)') }}
+                        </label>
+                        <textarea class="form-control" id="message" name="message" rows="3"
+                                  placeholder="{{ _('Mention preferred pickup schedule, inspection requests, or logistics notes...') }}"></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" class="btn btn-primary btn-dash px-4">
+                            <i class="bi bi-send me-1"></i> {{ _('Submit') }}
+                        </button>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

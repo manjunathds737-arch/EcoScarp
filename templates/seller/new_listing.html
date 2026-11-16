@@ -1,0 +1,1031 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}{{ _('Create New Listing – AI Universal Waste & Scrap Recognition') }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── AI Analysis Panel & Controls ────────────────────────── */
+  .ai-analyse-btn {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 0.7rem 1.5rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+    transition: all .2s ease;
+  }
+  .ai-analyse-btn:hover {
+    opacity: .95;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+  }
+  .ai-analyse-btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* ── Result Panel Container ──────────────────────────────── */
+  #aiResultPanel {
+    display: none;
+    animation: fadeIn .4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .ai-panel-header {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .9rem 1.25rem;
+    border-radius: 12px 12px 0 0;
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  .primary-detect-card {
+    border: 2px solid #e0e7ff;
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    background: #ffffff;
+    padding: 1.4rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+  }
+
+  /* ── Badges & Status Indicators ──────────────────────────── */
+  .detect-badge {
+    display: inline-block;
+    padding: .28rem .75rem;
+    border-radius: 50px;
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .3px;
+  }
+  .engine-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    background: rgba(255, 255, 255, 0.15);
+    color: #e0e7ff;
+    border-radius: 20px;
+    padding: .2rem .75rem;
+    font-size: .75rem;
+    font-weight: 600;
+  }
+  .property-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .22rem .65rem;
+    border-radius: 6px;
+    font-size: .76rem;
+    font-weight: 600;
+  }
+  .property-pill-yes { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+  .property-pill-no  { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+  /* ── Progress Bars & Meter ────────────────────────────────── */
+  .conf-bar-wrap {
+    background: #f1f5f9;
+    border-radius: 50px;
+    height: 9px;
+    overflow: hidden;
+  }
+  .conf-bar-fill {
+    height: 100%;
+    border-radius: 50px;
+    transition: width .7s ease;
+  }
+
+  /* ── 6-Level Hierarchy Flow ───────────────────────────────── */
+  .hierarchy-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+  }
+  .hierarchy-step {
+    display: flex;
+    align-items: flex-start;
+    gap: .8rem;
+    padding: .55rem 0;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+  .hierarchy-step:last-child { border-bottom: none; }
+  .step-num {
+    min-width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #4f46e5;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+  .step-label { font-size: .76rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  .step-value { font-size: .92rem; color: #0f172a; font-weight: 600; }
+
+  /* ── Multi-Object Detection Cards (Mixed-Waste Section 4 & 8) */
+  .mixed-waste-banner {
+    background: linear-gradient(135deg, #fef3c7, #fef08a);
+    border: 1px solid #fde047;
+    border-radius: 10px;
+    padding: .85rem 1.1rem;
+    color: #854d0e;
+    font-size: .88rem;
+  }
+  .obj-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1rem;
+    background: #fff;
+    transition: all .2s ease;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .obj-card:hover {
+    border-color: #4f46e5;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.15);
+  }
+  .obj-card.selected {
+    border-color: #4f46e5;
+    background: #f5f3ff;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
+  }
+  .obj-thumb {
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: .75rem;
+    background: #f8fafc;
+  }
+  .obj-card-check {
+    position: absolute;
+    top: .6rem;
+    right: .6rem;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #4f46e5;
+    color: #fff;
+    font-size: .75rem;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .obj-card.selected .obj-card-check { display: flex; }
+
+  /* ── Recycling & Safety Advisory Block ─────────────────────── */
+  .recycling-block {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 1.1rem;
+    font-size: .88rem;
+  }
+  .recycling-block.urgency-high   { background: #fff7ed; border-color: #fed7aa; }
+  .recycling-block.urgency-critical { background: #fef2f2; border-color: #fecaca; }
+
+  /* ── Spinners & States ─────────────────────────────────────── */
+  .ai-spinner {
+    display: none;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255,255,255,.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .bg-purple { background-color: #8b5cf6 !important; color: #fff; }
+  .ai-section-title {
+    font-size: .8rem;
+    font-weight: 700;
+    color: #4f46e5;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    margin-bottom: .6rem;
+  }
+
+  .urgency-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 5px;
+  }
+  .urgency-low    { background: #10b981; }
+  .urgency-medium { background: #f59e0b; }
+  .urgency-high   { background: #ef4444; }
+  .urgency-critical { background: #dc2626; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Seller') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<a href="{{ url_for('seller.my_listings') }}" class="text-muted text-decoration-none">{{ _('Listings') }}</a>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span class="fw-semibold">{{ _('New Listing') }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ _('Create New Scrap Listing') }}</h1>
+    <p class="page-subtitle">{{ _('Upload item photograph. Our Universal AI Engine will detect objects, classify materials, and recommend handling.') }}</p>
+  </div>
+  <div>
+    <a href="{{ url_for('seller.my_listings') }}" class="btn btn-outline-secondary btn-dash">
+      <i class="bi bi-arrow-left me-1"></i> {{ _('Back to My Listings') }}
+    </a>
+  </div>
+</div>
+
+<form method="POST" action="{{ url_for('seller.new_listing') }}" enctype="multipart/form-data" id="listingForm">
+  <input type="hidden" id="tempFilename" name="temp_filename" value="">
+
+  <div class="row g-4">
+
+    <!-- ════════════════════════════════════════════
+         LEFT COLUMN – Photograph Upload & AI Engine
+    ═════════════════════════════════════════════ -->
+    <div class="col-lg-7">
+
+      <!-- 1. Image Upload Section -->
+      <div class="form-section">
+        <div class="form-section-title">
+          <i class="bi bi-camera me-2 text-primary"></i>{{ _('1. Item Photograph') }}
+        </div>
+
+        <div class="upload-area" id="uploadArea">
+          <div id="uploadPrompt">
+            <div class="upload-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+            <div class="upload-text">{{ _('Click to choose image or drag & drop here') }}</div>
+            <div class="upload-hint">{{ _('Supported formats: JPG, JPEG, PNG, WEBP • Max 16 MB') }}</div>
+          </div>
+          <div id="previewContainer" class="d-none">
+            <img id="imagePreview" class="upload-preview img-fluid" alt="Scrap preview">
+            <div class="mt-3 d-flex gap-2 justify-content-center flex-wrap">
+              <button type="button" class="btn btn-sm btn-outline-danger" id="removeImageBtn">
+                <i class="bi bi-trash me-1"></i>{{ _('Change Photograph') }}
+              </button>
+              <button type="button" class="ai-analyse-btn" id="analyseBtn">
+                <span class="ai-spinner" id="analyseSpinner"></span>
+                <i class="bi bi-cpu-fill" id="analyseBtnIcon"></i>
+                <span id="analyseBtnText">{{ _('Analyse with AI') }}</span>
+              </button>
+            </div>
+          </div>
+          <input type="file" name="image" id="imageInput" class="d-none" accept=".png,.jpg,.jpeg,.webp">
+        </div>
+      </div>
+
+      <!-- 2. AI Recognition Results Section -->
+      <div id="aiResultPanel" class="mb-4">
+
+        <!-- Top Header Bar -->
+        <div class="ai-panel-header">
+          <i class="bi bi-stars fs-5"></i>
+          <span>{{ _('AI Universal Recognition Analysis') }}</span>
+          <span class="ms-auto engine-badge" id="engineBadge">
+            <i class="bi bi-cpu-fill"></i>
+            <span id="engineLabel">{{ _('Deep Vision Engine') }}</span>
+          </span>
+        </div>
+
+        <div class="primary-detect-card">
+
+          <!-- Low-Confidence Warning Alert -->
+          <div class="alert alert-warning mb-3 d-flex gap-2 align-items-center" id="lowConfAlert" style="display:none!important">
+            <i class="bi bi-exclamation-triangle-fill fs-5 text-warning"></i>
+            <div>
+              <strong>{{ _('Unable to identify this material confidently.') }}</strong> {{ _('Please select the category manually in the form below.') }}
+            </div>
+          </div>
+
+          <!-- Mixed-Waste Detection Banner (Section 4) -->
+          <div class="mixed-waste-banner mb-3" id="mixedWasteBanner" style="display:none">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <i class="bi bi-collection-fill fs-5"></i>
+              <strong>{{ _('Mixed-Waste Image Detected') }}</strong>
+            </div>
+            <div class="small">
+              {{ _('Multiple distinct scrap objects were recognized across different spatial regions of this photograph. Select the desired item card below to prefill your listing.') }}
+            </div>
+          </div>
+
+          <!-- Primary Object Showcase -->
+          <div class="row g-3 align-items-center mb-3 p-3 bg-light rounded-3 border">
+            <div class="col-sm-4 text-center">
+              <img id="primaryCropThumb" class="img-fluid rounded border shadow-sm" style="max-height: 140px; object-fit: cover;" alt="Cropped detection">
+              <div class="small text-muted mt-1" id="primaryRegionName">{{ _('Primary Detection') }}</div>
+            </div>
+            <div class="col-sm-8">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <i class="bi fs-4" id="primaryIcon"></i>
+                <h4 class="mb-0 fw-bold" id="primaryItemLabel">—</h4>
+              </div>
+              <div class="mb-2">
+                <span class="detect-badge text-white" id="primaryCatBadge">—</span>
+                <span class="badge bg-dark ms-1" id="primaryHandlingBadge">—</span>
+              </div>
+              <div class="small text-muted mb-2">
+                <strong>{{ _('Material') }}:</strong> <span id="primaryMaterialText">—</span>
+              </div>
+              <!-- 4 Boolean Property Pills (Section 1) -->
+              <div class="d-flex flex-wrap gap-1" id="propertyPills">
+                <span class="property-pill" id="pillEwaste"><i class="bi bi-cpu"></i> {{ _('E-Waste') }}</span>
+                <span class="property-pill" id="pillRecyclable"><i class="bi bi-recycle"></i> {{ _('Recyclable') }}</span>
+                <span class="property-pill" id="pillReusable"><i class="bi bi-arrow-repeat"></i> {{ _('Reusable') }}</span>
+                <span class="property-pill" id="pillScrap"><i class="bi bi-box-seam"></i> {{ _('Scrap Material') }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Confidence Calibrated Meter -->
+          <div class="mb-3">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="small text-muted fw-semibold">{{ _('Model Confidence Score') }}</span>
+              <span class="small fw-bold" id="confLabel">—%</span>
+            </div>
+            <div class="conf-bar-wrap">
+              <div class="conf-bar-fill bg-primary" id="confBar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 6-Level Classification Hierarchy (Section 3) -->
+          <div class="ai-section-title mt-4">
+            <i class="bi bi-diagram-3 me-1"></i>{{ _('Hierarchical Classification (6 Levels)') }}
+          </div>
+          <div class="hierarchy-box mb-3">
+            <div class="hierarchy-step">
+              <div class="step-num">1</div>
+              <div>
+                <div class="step-label">{{ _('Level 1: Main Category') }}</div>
+                <div class="step-value" id="lvl1">—</div>
+              </div>
+            </div>
+            <div class="hierarchy-step">
+              <div class="step-num">2</div>
+              <div>
+                <div class="step-label">{{ _('Level 2: Subcategory') }}</div>
+                <div class="step-value" id="lvl2">—</div>
+              </div>
+            </div>
+            <div class="hierarchy-step">
+              <div class="step-num">3</div>
+              <div>
+                <div class="step-label">{{ _('Level 3: Specific Item') }}</div>
+                <div class="step-value" id="lvl3">—</div>
+              </div>
+            </div>
+            <div class="hierarchy-step">
+              <div class="step-num">4</div>
+              <div>
+                <div class="step-label">{{ _('Level 4: Material Composition') }}</div>
+                <div class="step-value" id="lvl4">—</div>
+              </div>
+            </div>
+            <div class="hierarchy-step">
+              <div class="step-num">5</div>
+              <div>
+                <div class="step-label">{{ _('Level 5: Recycling Classification') }}</div>
+                <div class="step-value" id="lvl5">—</div>
+              </div>
+            </div>
+            <div class="hierarchy-step">
+              <div class="step-num">6</div>
+              <div>
+                <div class="step-label">{{ _('Level 6: Recommended Action') }}</div>
+                <div class="step-value" id="lvl6">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recycling & Scrap Decision Engine (Section 5) -->
+          <div class="ai-section-title mt-3">
+            <i class="bi bi-shield-check me-1"></i>{{ _('Handling & Recycling Guidance') }}
+          </div>
+          <div class="recycling-block mb-3" id="recyclingBlock">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="urgency-dot" id="urgencyDot"></span>
+              <strong class="fs-6" id="recyclingClassLabel">—</strong>
+            </div>
+            <div class="mb-1" id="doNotText"></div>
+            <div class="text-muted small mb-1" id="envNote"></div>
+            <div class="small"><strong>{{ _('Commercial Value Potential') }}:</strong> <span id="valuePotential">—</span></div>
+          </div>
+
+          <!-- Multiple Detected Objects Grid (Section 4 & 8) -->
+          <div id="multiObjectSection" style="display:none">
+            <div class="ai-section-title mt-4">
+              <i class="bi bi-grid-fill me-1"></i>{{ _('All Detected Objects in Photograph (Click to Select)') }}
+            </div>
+            <div class="row g-2" id="altCardsRow"></div>
+          </div>
+
+          <!-- Raw Neural Network Top 5 (Section 3 Transparency) -->
+          <div class="mt-3">
+            <div class="ai-section-title">{{ _('Raw Visual Model Synset Probabilities') }}</div>
+            <div id="rawTop5"></div>
+          </div>
+
+          <!-- Manual Correction Notice -->
+          <div class="p-3 bg-light border rounded-3 mt-3 d-flex align-items-center gap-2 small text-muted">
+            <i class="bi bi-pencil-square text-primary fs-5"></i>
+            <div>
+              {{ _('AI predictions pre-fill the form below. You can manually adjust the category, weight, or grade at any time.') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Listing Item Information Form -->
+      <div class="form-section">
+        <div class="form-section-title">
+          <i class="bi bi-tags me-2 text-primary"></i>{{ _('2. Item Information') }}
+          <span class="ms-auto badge bg-light text-secondary fw-normal" id="aiPrefillBadge" style="display:none">
+            <i class="bi bi-stars me-1 text-primary"></i>{{ _('AI Pre-filled') }}
+          </span>
+        </div>
+
+        <div class="mb-3">
+          <label for="itemTypeId" class="form-label-dash">
+            {{ _('Item Category & Type') }} <span class="text-danger">*</span>
+          </label>
+          <select name="item_type_id" id="itemTypeId" class="form-select form-select-lg" required>
+            <option value="">{{ _('-- Select scrap item type --') }}</option>
+            {% for it in item_types %}
+              <option value="{{ it.item_type_id }}"
+                      data-category="{{ it.category_name }}"
+                      {% if form_data.get('item_type_id')|string == it.item_type_id|string %}selected{% endif %}>
+                {{ _(it.item_name) }} ({{ _(it.category_name) }})
+              </option>
+            {% endfor %}
+          </select>
+          <div class="form-text" id="aiItemMatchNote"></div>
+        </div>
+
+        <div class="mb-3">
+          <label for="weightKg" class="form-label-dash">
+            {{ _('Approximate Weight (kg)') }} <span class="text-danger">*</span>
+          </label>
+          <div class="input-group">
+            <input type="number" step="0.01" min="0.01" class="form-control form-control-lg"
+                   id="weightKg" name="weight_kg" placeholder="e.g. 2.50"
+                   value="{{ form_data.get('weight_kg', '') }}" required>
+            <span class="input-group-text fw-semibold">kg</span>
+          </div>
+          <div class="form-text">{{ _('Weight must be entered manually or via verified scale.') }}</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label-dash d-block">
+            {{ _('Condition Grade') }} <span class="text-danger">*</span>
+          </label>
+          <div class="row g-2">
+            {% for grade, desc in [('good','Complete parts, minimal cosmetic wear.'),('fair','Partial functionality or minor casing damage.'),('poor','Heavily damaged, scrap metal or circuit boards.')] %}
+            <div class="col-md-4">
+              <label class="p-3 border rounded-3 w-100 d-block cursor-pointer condition-card">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="condition_grade"
+                         id="cond{{ grade|title }}" value="{{ grade }}"
+                         {% if form_data.get('condition_grade', 'good') == grade %}checked{% endif %} required>
+                  <label class="form-check-label fw-bold" for="cond{{ grade|title }}">
+                    <span class="badge-status badge-{{ grade }} d-inline-block mb-1">{{ _(grade|title) }}</span>
+                    <div class="small text-muted fw-normal">{{ _(desc) }}</div>
+                  </label>
+                </div>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-0">
+          <label for="description" class="form-label-dash">
+            {{ _('Description / Specifications') }} <span class="text-muted fw-normal">({{ _('Optional') }})</span>
+          </label>
+          <textarea class="form-control" id="description" name="description" rows="3"
+                    placeholder="{{ _('Provide details on manufacturer, model number, defect descriptions, or accessories...') }}">{{ form_data.get('description', '') }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+         RIGHT COLUMN – Price Estimation & Submit
+    ═════════════════════════════════════════════ -->
+    <div class="col-lg-5">
+
+      <!-- Scrap Price Estimation Widget (Section 9) -->
+      <div class="price-box mb-4 shadow-sm">
+        <div class="price-label">{{ _('Estimated Scrap Value') }}</div>
+        <div class="price-value" id="priceDisplay">₹0.00</div>
+        <div class="price-rate" id="rateDisplay">{{ _('Select item, weight & condition for estimate') }}</div>
+        <div class="small text-muted mt-2 border-top pt-2">
+          <i class="bi bi-info-circle me-1"></i> {{ _('Based on active EcoScrap platform market rates. Buyers may bid above or below this baseline.') }}
+        </div>
+      </div>
+
+      <!-- Engine Capabilities Overview -->
+      <div class="form-section mb-4">
+        <div class="form-section-title">
+          <i class="bi bi-shield-check me-2 text-primary"></i>{{ _('Universal AI Capabilities') }}
+        </div>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>{{ _('Multi-Tier Engine Online') }}</span>
+          <small class="text-muted">ONNX MobileNetV2 + Vision</small>
+        </div>
+        <div class="small text-muted mb-2">
+          {{ _('Supported hierarchical taxonomy covers 100+ material classes:') }}
+        </div>
+        <div class="small">
+          <div class="mb-1"><i class="bi bi-check2 text-success me-1"></i><strong>{{ _('electronic_waste') }}:</strong> {{ _('Desktop Computer') }}, {{ _('Laptop') }}, {{ _('Mobile Phone / Smartphone') }}, {{ _('Motherboard') }}, {{ _('RAM / Memory Module') }}, {{ _('Hard Disk Drive (HDD)') }}</div>
+          <div class="mb-1"><i class="bi bi-check2 text-success me-1"></i><strong>{{ _('metal_scrap') }}:</strong> {{ _('Copper Wire / Cable') }}, {{ _('Aluminium Scrap') }}, {{ _('Iron / Steel Scrap') }}, {{ _('Brass Scrap') }}</div>
+          <div class="mb-1"><i class="bi bi-check2 text-success me-1"></i><strong>{{ _('plastic') }}:</strong> PET, HDPE, PVC, LDPE, PP, ABS</div>
+          <div class="mb-1"><i class="bi bi-check2 text-success me-1"></i><strong>{{ _('paper_cardboard') }}:</strong> {{ _('Corrugated Cardboard') }}, Office Paper</div>
+          <div class="mb-1"><i class="bi bi-check2 text-success me-1"></i><strong>{{ _('glass') }}:</strong> {{ _('Glass Bottles') }}, Flat Glass</div>
+          <div class="mb-1"><i class="bi bi-check2 text-success me-1"></i><strong>{{ _('Rubber & Other Materials') }}:</strong> Rubber, Textiles & Wood</div>
+          <div><i class="bi bi-check2 text-success me-1"></i><strong>{{ _('special_handling') }}:</strong> {{ _('Lead Battery') }}, {{ _('Lithium-ion Battery') }}</div>
+        </div>
+      </div>
+
+      <!-- Pickup Address Section -->
+      <div class="form-section">
+        <div class="form-section-title">
+          <i class="bi bi-geo-alt me-2 text-primary"></i>{{ _('3. Pickup Address') }}
+        </div>
+
+        <div class="mb-3">
+          <label for="pickupAddress" class="form-label-dash">
+            {{ _('Street Address') }} <span class="text-danger">*</span>
+          </label>
+          <textarea class="form-control" id="pickupAddress" name="pickup_address" rows="2"
+                    placeholder="{{ _('House/Office No., Street, Landmark') }}" required>{{ form_data.get('pickup_address', '') }}</textarea>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-sm-6">
+            <label for="city" class="form-label-dash">{{ _('City') }} <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="city" name="city"
+                   placeholder="e.g. Bangalore" value="{{ form_data.get('city', '') }}" required>
+          </div>
+          <div class="col-sm-6">
+            <label for="state" class="form-label-dash">{{ _('State') }}</label>
+            <input type="text" class="form-control" id="state" name="state"
+                   placeholder="e.g. Karnataka" value="{{ form_data.get('state', '') }}">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="pincode" class="form-label-dash">{{ _('Pincode') }} <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="pincode" name="pincode" maxlength="10"
+                 placeholder="e.g. 560001" value="{{ form_data.get('pincode', '') }}" required>
+        </div>
+      </div>
+
+      <!-- Confirm and Continue Flow (Section 7) -->
+      <div class="confirm-section" id="confirmSection" style="display:none">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-check-circle-fill text-success fs-5"></i>
+          <strong>{{ _('AI Classification Review') }}</strong>
+        </div>
+        <div class="small text-muted mb-3" id="confirmSummaryText">
+          {{ _('Review the classification and confirm before publishing.') }}
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="confirmAI" required>
+          <label class="form-check-label small" for="confirmAI">
+            {{ _('I confirm the identified material and weight details are accurate.') }}
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary-custom w-100 py-3 fw-bold fs-6 mb-2" id="publishBtn">
+          <i class="bi bi-check-circle me-2"></i>{{ _('Confirm & Publish Listing') }}
+        </button>
+        <a href="{{ url_for('seller.my_listings') }}" class="btn btn-outline-secondary w-100 py-2">{{ _('Cancel') }}</a>
+      </div>
+
+      <!-- Fallback Publish Button prior to AI invocation -->
+      <div id="publishWithoutAI">
+        <button type="submit" class="btn btn-primary-custom w-100 py-3 fw-bold fs-6 mb-2">
+          <i class="bi bi-check-circle me-2"></i>{{ _('Publish Listing') }}
+        </button>
+        <a href="{{ url_for('seller.my_listings') }}" class="btn btn-outline-secondary w-100 py-2">{{ _('Cancel') }}</a>
+      </div>
+
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ─── Image Upload & Preview ───────────────────────────────── */
+const uploadArea       = document.getElementById('uploadArea');
+const imageInput       = document.getElementById('imageInput');
+const uploadPrompt     = document.getElementById('uploadPrompt');
+const previewContainer = document.getElementById('previewContainer');
+const imagePreview     = document.getElementById('imagePreview');
+const removeImageBtn   = document.getElementById('removeImageBtn');
+
+uploadArea.addEventListener('click', e => {
+  if (!removeImageBtn.contains(e.target) && !document.getElementById('analyseBtn').contains(e.target))
+    imageInput.click();
+});
+
+['dragenter','dragover'].forEach(ev => uploadArea.addEventListener(ev, e => {
+  e.preventDefault(); uploadArea.classList.add('dragover');
+}));
+['dragleave','drop'].forEach(ev => uploadArea.addEventListener(ev, e => {
+  e.preventDefault(); uploadArea.classList.remove('dragover');
+}));
+uploadArea.addEventListener('drop', e => {
+  const files = e.dataTransfer.files;
+  if (files.length) { imageInput.files = files; showPreview(files[0]); }
+});
+imageInput.addEventListener('change', () => {
+  if (imageInput.files.length) showPreview(imageInput.files[0]);
+});
+
+function showPreview(file) {
+  if (!file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    imagePreview.src = e.target.result;
+    uploadPrompt.classList.add('d-none');
+    previewContainer.classList.remove('d-none');
+    // Reset AI result displays
+    document.getElementById('aiResultPanel').style.display = 'none';
+    document.getElementById('confirmSection').style.display = 'none';
+    document.getElementById('publishWithoutAI').style.display = 'block';
+    document.getElementById('aiItemMatchNote').textContent = '';
+    document.getElementById('aiPrefillBadge').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+removeImageBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  imageInput.value = '';
+  imagePreview.src = '';
+  previewContainer.classList.add('d-none');
+  uploadPrompt.classList.remove('d-none');
+  document.getElementById('aiResultPanel').style.display = 'none';
+  document.getElementById('confirmSection').style.display = 'none';
+  document.getElementById('publishWithoutAI').style.display = 'block';
+  document.getElementById('tempFilename').value = '';
+});
+
+/* ─── Scrap Price Estimation Engine ────────────────────────── */
+const itemTypeSelect   = document.getElementById('itemTypeId');
+const weightInput      = document.getElementById('weightKg');
+const priceDisplay     = document.getElementById('priceDisplay');
+const rateDisplay      = document.getElementById('rateDisplay');
+const conditionRadios  = document.querySelectorAll('input[name="condition_grade"]');
+
+function getCondition() {
+  const c = document.querySelector('input[name="condition_grade"]:checked');
+  return c ? c.value : 'good';
+}
+
+async function updatePrice() {
+  const id = itemTypeSelect.value;
+  const w  = parseFloat(weightInput.value);
+  const cond = getCondition();
+  if (!id || isNaN(w) || w <= 0) {
+    priceDisplay.textContent = '₹0.00';
+    rateDisplay.textContent  = t('Select item, weight & condition for estimate');
+    return;
+  }
+  try {
+    const r = await fetch(`/api/estimate-price?item_type_id=${id}&condition=${cond}&weight=${w}`);
+    if (r.ok) {
+      const d = await r.json();
+      if (d.estimated_price !== undefined) {
+        priceDisplay.textContent = `₹${d.estimated_price.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+        rateDisplay.textContent  = `${t('Rate')}: ₹${d.rate_per_kg.toFixed(2)}/kg × ${d.weight_kg} kg`;
+      }
+    } else {
+      priceDisplay.textContent = t('Rate unavailable');
+      rateDisplay.textContent  = t('No active rate configured for this item/grade');
+    }
+  } catch {}
+}
+
+itemTypeSelect.addEventListener('change', updatePrice);
+weightInput.addEventListener('input', updatePrice);
+conditionRadios.forEach(r => r.addEventListener('change', updatePrice));
+if (itemTypeSelect.value && weightInput.value) updatePrice();
+
+/* ─── AI Image Analysis Invocation ─────────────────────────── */
+const analyseBtn     = document.getElementById('analyseBtn');
+const analyseSpinner = document.getElementById('analyseSpinner');
+const analyseBtnIcon = document.getElementById('analyseBtnIcon');
+const analyseBtnText = document.getElementById('analyseBtnText');
+
+analyseBtn.addEventListener('click', runAIAnalysis);
+
+async function runAIAnalysis() {
+  const file = imageInput.files[0];
+  if (!file) { alert(t('Upload Image') || 'Please upload an image first.'); return; }
+
+  analyseBtn.disabled = true;
+  analyseSpinner.style.display = 'block';
+  analyseBtnIcon.style.display = 'none';
+  analyseBtnText.textContent   = t('Analysing…');
+
+  try {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const resp = await fetch('/api/ai-analyse', {
+      method: 'POST',
+      body: formData,
+      credentials: 'same-origin',
+    });
+
+    const data = await resp.json();
+
+    if (!resp.ok || !data.success) {
+      showAIError(data.error || t('Analysis failed. Please select category manually.') || 'Analysis failed. Please select category manually.');
+      return;
+    }
+
+    renderAIResult(data);
+  } catch (err) {
+    showAIError(t('Network connection issue contacting AI service.') || 'Network connection issue contacting AI service.');
+  } finally {
+    analyseBtn.disabled = false;
+    analyseSpinner.style.display = 'none';
+    analyseBtnIcon.style.display = 'inline';
+    analyseBtnText.textContent   = t('Re-Analyse');
+  }
+}
+
+/* ─── Render Rich AI Analysis Report ───────────────────────── */
+let currentAIData = null;
+
+function renderAIResult(data) {
+  currentAIData = data;
+  const panel   = document.getElementById('aiResultPanel');
+  const primary = data.primary;
+  if (!primary) { showAIError(t('No items found') || 'No recognisable objects detected.'); return; }
+
+  if (data.temp_filename) document.getElementById('tempFilename').value = data.temp_filename;
+  document.getElementById('engineLabel').textContent = t(data.engine) || data.engine || 'AI Engine';
+
+  // Mixed Waste Banner (Section 4)
+  const mixedBanner = document.getElementById('mixedWasteBanner');
+  if (data.is_mixed_waste && data.detections && data.detections.length > 1) {
+    mixedBanner.style.display = 'block';
+  } else {
+    mixedBanner.style.display = 'none';
+  }
+
+  // Populate primary detection card
+  renderSelectedObject(primary);
+
+  // Confidence bar
+  const conf = Math.min(primary.confidence, 99.5);
+  document.getElementById('confLabel').textContent = `${conf.toFixed(1)}%`;
+  const bar = document.getElementById('confBar');
+  bar.style.width = `${conf}%`;
+  bar.className   = `conf-bar-fill ${conf >= 60 ? 'bg-success' : conf >= 30 ? 'bg-warning' : 'bg-danger'}`;
+
+  // Low confidence warning check
+  const lowAlert = document.getElementById('lowConfAlert');
+  if (data.low_confidence) {
+    lowAlert.style.removeProperty('display');
+  } else {
+    lowAlert.style.setProperty('display', 'none', 'important');
+  }
+
+  // Multi-Object Detected Grid (Section 4 & 8)
+  const altSection = document.getElementById('multiObjectSection');
+  const altRow     = document.getElementById('altCardsRow');
+  altRow.innerHTML = '';
+  const detections = data.detections || [];
+  const isKn = (window.CURRENT_LANG === 'kn');
+
+  if (detections.length > 1) {
+    altSection.style.display = 'block';
+    detections.forEach((det, idx) => {
+      const col = document.createElement('div');
+      col.className = 'col-md-6';
+      const detItem = (isKn && det.item_label_kn) ? det.item_label_kn : (t(det.item_label) || det.item_label);
+      const detCat = (isKn && det.category_label_kn) ? det.category_label_kn : (t(det.category_label) || det.category_label);
+      const detMat = (isKn && det.material_kn) ? det.material_kn : (t(det.material) || det.material);
+
+      col.innerHTML = `
+        <div class="obj-card ${idx === 0 ? 'selected' : ''}" id="objCard_${idx}" onclick="selectObjectAtIndex(${idx})">
+          <div class="obj-card-check"><i class="bi bi-check-lg"></i></div>
+          ${det.crop_image ? `<img src="${det.crop_image}" class="obj-thumb" alt="Detection crop">` : ''}
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <span class="badge bg-light text-dark border small">${det.region_name || (t('Object') || 'Object') + ' ' + (idx + 1)}</span>
+            <span class="detect-badge text-white ${det.badge_class}" style="font-size:.7rem">${detCat}</span>
+          </div>
+          <div class="fw-bold mb-1">${detItem}</div>
+          <div class="small text-muted mb-2">${detMat}</div>
+          <div class="mt-auto">
+            <div class="d-flex justify-content-between small text-muted mb-1">
+              <span>${t('Confidence')}</span>
+              <span class="fw-bold">${det.confidence.toFixed(1)}%</span>
+            </div>
+            <div class="conf-bar-wrap mb-2">
+              <div class="conf-bar-fill ${det.confidence >= 50 ? 'bg-success' : 'bg-warning'}" style="width:${Math.min(det.confidence, 99)}%"></div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary w-100 py-1" style="font-size: .8rem;">
+              <i class="bi bi-check2-circle me-1"></i>${t('Select for Listing')}
+            </button>
+          </div>
+        </div>`;
+      altRow.appendChild(col);
+    });
+  } else {
+    altSection.style.display = 'none';
+  }
+
+  // Raw Synset Top 5
+  const rawDiv = document.getElementById('rawTop5');
+  rawDiv.innerHTML = (data.raw_top5 || []).map(r =>
+    `<span class="badge bg-light text-dark border me-1 mb-1 p-2">${t(r.label) || r.label} <strong>${r.score.toFixed(1)}%</strong></span>`
+  ).join('');
+
+  panel.style.display = 'block';
+
+  // Pre-fill form dropdown and price
+  prefillForm(primary);
+
+  // Show confirmation section
+  const primItem = (isKn && primary.item_label_kn) ? primary.item_label_kn : (t(primary.item_label) || primary.item_label);
+  const primCat = (isKn && primary.category_label_kn) ? primary.category_label_kn : (t(primary.category_label) || primary.category_label);
+  const primHandling = (isKn && primary.handling_category_kn) ? primary.handling_category_kn : (t(primary.handling_category) || primary.handling_category);
+
+  document.getElementById('confirmSection').style.display = 'block';
+  document.getElementById('publishWithoutAI').style.display = 'none';
+  document.getElementById('aiPrefillBadge').style.display = 'inline-flex';
+  document.getElementById('confirmSummaryText').textContent =
+    `${t('Identified')}: ${primItem} (${primCat}) – ${primHandling}.`;
+}
+
+function renderSelectedObject(obj) {
+  const isKn = (window.CURRENT_LANG === 'kn');
+  // Update thumbnail
+  const thumb = document.getElementById('primaryCropThumb');
+  if (obj.crop_image) {
+    thumb.src = obj.crop_image;
+    thumb.style.display = 'inline-block';
+  } else {
+    thumb.style.display = 'none';
+  }
+  document.getElementById('primaryRegionName').textContent = t(obj.region_name) || obj.region_name || t('Primary Detection');
+
+  const itemLabel = (isKn && obj.item_label_kn) ? obj.item_label_kn : (t(obj.item_label) || obj.item_label);
+  const catLabel = (isKn && obj.category_label_kn) ? obj.category_label_kn : (t(obj.category_label) || obj.category_label);
+  const material = (isKn && obj.material_kn) ? obj.material_kn : (t(obj.material) || obj.material);
+  const handling = (isKn && obj.handling_category_kn) ? obj.handling_category_kn : (t(obj.handling_category) || obj.handling_category);
+  const subcat = (isKn && obj.subcategory_label_kn) ? obj.subcategory_label_kn : (t(obj.level_2_subcategory) || obj.level_2_subcategory || obj.subcategory_label);
+  const recClass = (isKn && obj.recycling_classification_kn) ? obj.recycling_classification_kn : (t(obj.level_5_recycling_class) || obj.level_5_recycling_class || obj.recycling_classification);
+  const action = (isKn && obj.recommended_action_kn) ? obj.recommended_action_kn : (t(obj.level_6_recommended_action) || obj.level_6_recommended_action || obj.recommended_action);
+
+  // Primary labels
+  document.getElementById('primaryIcon').className  = `bi ${obj.icon} fs-4`;
+  document.getElementById('primaryIcon').style.color = obj.color;
+  document.getElementById('primaryItemLabel').textContent = itemLabel;
+  document.getElementById('primaryMaterialText').textContent = material;
+
+  const catBadge = document.getElementById('primaryCatBadge');
+  catBadge.textContent = catLabel;
+  catBadge.className   = `detect-badge text-white ${obj.badge_class}`;
+
+  document.getElementById('primaryHandlingBadge').textContent = handling;
+
+  // 4 Boolean property pills
+  updatePropertyPill('pillEwaste', obj.is_ewaste, t('E-Waste'), t('Non-E-Waste'));
+  updatePropertyPill('pillRecyclable', obj.is_recyclable, t('Recyclable'), t('Non-Recyclable'));
+  updatePropertyPill('pillReusable', obj.is_reusable, t('Reusable'), t('Non-Reusable'));
+  updatePropertyPill('pillScrap', obj.is_scrap, t('Scrap Material'), t('Non-Scrap'));
+
+  // 6-Level Hierarchy
+  document.getElementById('lvl1').textContent = catLabel;
+  document.getElementById('lvl2').textContent = subcat;
+  document.getElementById('lvl3').textContent = itemLabel;
+  document.getElementById('lvl4').textContent = material;
+  document.getElementById('lvl5').textContent = recClass;
+  document.getElementById('lvl6').textContent = action;
+
+  // Advisory box
+  const rBlock = document.getElementById('recyclingBlock');
+  rBlock.className = `recycling-block mb-3 urgency-${obj.urgency || 'low'}`;
+  document.getElementById('urgencyDot').className = `urgency-dot urgency-${obj.urgency || 'low'}`;
+  document.getElementById('recyclingClassLabel').textContent = `${handling} • ${recClass}`;
+  document.getElementById('doNotText').innerHTML = obj.do_not
+    ? `<i class="bi bi-slash-circle text-danger me-1"></i><strong>${t('Do not') || 'Do not'}:</strong> ${t(obj.do_not) || obj.do_not}` : '';
+  document.getElementById('envNote').innerHTML = obj.environmental_note
+    ? `<i class="bi bi-leaf me-1 text-success"></i>${t(obj.environmental_note) || obj.environmental_note}` : '';
+  document.getElementById('valuePotential').textContent = t(obj.value_potential) || obj.value_potential || 'Moderate';
+}
+
+function updatePropertyPill(id, isTrue, posLabel, negLabel) {
+  const el = document.getElementById(id);
+  el.className = `property-pill ${isTrue ? 'property-pill-yes' : 'property-pill-no'}`;
+  el.innerHTML = `<i class="bi bi-${isTrue ? 'check-circle-fill' : 'x-circle'}"></i> ${isTrue ? posLabel : (negLabel || 'Non-' + posLabel)}`;
+}
+
+function selectObjectAtIndex(idx) {
+  if (!currentAIData || !currentAIData.detections || !currentAIData.detections[idx]) return;
+  const obj = currentAIData.detections[idx];
+
+  // Highlight card
+  document.querySelectorAll('.obj-card').forEach(c => c.classList.remove('selected'));
+  const card = document.getElementById(`objCard_${idx}`);
+  if (card) card.classList.add('selected');
+
+  // Render object into primary card & form
+  renderSelectedObject(obj);
+  prefillForm(obj);
+}
+
+function prefillForm(primary) {
+  const sel = document.getElementById('itemTypeId');
+  const dbName = (primary.db_item_name || '').toLowerCase();
+  let matched = false;
+
+  for (let i = 0; i < sel.options.length; i++) {
+    const optText = sel.options[i].text.toLowerCase();
+    if (dbName && optText.includes(dbName)) {
+      sel.selectedIndex = i;
+      matched = true;
+      break;
+    }
+  }
+
+  const note = document.getElementById('aiItemMatchNote');
+  if (matched) {
+    note.textContent = `✓ ${t('AI Pre-filled')}: ${primary.db_item_name}`;
+    note.style.color = '#15803d';
+  } else {
+    note.textContent = t('AI could not auto-match to a standard rate item. Please choose manually from dropdown.');
+    note.style.color = '#d97706';
+  }
+
+  updatePrice();
+}
+
+function showAIError(msg) {
+  const panel = document.getElementById('aiResultPanel');
+  panel.style.display = 'block';
+  panel.innerHTML = `
+    <div class="ai-panel-header" style="background:#dc2626">
+      <i class="bi bi-exclamation-triangle-fill"></i> ${t('Image Analysis Notice') || 'Image Analysis Notice'}
+    </div>
+    <div class="primary-detect-card">
+      <div class="alert alert-warning mb-0">
+        <i class="bi bi-info-circle me-2"></i>${msg}
+        <div class="mt-2 small text-muted">${t('AI predictions pre-fill the form below. You can manually adjust the category, weight, or grade at any time.')}</div>
+      </div>
+    </div>`;
+}
+
+/* ─── Confirm Form Submission Check ────────────────────────── */
+const publishBtn = document.getElementById('publishBtn');
+const confirmAI = document.getElementById('confirmAI');
+
+if (confirmAI && publishBtn) {
+  publishBtn.disabled = true;
+  confirmAI.addEventListener('change', function() {
+    publishBtn.disabled = !this.checked;
+  });
+}
+
+document.getElementById('listingForm').addEventListener('submit', function() {
+  const tmp = document.getElementById('tempFilename').value;
+  if (tmp && !imageInput.files.length) {
+    imageInput.removeAttribute('required');
+  }
+});
+</script>
+{% endblock %}

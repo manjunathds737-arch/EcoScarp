@@ -1,0 +1,166 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}{{ _('Incoming Bids') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Seller') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span class="fw-semibold">{{ _('Incoming Bids') }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('Incoming Bids') }}</h1>
+        <p class="page-subtitle">{{ _('Review purchase offers on your listings. Accepting a bid locks the deal and initiates pickup.') }}</p>
+    </div>
+    {% if listing_filter %}
+    <div>
+        <a href="{{ url_for('seller.my_bids') }}" class="btn btn-outline-secondary btn-dash">
+            <i class="bi bi-x-circle me-1"></i> {{ _('Clear Filters') }}
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-hammer me-2 text-primary"></i>{{ _('Bids Received on Your Scrap') }} ({{ bids|length }})
+        </h2>
+    </div>
+
+    <div class="dash-section-body p-0">
+        {% if bids %}
+        <div class="table-responsive">
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>{{ _('Item Name') }}</th>
+                        <th>{{ _('Buyer') }}</th>
+                        <th>{{ _('Bid Amount') }}</th>
+                        <th>{{ _('Estimated Price') }}</th>
+                        <th>{{ _('Message') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th>{{ _('Date') }}</th>
+                        <th class="text-end" style="min-width: 170px;">{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bid in bids %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if bid.image_path %}
+                                <img src="{{ url_for('static', filename=bid.image_path if 'uploads/' in bid.image_path else 'uploads/' ~ bid.image_path) }}"
+                                     alt="{{ bid.item_name }}"
+                                     class="rounded object-fit-cover shadow-sm"
+                                     style="width: 44px; height: 44px; flex-shrink: 0;"
+                                     onerror="this.onerror=null; this.src='https://via.placeholder.com/44?text=Scrap';">
+                                {% else %}
+                                <div class="bg-light rounded d-flex align-items-center justify-content-center text-muted border" style="width: 44px; height: 44px; flex-shrink: 0;">
+                                    <i class="bi bi-box-seam"></i>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div class="fw-bold text-dark">{{ _(bid.item_name) }}</div>
+                                    <div class="small text-muted">{{ _(bid.category_name) }} &bull; {{ "%.2f"|format(bid.weight_kg) }} kg ({{ _(bid.condition_grade|capitalize) }})</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark">{{ bid.buyer_name }}</div>
+                            <div class="small text-muted">
+                                <i class="bi bi-envelope me-1"></i>{{ bid.buyer_email }}
+                            </div>
+                            {% if bid.buyer_phone %}
+                            <div class="small text-muted">
+                                <i class="bi bi-telephone me-1"></i>{{ bid.buyer_phone }}
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fs-6 fw-bold text-primary">
+                                ₹{{ "{:,.2f}".format(bid.bid_amount) }}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small text-muted">
+                                {% if bid.estimated_price %}
+                                ₹{{ "{:,.2f}".format(bid.estimated_price) }}
+                                {% else %}—{% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small text-secondary" style="max-width: 200px;">
+                                {% if bid.message %}
+                                <span class="fst-italic">"{{ bid.message }}"</span>
+                                {% else %}
+                                <span class="text-muted fst-italic">—</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge-status badge-{{ bid.bid_status }}">
+                                {% if bid.bid_status == 'accepted' %}
+                                <i class="bi bi-check-circle me-1"></i>{{ _('Accepted') }}
+                                {% elif bid.bid_status == 'rejected' %}
+                                <i class="bi bi-x-circle me-1"></i>{{ _('Rejected') }}
+                                {% elif bid.bid_status == 'withdrawn' %}
+                                <i class="bi bi-dash-circle me-1"></i>{{ _('Cancelled') }}
+                                {% else %}
+                                <i class="bi bi-clock me-1"></i>{{ _('Pending') }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="small text-muted">
+                                {{ bid.created_at.strftime('%d %b %Y') if bid.created_at else '—' }}
+                            </div>
+                            <div class="small text-muted" style="font-size: 0.7rem;">
+                                {{ bid.created_at.strftime('%I:%M %p') if bid.created_at else '' }}
+                            </div>
+                        </td>
+                        <td class="text-end">
+                            {% if bid.bid_status == 'pending' and bid.listing_status in ['pending', 'available'] %}
+                            <div class="d-inline-flex gap-2">
+                                <form method="POST" action="{{ url_for('seller.accept_bid', bid_id=bid.bid_id) }}" class="d-inline"
+                                      onsubmit="return confirm('{{ _('Accept Bid') }} ₹{{ "{:,.2f}".format(bid.bid_amount) }}?');">
+                                    <button type="submit" class="btn btn-success btn-dash-sm fw-semibold">
+                                        <i class="bi bi-check-lg me-1"></i>{{ _('Accept') }}
+                                    </button>
+                                </form>
+
+                                <form method="POST" action="{{ url_for('seller.reject_bid', bid_id=bid.bid_id) }}" class="d-inline"
+                                      onsubmit="return confirm('{{ _('Reject Bid') }}?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-dash-sm">
+                                        <i class="bi bi-x-lg me-1"></i>{{ _('Reject') }}
+                                    </button>
+                                </form>
+                            </div>
+                            {% elif bid.bid_status == 'accepted' %}
+                            <a href="{{ url_for('seller.my_pickups') }}" class="btn btn-outline-success btn-dash-sm">
+                                <i class="bi bi-truck me-1"></i>{{ _('Pickups') }}
+                            </a>
+                            {% else %}
+                            <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="bi bi-hammer"></i>
+            </div>
+            <div class="empty-state-text">{{ _('No bids received yet.') }}</div>
+            <div class="empty-state-sub">
+                {{ _('When buyers browse your listing and place competitive bids on your item.') }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

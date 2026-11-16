@@ -1,0 +1,110 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('All Bids') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Admin') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span>{{ _('Bids') }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('All Bids') }}</h1>
+        <p class="page-subtitle">{{ _('Monitor marketplace bids between buyers and sellers') }}</p>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <form method="GET" action="{{ url_for('admin.bids') }}" class="row g-2 align-items-center">
+        <div class="col-12 col-md-5">
+            <select name="status" class="form-select">
+                <option value="">{{ _('All Bid Statuses') }}</option>
+                <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>{{ _('Pending') }}</option>
+                <option value="accepted" {% if current_status == 'accepted' %}selected{% endif %}>{{ _('Accepted') }}</option>
+                <option value="rejected" {% if current_status == 'rejected' %}selected{% endif %}>{{ _('Rejected') }}</option>
+                <option value="withdrawn" {% if current_status == 'withdrawn' %}selected{% endif %}>{{ _('Withdrawn') }}</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-dash flex-grow-1">
+                <i class="bi bi-funnel me-1"></i> {{ _('Filter') }}
+            </button>
+            {% if current_status %}
+            <a href="{{ url_for('admin.bids') }}" class="btn btn-outline-secondary btn-dash" title="{{ _('Clear Filter') }}">
+                <i class="bi bi-x-circle"></i>
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Bids Table Section -->
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-hammer me-2 text-primary"></i>{{ _('Bids') }} ({{ bids|length }})
+        </h2>
+    </div>
+    <div class="table-responsive">
+        {% if bids %}
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th>{{ _('Item / Listing') }}</th>
+                    <th>{{ _('Buyer') }}</th>
+                    <th>{{ _('Seller') }}</th>
+                    <th>{{ _('Bid Amount') }}</th>
+                    <th>{{ _('Status') }}</th>
+                    <th>{{ _('Submitted') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bids %}
+                <tr>
+                    <td class="text-muted font-monospace">#{{ b.bid_id }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ _(b.item_name) }}</div>
+                        <div class="text-muted small">{{ _('Listing') }} #{{ b.listing_id }} &bull; {{ _(b.category_name) }}</div>
+                        {% if b.message %}
+                        <div class="small text-secondary mt-1 fst-italic">"{{ b.message }}"</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-medium text-dark">{{ b.buyer_name }}</div>
+                        <div class="text-muted small">{{ b.buyer_email }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-medium text-dark">{{ b.seller_name }}</div>
+                        <div class="text-muted small">{{ b.seller_email }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-success fs-6">
+                            ₹{{ "%.2f"|format(b.bid_amount|float) }}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge-status badge-{{ b.bid_status }}">
+                            {{ _(b.bid_status|capitalize) }}
+                        </span>
+                    </td>
+                    <td class="text-muted small">
+                        {{ b.created_at.strftime('%d %b %Y, %H:%M') if b.created_at and b.created_at.strftime else b.created_at }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-hammer empty-state-icon"></i>
+            <div class="empty-state-text">{{ _('No bids found') }}</div>
+            <div class="empty-state-sub">{{ _('Try selecting another status filter or check back later.') }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('Item Type Management') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Admin') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span>{{ _('Item Types') }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('Item Type Management') }}</h1>
+        <p class="page-subtitle">{{ _('Configure specific scrap items and material classifications') }}</p>
+    </div>
+</div>
+
+<!-- Add Item Type Form -->
+<div class="form-section">
+    <h2 class="form-section-title">
+        <i class="bi bi-plus-circle me-2 text-primary"></i>{{ _('Add New Item Type') }}
+    </h2>
+    <form method="POST" action="{{ url_for('admin.add_item_type') }}">
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <label for="item_name" class="form-label form-label-dash">{{ _('Item Name') }} <span class="text-danger">*</span></label>
+                <input type="text" id="item_name" name="item_name" class="form-control" placeholder="{{ _('e.g. Lithium-Ion Battery') }}" required maxlength="100">
+            </div>
+            <div class="col-12 col-md-3">
+                <label for="category_id" class="form-label form-label-dash">{{ _('Category') }} <span class="text-danger">*</span></label>
+                <select id="category_id" name="category_id" class="form-select" required>
+                    <option value="" disabled selected>{{ _('Select Category') }}</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.category_id }}">{{ _(cat.category_name) }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-3">
+                <label for="description" class="form-label form-label-dash">{{ _('Description') }}</label>
+                <input type="text" id="description" name="description" class="form-control" placeholder="{{ _('Short description / specs') }}">
+            </div>
+            <div class="col-12 col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary btn-dash w-100">
+                    <i class="bi bi-plus-lg me-1"></i> {{ _('Add Item') }}
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Item Types Table Section -->
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-box-seam me-2 text-primary"></i>{{ _('All Item Types') }} ({{ item_types|length }})
+        </h2>
+    </div>
+    <div class="table-responsive">
+        {% if item_types %}
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th>{{ _('Item Name') }}</th>
+                    <th>{{ _('Category') }}</th>
+                    <th>{{ _('Description') }}</th>
+                    <th>{{ _('Active Rates') }}</th>
+                    <th>{{ _('Created') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for it in item_types %}
+                <tr>
+                    <td class="text-muted font-monospace">#{{ it.item_type_id }}</td>
+                    <td class="fw-semibold text-dark">{{ _(it.item_name) }}</td>
+                    <td>
+                        <span class="badge bg-light text-dark border">
+                            {{ _(it.category_name) }}
+                        </span>
+                    </td>
+                    <td class="text-muted">{{ _(it.description) if it.description else '—' }}</td>
+                    <td>
+                        {% if it.rates_count > 0 %}
+                        <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+                            <i class="bi bi-currency-rupee"></i>{{ it.rates_count }} {{ _('tiers set') }}
+                        </span>
+                        {% else %}
+                        <span class="badge rounded-pill bg-warning-subtle text-warning border border-warning-subtle">
+                            {{ _('No rates') }}
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">
+                        {{ it.created_at.strftime('%d %b %Y') if it.created_at and it.created_at.strftime else it.created_at }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-box-seam empty-state-icon"></i>
+            <div class="empty-state-text">{{ _('No item types configured yet') }}</div>
+            <div class="empty-state-sub">{{ _('Use the form above to add your first item type.') }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

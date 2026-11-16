@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}{{ _('Login') }}{% endblock %}
+
+{% block content %}
+<section style="padding-top: 6rem;">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="card-custom">
+                    <div class="card-body p-4 p-md-5">
+                        <!-- Header -->
+                        <div class="text-center mb-4">
+                            <div class="card-icon green mx-auto">
+                                <i class="bi bi-box-arrow-in-right"></i>
+                            </div>
+                            <h3 class="fw-bold mt-3">{{ _('Welcome Back') }}</h3>
+                            <p class="text-muted">{{ _('Login to your EcoScrap account') }}</p>
+                        </div>
+
+                        <!-- Login Form -->
+                        <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <!-- Email -->
+                            <div class="mb-3">
+                                <label for="email" class="form-label fw-semibold">
+                                    <i class="bi bi-envelope me-1"></i>{{ _('Email Address') }}
+                                </label>
+                                <input type="email" class="form-control form-control-lg"
+                                       id="email" name="email" placeholder="{{ _('Enter your email') }}"
+                                       value="{{ email|default('') }}" required autofocus>
+                            </div>
+
+                            <!-- Password -->
+                            <div class="mb-3">
+                                <label for="password" class="form-label fw-semibold">
+                                    <i class="bi bi-lock me-1"></i>{{ _('Password') }}
+                                </label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control form-control-lg"
+                                           id="password" name="password" placeholder="{{ _('Enter your password') }}"
+                                           required>
+                                    <button class="btn btn-outline-secondary" type="button"
+                                            onclick="togglePassword('password', this)">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Forgot Password Link -->
+                            <div class="d-flex justify-content-end mb-3">
+                                <a href="{{ url_for('auth.forgot_password') }}" class="text-decoration-none small text-success fw-semibold">
+                                    <i class="bi bi-key me-1"></i>{{ _('Forgot Password?') }}
+                                </a>
+                            </div>
+
+                            <!-- Submit -->
+                            <button type="submit" class="btn btn-primary-custom w-100 btn-lg mt-2">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>{{ _('Login') }}
+                            </button>
+                        </form>
+
+                        <!-- Register Link -->
+                        <div class="text-center mt-4">
+                            <p class="text-muted mb-0">
+                                {{ _("Don't have an account?") }}
+                                <a href="{{ url_for('auth.register') }}" class="fw-semibold">{{ _('Register here') }}</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function togglePassword(fieldId, btn) {
+        const input = document.getElementById(fieldId);
+        const icon = btn.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.replace('bi-eye', 'bi-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.replace('bi-eye-slash', 'bi-eye');
+        }
+    }
+</script>
+{% endblock %}

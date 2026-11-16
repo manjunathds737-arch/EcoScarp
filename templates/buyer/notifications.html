@@ -1,0 +1,112 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('Notifications') }} - EcoScrap{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Other') }}</span>
+<i class="bi bi-chevron-right small mx-1"></i>
+<span>{{ _('Notifications') }}</span>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('Notifications') }}</h1>
+        <p class="page-subtitle">{{ _('Stay informed about your bid updates, seller responses, and pickup schedules.') }}</p>
+    </div>
+    {% if notifications %}
+    <div>
+        <form method="POST" action="{{ url_for('buyer.mark_all_notifications_read') }}" class="d-inline">
+            <button type="submit" class="btn btn-outline-primary btn-dash">
+                <i class="bi bi-check2-all me-1"></i> {{ _('Mark all as read') }}
+            </button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Notifications List Section -->
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-bell me-2 text-primary"></i>{{ _('Notifications') }} ({{ notifications|length }})
+        </h2>
+        {% if unread_count %}
+        <span class="badge bg-danger rounded-pill px-2 py-1 small">
+            {{ unread_count }} {{ _('Pending') }}
+        </span>
+        {% endif %}
+    </div>
+
+    <div class="dash-section-body p-0">
+        {% if notifications %}
+        <div class="notif-list">
+            {% for notif in notifications %}
+            <div class="notif-item {% if not notif.is_read %}unread{% endif %}">
+                <!-- Icon by notification type -->
+                <div class="notif-icon
+                    {% if notif.notification_type == 'bid_accepted' %}bg-success text-white
+                    {% elif notif.notification_type == 'bid_rejected' %}bg-danger text-white
+                    {% elif notif.notification_type == 'new_bid' %}bg-primary text-white
+                    {% elif notif.notification_type == 'pickup_update' %}bg-info text-white
+                    {% elif notif.notification_type == 'transaction_update' %}bg-warning text-dark
+                    {% else %}bg-secondary text-white{% endif %}">
+                    {% if notif.notification_type == 'bid_accepted' %}
+                        <i class="bi bi-check2-circle"></i>
+                    {% elif notif.notification_type == 'bid_rejected' %}
+                        <i class="bi bi-x-circle"></i>
+                    {% elif notif.notification_type == 'new_bid' %}
+                        <i class="bi bi-hammer"></i>
+                    {% elif notif.notification_type == 'pickup_update' %}
+                        <i class="bi bi-truck"></i>
+                    {% elif notif.notification_type == 'transaction_update' %}
+                        <i class="bi bi-cash-stack"></i>
+                    {% else %}
+                        <i class="bi bi-bell"></i>
+                    {% endif %}
+                </div>
+
+                <!-- Content -->
+                <div class="notif-content">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-1">
+                        <div class="notif-title">{{ _(notif.title) }}</div>
+                        {% if not notif.is_read %}
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.65rem;">
+                            {{ _('Active') }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="notif-message">{{ _(notif.message) }}</div>
+                    <div class="notif-time d-flex align-items-center gap-2">
+                        <span>
+                            <i class="bi bi-clock me-1"></i>
+                            {{ notif.created_at.strftime('%d %b %Y, %I:%M %p') if notif.created_at else 'Recent' }}
+                        </span>
+                        {% if not notif.is_read %}
+                        <span>&bull;</span>
+                        <form method="POST" action="{{ url_for('buyer.mark_single_notification_read', notification_id=notif.notification_id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-link p-0 text-muted small text-decoration-none" style="font-size: 0.72rem;">
+                                {{ _('Mark all as read') }}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state py-5">
+            <div class="empty-state-icon">
+                <i class="bi bi-bell-slash"></i>
+            </div>
+            <div class="empty-state-text">{{ _('No notifications') }}</div>
+            <div class="empty-state-sub">
+                {{ _("You're all caught up! Updates about your bids, schedules, and pickups will show up here.") }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

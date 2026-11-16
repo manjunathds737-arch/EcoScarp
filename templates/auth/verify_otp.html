@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+{% block title %}{{ _('Verify OTP') }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .otp-input-container {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin: 24px 0;
+    }
+    .otp-box {
+        width: 48px;
+        height: 56px;
+        font-size: 24px;
+        font-weight: 700;
+        text-align: center;
+        border: 2px solid #cbd5e1;
+        border-radius: 10px;
+        transition: all 0.2s ease-in-out;
+        background-color: #f8fafc;
+        color: #0f172a;
+    }
+    .otp-box:focus {
+        border-color: #10b981;
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+        background-color: #ffffff;
+        outline: none;
+    }
+    .otp-box.filled {
+        border-color: #10b981;
+        background-color: #f0fdf4;
+    }
+    .timer-badge {
+        font-size: 14px;
+        font-weight: 600;
+        color: #059669;
+        background-color: #ecfdf5;
+        padding: 6px 14px;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .timer-badge.danger {
+        color: #dc2626;
+        background-color: #fef2f2;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section style="padding-top: 6rem;">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="card-custom">
+                    <div class="card-body p-4 p-md-5">
+                        <!-- Header -->
+                        <div class="text-center mb-3">
+                            <div class="card-icon green mx-auto">
+                                <i class="bi bi-shield-check"></i>
+                            </div>
+                            <h3 class="fw-bold mt-3">{{ _('Enter Verification Code') }}</h3>
+                            <p class="text-muted mb-1">
+                                {{ _('A 6-digit verification code has been sent to') }}
+                            </p>
+                            <span class="badge bg-light text-dark border px-3 py-2 fs-6 fw-semibold">
+                                {% if recovery_method == 'email' %}
+                                    <i class="bi bi-envelope me-1 text-success"></i>
+                                {% else %}
+                                    <i class="bi bi-phone me-1 text-success"></i>
+                                {% endif %}
+                                {{ masked_dest }}
+                            </span>
+                        </div>
+
+                        <!-- Countdown Timer -->
+                        <div class="text-center my-3">
+                            <div class="timer-badge" id="timerBadge">
+                                <i class="bi bi-clock-history"></i>
+                                <span>{{ _('Code expires in:') }} <strong id="countdown">05:00</strong></span>
+                            </div>
+                        </div>
+
+                        <!-- OTP Form -->
+                        <form method="POST" action="{{ url_for('auth.verify_otp') }}" id="otpForm">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <!-- Hidden combined OTP field for submission -->
+                            <input type="hidden" name="otp" id="hidden_otp" value="">
+
+                            <!-- 6 Digit Inputs -->
+                            <div class="otp-input-container">
+                                {% for i in range(1, 7) %}
+                                <input type="text"
+                                       class="otp-box"
+                                       id="digit_{{ i }}"
+                                       name="digit_{{ i }}"
+                                       maxlength="1"
+                                       pattern="[0-9]"
+                                       inputmode="numeric"
+                                       autocomplete="one-time-code"
+                                       required
+                                       {% if i == 1 %}autofocus{% endif %}>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Submit Button -->
+                            <button type="submit" class="btn btn-primary-custom w-100 btn-lg mt-2" id="verifyBtn">
+                                <i class="bi bi-check2-circle me-2"></i>{{ _('Verify Code') }}
+                            </button>
+                        </form>
+
+                        <!-- Resend OTP Section -->
+                        <div class="text-center mt-4 pt-2 border-top">
+                            <p class="text-muted small mb-2">{{ _("Didn't receive the code?") }}</p>
+                            <form method="POST" action="{{ url_for('auth.resend_otp') }}" id="resendForm" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" id="resendBtn" disabled>
+                                    <i class="bi bi-arrow-repeat me-1"></i>
+                                    <span id="resendText">{{ _('Resend Code') }}</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Change Method / Back Link -->
+                        <div class="text-center mt-3">
+                            <a href="{{ url_for('auth.forgot_password') }}" class="small text-muted text-decoration-none">
+                                <i class="bi bi-arrow-left me-1"></i>{{ _('Change Email or Mobile Number') }}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const boxes = Array.from(document.querySelectorAll('.otp-box'));
+        const hiddenOtp = document.getElementById('hidden_otp');
+        const form = document.getElementById('otpForm');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const countdownEl = document.getElementById('countdown');
+        const timerBadge = document.getElementById('timerBadge');
+        const resendBtn = document.getElementById('resendBtn');
+        const resendText = document.getElementById('resendText');
+
+        // Auto-focus first box
+        if (boxes[0]) boxes[0].focus();
+
+        // Handle OTP input, navigation, and auto-jump
+        boxes.forEach((box, idx) => {
+            box.addEventListener('input', function(e) {
+                const val = this.value.replace(/[^0-9]/g, '');
+                this.value = val ? val.slice(-1) : '';
+
+                if (this.value) {
+                    this.classList.add('filled');
+                    if (idx < boxes.length - 1) {
+                        boxes[idx + 1].focus();
+                        boxes[idx + 1].select();
+                    }
+                } else {
+                    this.classList.remove('filled');
+                }
+                updateHiddenOtp();
+
+                // Auto submit when all 6 filled
+                if (getCombinedOtp().length === 6) {
+                    verifyBtn.focus();
+                }
+            });
+
+            box.addEventListener('keydown', function(e) {
+                if (e.key === 'Backspace' && !this.value && idx > 0) {
+                    boxes[idx - 1].focus();
+                    boxes[idx - 1].value = '';
+                    boxes[idx - 1].classList.remove('filled');
+                    updateHiddenOtp();
+                } else if (e.key === 'ArrowLeft' && idx > 0) {
+                    boxes[idx - 1].focus();
+                } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+                    boxes[idx + 1].focus();
+                }
+            });
+
+            // Handle paste across all boxes
+            box.addEventListener('paste', function(e) {
+                e.preventDefault();
+                const pasted = (e.clipboardData || window.clipboardData).getData('text');
+                const digits = pasted.replace(/[^0-9]/g, '').slice(0, 6);
+                if (digits) {
+                    digits.split('').forEach((digit, i) => {
+                        if (boxes[i]) {
+                            boxes[i].value = digit;
+                            boxes[i].classList.add('filled');
+                        }
+                    });
+                    updateHiddenOtp();
+                    if (digits.length === 6) {
+                        boxes[5].focus();
+                        verifyBtn.focus();
+                    } else if (boxes[digits.length]) {
+                        boxes[digits.length].focus();
+                    }
+                }
+            });
+        });
+
+        function getCombinedOtp() {
+            return boxes.map(b => b.value).join('');
+        }
+
+        function updateHiddenOtp() {
+            hiddenOtp.value = getCombinedOtp();
+        }
+
+        form.addEventListener('submit', function(e) {
+            updateHiddenOtp();
+            if (hiddenOtp.value.length !== 6) {
+                e.preventDefault();
+                alert("{{ _('Please enter all 6 digits of the verification code.') }}");
+                boxes.find(b => !b.value)?.focus();
+            }
+        });
+
+        // 5-minute countdown timer (starts from server remaining seconds)
+        let totalSeconds = parseInt("{{ otp_remaining_seconds|default(300) }}", 10);
+        if (isNaN(totalSeconds) || totalSeconds <= 0) totalSeconds = 300;
+        const timerInterval = setInterval(function() {
+            totalSeconds--;
+            if (totalSeconds <= 0) {
+                clearInterval(timerInterval);
+                countdownEl.textContent = "00:00";
+                timerBadge.classList.add('danger');
+                timerBadge.innerHTML = '<i class="bi bi-exclamation-triangle"></i> <span>{{ _("Code expired. Please request a new code.") }}</span>';
+                verifyBtn.disabled = true;
+                return;
+            }
+
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            countdownEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            if (totalSeconds <= 60) {
+                timerBadge.classList.add('danger');
+            }
+        }, 1000);
+
+        // 60-second cooldown for Resend button
+        let cooldown = parseInt("{{ cooldown_remaining|default(60) }}", 10) || 60;
+        if (cooldown > 0) {
+            resendBtn.disabled = true;
+            updateResendBtnText(cooldown);
+            const cooldownInterval = setInterval(function() {
+                cooldown--;
+                if (cooldown <= 0) {
+                    clearInterval(cooldownInterval);
+                    resendBtn.disabled = false;
+                    resendText.textContent = "{{ _('Resend Code') }}";
+                } else {
+                    updateResendBtnText(cooldown);
+                }
+            }, 1000);
+        } else {
+            resendBtn.disabled = false;
+        }
+
+        function updateResendBtnText(sec) {
+            resendText.textContent = `{{ _('Resend Code') }} (${sec}s)`;
+        }
+    });
+</script>
+{% endblock %}

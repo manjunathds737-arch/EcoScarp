@@ -1,0 +1,265 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('E-Waste & Scrap Marketplace') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Marketplace') }}</span>
+<i class="bi bi-chevron-right small mx-1"></i>
+<span>{{ _('Browse Listings') }}</span>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('E-Waste & Scrap Marketplace') }}</h1>
+        <p class="page-subtitle">{{ _('Discover and bid on verified electronic waste and recyclable scrap materials.') }}</p>
+    </div>
+    <div>
+        <span class="badge bg-white text-secondary border px-3 py-2 fw-semibold">
+            <i class="bi bi-boxes me-1 text-primary"></i> {{ total_items }} {{ _('Available Scrap Items') }}
+        </span>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar shadow-sm">
+    <form method="GET" action="{{ url_for('buyer.marketplace') }}" class="row g-2 align-items-end">
+        <!-- Search Keyword -->
+        <div class="col-12 col-md-4 col-lg-3">
+            <label class="form-label-dash mb-1" for="filter-search">
+                <i class="bi bi-search me-1"></i> {{ _('Search') }}
+            </label>
+            <input type="text" class="form-control" id="filter-search" name="search"
+                   placeholder="{{ _('Search by item, category, or city...') }}" value="{{ filters.search }}">
+        </div>
+
+        <!-- Category Dropdown -->
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label-dash mb-1" for="filter-category">
+                <i class="bi bi-tag me-1"></i> {{ _('Category') }}
+            </label>
+            <select class="form-select" id="filter-category" name="category">
+                <option value="">{{ _('All Categories') }}</option>
+                {% for cat in categories %}
+                <option value="{{ cat.category_id }}" {% if filters.category == cat.category_id|string %}selected{% endif %}>
+                    {{ _(cat.category_name) }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Condition Grade -->
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label-dash mb-1" for="filter-condition">
+                <i class="bi bi-award me-1"></i> {{ _('Condition') }}
+            </label>
+            <select class="form-select" id="filter-condition" name="condition">
+                <option value="">{{ _('All Conditions') }}</option>
+                <option value="good" {% if filters.condition == 'good' %}selected{% endif %}>{{ _('Good') }}</option>
+                <option value="fair" {% if filters.condition == 'fair' %}selected{% endif %}>{{ _('Fair') }}</option>
+                <option value="poor" {% if filters.condition == 'poor' %}selected{% endif %}>{{ _('Poor') }}</option>
+            </select>
+        </div>
+
+        <!-- Price Range: Min & Max -->
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label-dash mb-1" for="filter-min-price">
+                <i class="bi bi-currency-rupee me-1"></i> {{ _('Min Price') }}
+            </label>
+            <input type="number" step="any" min="0" class="form-control" id="filter-min-price"
+                   name="min_price" placeholder="₹ Min" value="{{ filters.min_price }}">
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label-dash mb-1" for="filter-max-price">
+                <i class="bi bi-currency-rupee me-1"></i> {{ _('Max Price') }}
+            </label>
+            <input type="number" step="any" min="0" class="form-control" id="filter-max-price"
+                   name="max_price" placeholder="₹ Max" value="{{ filters.max_price }}">
+        </div>
+
+        <!-- Actions -->
+        <div class="col-12 col-md-6 col-lg-1 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-dash flex-fill" title="{{ _('Filter') }}">
+                <i class="bi bi-funnel-fill"></i>
+            </button>
+            {% if filters.search or filters.category or filters.condition or filters.min_price or filters.max_price %}
+            <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-outline-secondary btn-dash" title="{{ _('Clear Filters') }}">
+                <i class="bi bi-x-circle"></i>
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Active Filter Pills (if any) -->
+{% if filters.search or filters.category or filters.condition or filters.min_price or filters.max_price %}
+<div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+    <span class="small text-muted fw-semibold">{{ _('Filter') }}:</span>
+    {% if filters.search %}
+    <span class="badge bg-light text-dark border">
+        {{ _('Search') }}: "{{ filters.search }}"
+    </span>
+    {% endif %}
+    {% if filters.category %}
+        {% for cat in categories %}
+            {% if cat.category_id|string == filters.category %}
+            <span class="badge bg-light text-dark border">
+                {{ _('Category') }}: {{ _(cat.category_name) }}
+            </span>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+    {% if filters.condition %}
+    <span class="badge bg-light text-dark border text-capitalize">
+        {{ _('Condition') }}: {{ _(filters.condition|capitalize) }}
+    </span>
+    {% endif %}
+    {% if filters.min_price %}
+    <span class="badge bg-light text-dark border">
+        Min ₹{{ filters.min_price }}
+    </span>
+    {% endif %}
+    {% if filters.max_price %}
+    <span class="badge bg-light text-dark border">
+        Max ₹{{ filters.max_price }}
+    </span>
+    {% endif %}
+    <a href="{{ url_for('buyer.marketplace') }}" class="small text-danger text-decoration-none ms-2">
+        <i class="bi bi-trash3 me-1"></i>{{ _('Clear Filters') }}
+    </a>
+</div>
+{% endif %}
+
+<!-- Listings Grid -->
+{% if listings %}
+<div class="row g-4 mb-4">
+    {% for item in listings %}
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="listing-card">
+            <!-- Item Image -->
+            {% if item.image_path %}
+                {% if item.image_path.startswith('static/') %}
+                    <img src="{{ url_for('static', filename=item.image_path[7:]) }}" alt="{{ item.item_name }}" class="listing-card-img">
+                {% elif item.image_path.startswith('uploads/') %}
+                    <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.item_name }}" class="listing-card-img">
+                {% else %}
+                    <img src="{{ url_for('static', filename='uploads/' + item.image_path) }}" alt="{{ item.item_name }}" class="listing-card-img">
+                {% endif %}
+            {% else %}
+                <div class="listing-card-img d-flex align-items-center justify-content-center bg-light text-muted">
+                    <i class="bi bi-box-seam fs-1 opacity-25"></i>
+                </div>
+            {% endif %}
+
+            <!-- Card Body -->
+            <div class="listing-card-body">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="listing-card-category text-uppercase fw-semibold">
+                        <i class="bi bi-tag me-1"></i>{{ _(item.category_name) }}
+                    </span>
+                    <span class="badge-status badge-{{ item.condition_grade }} text-capitalize">
+                        {{ _(item.condition_grade|capitalize) }}
+                    </span>
+                </div>
+
+                <h3 class="listing-card-title text-truncate" title="{{ item.item_name }}">
+                    {{ _(item.item_name) }}
+                </h3>
+
+                <!-- Location & Seller info -->
+                <div class="text-muted small mb-2 text-truncate">
+                    <i class="bi bi-geo-alt me-1"></i>
+                    {% if item.city %}{{ item.city }}{% if item.state %}, {{ item.state }}{% endif %}{% else %}{{ _('Location on request') }}{% endif %}
+                    &bull; <span class="text-dark">{{ item.seller_name }}</span>
+                </div>
+
+                <!-- Chips -->
+                <div class="listing-card-details">
+                    <span class="listing-detail-chip">
+                        <i class="bi bi-speedometer2 me-1"></i>{{ item.weight_kg }} kg
+                    </span>
+                    {% if item.estimated_rate_per_kg %}
+                    <span class="listing-detail-chip">
+                        ₹{{ item.estimated_rate_per_kg }}/kg
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if item.description %}
+                <p class="text-muted small text-truncate mb-3" style="max-height: 2.4em; line-height: 1.2;">
+                    {{ item.description }}
+                </p>
+                {% endif %}
+
+                <!-- Price and CTA -->
+                <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                    <div>
+                        <span class="text-muted d-block small" style="font-size: 0.72rem;">{{ _('Estimated Price') }}</span>
+                        <span class="listing-card-price">
+                            ₹{{ '{:,.2f}'.format(item.estimated_price) if item.estimated_price else 'N/A' }}
+                        </span>
+                    </div>
+                    <a href="{{ url_for('buyer.listing_detail', listing_id=item.listing_id) }}" class="btn btn-primary btn-dash">
+                        {{ _('View Details') }} <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav aria-label="Marketplace pagination" class="d-flex justify-content-center mt-4">
+    <ul class="pagination pagination-sm">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('buyer.marketplace', page=page-1, search=filters.search, category=filters.category, condition=filters.condition, min_price=filters.min_price, max_price=filters.max_price) }}">
+                <i class="bi bi-chevron-left"></i> {{ _('Previous') }}
+            </a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+            {% if p == page %}
+            <li class="page-item active" aria-current="page">
+                <span class="page-link">{{ p }}</span>
+            </li>
+            {% elif p <= 3 or p >= total_pages - 2 or (p >= page - 1 and p <= page + 1) %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('buyer.marketplace', page=p, search=filters.search, category=filters.category, condition=filters.condition, min_price=filters.min_price, max_price=filters.max_price) }}">
+                    {{ p }}
+                </a>
+            </li>
+            {% elif p == 4 or p == total_pages - 3 %}
+            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('buyer.marketplace', page=page+1, search=filters.search, category=filters.category, condition=filters.condition, min_price=filters.min_price, max_price=filters.max_price) }}">
+                {{ _('Next') }} <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<!-- Empty State -->
+<div class="dash-section">
+    <div class="empty-state py-5">
+        <div class="empty-state-icon">
+            <i class="bi bi-search"></i>
+        </div>
+        <div class="empty-state-text">{{ _('No items found matching your filters') }}</div>
+        <div class="empty-state-sub mb-4">
+            {{ _('Try adjusting your search terms, changing the category, or expanding your price range.') }}
+        </div>
+        {% if filters.search or filters.category or filters.condition or filters.min_price or filters.max_price %}
+        <a href="{{ url_for('buyer.marketplace') }}" class="btn btn-outline-primary btn-dash">
+            <i class="bi bi-arrow-clockwise me-1"></i> {{ _('Clear Filters') }}
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

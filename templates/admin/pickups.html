@@ -1,0 +1,183 @@
+{% extends 'dashboard_base.html' %}
+
+{% block title %}{{ _('Pickup Management') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Admin') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span>{{ _('Pickups') }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('Pickup Management') }}</h1>
+        <p class="page-subtitle">{{ _('Track logistics and update pickup schedules and delivery statuses') }}</p>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <form method="GET" action="{{ url_for('admin.pickups') }}" class="row g-2 align-items-center">
+        <div class="col-12 col-md-5">
+            <select name="status" class="form-select">
+                <option value="">{{ _('All Pickup Statuses') }}</option>
+                <option value="not_scheduled" {% if current_status == 'not_scheduled' %}selected{% endif %}>{{ _('Not Scheduled') }}</option>
+                <option value="scheduled" {% if current_status == 'scheduled' %}selected{% endif %}>{{ _('Scheduled') }}</option>
+                <option value="collected" {% if current_status == 'collected' %}selected{% endif %}>{{ _('Collected') }}</option>
+                <option value="delivered" {% if current_status == 'delivered' %}selected{% endif %}>{{ _('Delivered (Completed)') }}</option>
+                <option value="cancelled" {% if current_status == 'cancelled' %}selected{% endif %}>{{ _('Cancelled') }}</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-dash flex-grow-1">
+                <i class="bi bi-funnel me-1"></i> {{ _('Filter') }}
+            </button>
+            {% if current_status %}
+            <a href="{{ url_for('admin.pickups') }}" class="btn btn-outline-secondary btn-dash" title="{{ _('Clear Filter') }}">
+                <i class="bi bi-x-circle"></i>
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Pickups Table Section -->
+<div class="dash-section">
+    <div class="dash-section-header">
+        <h2 class="dash-section-title">
+            <i class="bi bi-truck me-2 text-primary"></i>{{ _('Pickups') }} ({{ pickups|length }})
+        </h2>
+    </div>
+    <div class="table-responsive">
+        {% if pickups %}
+        <table class="dash-table">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th>{{ _('Item') }}</th>
+                    <th>{{ _('Buyer') }}</th>
+                    <th>{{ _('Seller') }}</th>
+                    <th>{{ _('Amount') }}</th>
+                    <th>{{ _('Pickup Status') }}</th>
+                    <th>{{ _('Scheduled Date') }}</th>
+                    <th class="text-end">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in pickups %}
+                <tr>
+                    <td class="text-muted font-monospace">#{{ p.pickup_id }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ _(p.item_name) }}</div>
+                        <div class="text-muted small">
+                            <i class="bi bi-geo-alt"></i> {{ p.city or _('Local') }}{% if p.pincode %}, {{ p.pincode }}{% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="fw-medium text-dark">{{ p.buyer_name }}</div>
+                        <div class="text-muted small">{{ p.buyer_phone or '—' }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-medium text-dark">{{ p.seller_name }}</div>
+                        <div class="text-muted small">{{ p.seller_phone or '—' }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-success">
+                            ₹{{ "%.2f"|format(p.final_amount|float) }}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge-status badge-{{ p.pickup_status }}">
+                            {{ _(p.pickup_status) }}
+                        </span>
+                    </td>
+                    <td class="small">
+                        {% if p.scheduled_date %}
+                        <div class="text-dark fw-medium">
+                            {{ p.scheduled_date.strftime('%d %b %Y') if p.scheduled_date and p.scheduled_date.strftime else p.scheduled_date }}
+                        </div>
+                        <div class="text-muted small">
+                            {{ p.scheduled_date.strftime('%I:%M %p') if p.scheduled_date and p.scheduled_date.strftime else '' }}
+                        </div>
+                        {% else %}
+                        <span class="text-muted">{{ _('Not set') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-dash-sm" data-bs-toggle="modal" data-bs-target="#pickupModal{{ p.pickup_id }}">
+                            <i class="bi bi-pencil-square me-1"></i> {{ _('Update') }}
+                        </button>
+
+                        <!-- Modal for Status Update -->
+                        <div class="modal fade" id="pickupModal{{ p.pickup_id }}" tabindex="-1" aria-labelledby="pickupModalLabel{{ p.pickup_id }}" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered text-start">
+                                <div class="modal-content">
+                                    <form method="POST" action="{{ url_for('admin.update_pickup_status', pickup_id=p.pickup_id) }}">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title fs-6 fw-bold" id="pickupModalLabel{{ p.pickup_id }}">
+                                                <i class="bi bi-truck me-2 text-primary"></i>{{ _('Update Pickup') }} #{{ p.pickup_id }}
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="bg-light p-3 rounded mb-3 small">
+                                                <div class="row g-2">
+                                                    <div class="col-6"><strong>{{ _('Item') }}:</strong> {{ _(p.item_name) }}</div>
+                                                    <div class="col-6"><strong>{{ _('Amount') }}:</strong> ₹{{ "%.2f"|format(p.final_amount|float) }}</div>
+                                                    <div class="col-6"><strong>{{ _('Seller') }}:</strong> {{ p.seller_name }} ({{ p.seller_phone or '—' }})</div>
+                                                    <div class="col-6"><strong>{{ _('Buyer') }}:</strong> {{ p.buyer_name }} ({{ p.buyer_phone or '—' }})</div>
+                                                    <div class="col-12">
+                                                        <strong>{{ _('Address') }}:</strong> {{ p.pickup_address or '—' }}, {{ p.city or '' }} {{ p.pincode or '' }}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label for="statusSelect{{ p.pickup_id }}" class="form-label form-label-dash">
+                                                    {{ _('Pickup Status') }} <span class="text-danger">*</span>
+                                                </label>
+                                                <select id="statusSelect{{ p.pickup_id }}" name="pickup_status" class="form-select status-selector" required>
+                                                    <option value="not_scheduled" {% if p.pickup_status == 'not_scheduled' %}selected{% endif %}>{{ _('Not Scheduled') }}</option>
+                                                    <option value="scheduled" {% if p.pickup_status == 'scheduled' %}selected{% endif %}>{{ _('Scheduled') }}</option>
+                                                    <option value="collected" {% if p.pickup_status == 'collected' %}selected{% endif %}>{{ _('Collected') }}</option>
+                                                    <option value="delivered" {% if p.pickup_status == 'delivered' %}selected{% endif %}>{{ _('Delivered (Marks Completed)') }}</option>
+                                                    <option value="cancelled" {% if p.pickup_status == 'cancelled' %}selected{% endif %}>{{ _('Cancelled') }}</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label for="scheduledDate{{ p.pickup_id }}" class="form-label form-label-dash">
+                                                    {{ _('Scheduled Date & Time') }}
+                                                </label>
+                                                <input type="datetime-local" id="scheduledDate{{ p.pickup_id }}" name="scheduled_date"
+                                                       class="form-control"
+                                                       value="{{ p.scheduled_date.strftime('%Y-%m-%dT%H:%M') if p.scheduled_date and p.scheduled_date.strftime else '' }}">
+                                                <div class="form-text">{{ _('Specify when the logistics agent will pick up the scrap items.') }}</div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-light btn-dash" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                                            <button type="submit" class="btn btn-primary btn-dash">
+                                                <i class="bi bi-check-lg me-1"></i> {{ _('Save Changes') }}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-truck empty-state-icon"></i>
+            <div class="empty-state-text">{{ _('No pickups found') }}</div>
+            <div class="empty-state-sub">{{ _('Try selecting another status filter or check back later.') }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

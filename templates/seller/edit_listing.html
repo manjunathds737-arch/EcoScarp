@@ -1,0 +1,279 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}{{ _('Edit Scrap Listing') }} #{{ listing.listing_id }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Seller') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<a href="{{ url_for('seller.my_listings') }}" class="text-muted text-decoration-none">{{ _('My Listings') }}</a>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span class="fw-semibold">{{ _('Edit Scrap Listing') }} #{{ listing.listing_id }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ _('Edit Scrap Listing') }} #{{ listing.listing_id }}</h1>
+        <p class="page-subtitle">{{ _('Update condition, weight, pickup address, or photo for') }} {{ _(listing.item_name) }}.</p>
+    </div>
+    <div>
+        <a href="{{ url_for('seller.my_listings') }}" class="btn btn-outline-secondary btn-dash">
+            <i class="bi bi-arrow-left me-1"></i> {{ _('My Listings') }}
+        </a>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('seller.edit_listing', listing_id=listing.listing_id) }}" enctype="multipart/form-data" id="editListingForm">
+    <div class="row g-4">
+        <!-- Left Column: Image & Details -->
+        <div class="col-lg-7">
+            <!-- Current & New Image Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <i class="bi bi-image me-2 text-primary"></i>{{ _('Photo') }}
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-auto">
+                        {% if listing.image_path %}
+                        <img id="currentImageDisplay"
+                             src="{{ url_for('static', filename=listing.image_path if 'uploads/' in listing.image_path else 'uploads/' ~ listing.image_path) }}"
+                             alt="{{ listing.item_name }}"
+                             class="rounded shadow-sm object-fit-cover border"
+                             style="width: 100px; height: 100px;"
+                             onerror="this.onerror=null; this.src='https://via.placeholder.com/100?text=Scrap';">
+                        {% else %}
+                        <div class="bg-light rounded d-flex align-items-center justify-content-center text-muted border" style="width: 100px; height: 100px;">
+                            <i class="bi bi-image fs-3"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="col">
+                        <label for="newImageInput" class="form-label-dash">{{ _('Upload Image') }}</label>
+                        <input type="file" name="image" id="newImageInput" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+                        <div class="form-text">{{ _('Supports JPG, PNG, WEBP up to 16MB') }}</div>
+                    </div>
+                </div>
+
+                <!-- Preview container if new file selected -->
+                <div id="newPreviewContainer" class="d-none mt-2">
+                    <span class="badge bg-success-subtle text-success mb-1">{{ _('Photo') }}</span>
+                    <img id="newImagePreview" class="upload-preview d-block img-fluid" style="max-height: 180px;" alt="New preview">
+                </div>
+            </div>
+
+            <!-- Item Details Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <i class="bi bi-sliders me-2 text-primary"></i>{{ _('Item Details') }} &amp; {{ _('Condition') }}
+                </div>
+
+                <!-- Item Type Selection -->
+                <div class="mb-3">
+                    <label for="itemTypeId" class="form-label-dash">{{ _('Item Type') }} &amp; {{ _('Category') }}</label>
+                    <select name="item_type_id" id="itemTypeId" class="form-select" required>
+                        {% for it in item_types %}
+                            <option value="{{ it.item_type_id }}"
+                                    {% if listing.item_type_id == it.item_type_id %}selected{% endif %}>
+                                {{ _(it.item_name) }} ({{ _(it.category_name) }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Weight -->
+                <div class="mb-3">
+                    <label for="weightKg" class="form-label-dash">
+                        {{ _('Weight (kg)') }} <span class="text-danger">*</span>
+                    </label>
+                    <div class="input-group">
+                        <input type="number" step="0.01" min="0.01" class="form-control"
+                               id="weightKg" name="weight_kg"
+                               value="{{ "%.2f"|format(listing.weight_kg) }}" required>
+                        <span class="input-group-text fw-semibold">kg</span>
+                    </div>
+                </div>
+
+                <!-- Condition Grade -->
+                <div class="mb-3">
+                    <label class="form-label-dash d-block">
+                        {{ _('Condition Grade') }} <span class="text-danger">*</span>
+                    </label>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="p-3 border rounded-3 w-100 d-block cursor-pointer">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="condition_grade" id="condGood"
+                                           value="good" {% if listing.condition_grade == 'good' %}checked{% endif %} required>
+                                    <label class="form-check-label fw-bold" for="condGood">
+                                        <span class="badge-status badge-good d-inline-block mb-1">{{ _('Good') }}</span>
+                                        <div class="small text-muted fw-normal">{{ _('Working') }}</div>
+                                    </label>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="p-3 border rounded-3 w-100 d-block cursor-pointer">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="condition_grade" id="condFair"
+                                           value="fair" {% if listing.condition_grade == 'fair' %}checked{% endif %}>
+                                    <label class="form-check-label fw-bold" for="condFair">
+                                        <span class="badge-status badge-fair d-inline-block mb-1">{{ _('Fair') }}</span>
+                                        <div class="small text-muted fw-normal">{{ _('Repairable') }}</div>
+                                    </label>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="p-3 border rounded-3 w-100 d-block cursor-pointer">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="condition_grade" id="condPoor"
+                                           value="poor" {% if listing.condition_grade == 'poor' %}checked{% endif %}>
+                                    <label class="form-check-label fw-bold" for="condPoor">
+                                        <span class="badge-status badge-poor d-inline-block mb-1">{{ _('Poor') }}</span>
+                                        <div class="small text-muted fw-normal">{{ _('Scrap') }}</div>
+                                    </label>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="mb-0">
+                    <label for="description" class="form-label-dash">{{ _('Description') }}</label>
+                    <textarea class="form-control" id="description" name="description" rows="3"
+                              placeholder="{{ _('Provide item details, model, brand, etc.') }}">{{ listing.description if listing.description else '' }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Price Estimate & Address -->
+        <div class="col-lg-5">
+            <!-- Price Box -->
+            <div class="price-box mb-4 shadow-sm">
+                <div class="price-label">{{ _('Estimated Price') }}</div>
+                <div class="price-value" id="priceDisplay">
+                    ₹{{ "{:,.2f}".format(listing.estimated_price) if listing.estimated_price else '0.00' }}
+                </div>
+                <div class="price-rate" id="rateDisplay">
+                    {% if listing.estimated_rate_per_kg %}
+                    {{ _('Rate per kg') }}: ₹{{ listing.estimated_rate_per_kg }}/kg × {{ "%.2f"|format(listing.weight_kg) }} kg
+                    {% else %}
+                    {{ _('Automatic price estimation based on item type, weight, and condition using real admin-maintained market rates.') }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Pickup Address -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <i class="bi bi-geo-alt me-2 text-primary"></i>{{ _('Pickup Address') }}
+                </div>
+
+                <div class="mb-3">
+                    <label for="pickupAddress" class="form-label-dash">
+                        {{ _('Address') }} <span class="text-danger">*</span>
+                    </label>
+                    <textarea class="form-control" id="pickupAddress" name="pickup_address" rows="2"
+                              required>{{ listing.pickup_address if listing.pickup_address else '' }}</textarea>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <label for="city" class="form-label-dash">
+                            {{ _('City') }} <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="city" name="city"
+                               value="{{ listing.city if listing.city else '' }}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="state" class="form-label-dash">{{ _('State') }}</label>
+                        <input type="text" class="form-control" id="state" name="state"
+                               value="{{ listing.state if listing.state else '' }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="pincode" class="form-label-dash">
+                        {{ _('Pincode') }} <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" class="form-control" id="pincode" name="pincode" maxlength="10"
+                           value="{{ listing.pincode if listing.pincode else '' }}" required>
+                </div>
+            </div>
+
+            <!-- Submit buttons -->
+            <div class="card border-0 bg-transparent">
+                <button type="submit" class="btn btn-primary-custom w-100 py-3 fw-bold fs-6 mb-2">
+                    <i class="bi bi-check-circle me-2"></i>{{ _('Save Changes') }}
+                </button>
+                <a href="{{ url_for('seller.my_listings') }}" class="btn btn-outline-secondary w-100 py-2">
+                    {{ _('Cancel') }}
+                </a>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Preview for new image
+    const newImageInput = document.getElementById('newImageInput');
+    const newPreviewContainer = document.getElementById('newPreviewContainer');
+    const newImagePreview = document.getElementById('newImagePreview');
+
+    if (newImageInput) {
+        newImageInput.addEventListener('change', () => {
+            if (newImageInput.files && newImageInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    newImagePreview.src = e.target.result;
+                    newPreviewContainer.classList.remove('d-none');
+                };
+                reader.readAsDataURL(newImageInput.files[0]);
+            }
+        });
+    }
+
+    // Live price estimation
+    const itemTypeSelect = document.getElementById('itemTypeId');
+    const weightInput = document.getElementById('weightKg');
+    const priceDisplay = document.getElementById('priceDisplay');
+    const rateDisplay = document.getElementById('rateDisplay');
+    const conditionRadios = document.querySelectorAll('input[name="condition_grade"]');
+
+    function getSelectedCondition() {
+        const checked = document.querySelector('input[name="condition_grade"]:checked');
+        return checked ? checked.value : 'good';
+    }
+
+    async function updatePriceEstimate() {
+        const itemId = itemTypeSelect.value;
+        const weight = parseFloat(weightInput.value);
+        const condition = getSelectedCondition();
+
+        if (!itemId || isNaN(weight) || weight <= 0) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/estimate-price?item_type_id=${itemId}&condition=${condition}&weight=${weight}`);
+            if (response.ok) {
+                const data = await response.json();
+                if (data && data.estimated_price !== undefined) {
+                    priceDisplay.textContent = `₹${data.estimated_price.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                    const rateLabel = t('Rate per kg', 'Rate');
+                    rateDisplay.textContent = `${rateLabel}: ₹${data.rate_per_kg.toFixed(2)}/kg × ${data.weight_kg} kg`;
+                }
+            }
+        } catch (err) {
+            console.error('Estimate error:', err);
+        }
+    }
+
+    itemTypeSelect.addEventListener('change', updatePriceEstimate);
+    weightInput.addEventListener('input', updatePriceEstimate);
+    conditionRadios.forEach(radio => radio.addEventListener('change', updatePriceEstimate));
+</script>
+{% endblock %}
