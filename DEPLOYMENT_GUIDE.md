@@ -1,0 +1,153 @@
+# 🌐 EcoScrap Production Deployment Guide: Obtaining Your Permanent Public URL
+
+This guide provides clear, step-by-step instructions to deploy EcoScrap online and obtain your permanent public URL (such as `https://ecoscrap.onrender.com` or `https://ecoscrap.up.railway.app`).
+
+---
+
+## 🏗️ Deployment Architecture
+
+EcoScrap is built on:
+- **Flask (WSGI)** served via **Gunicorn** (`wsgi:app`)
+- **MySQL Database** (cloud-compatible with discrete host/user/pass or single `DATABASE_URL` / `MYSQL_URL`)
+- **Dual-Engine ONNX AI Image Recognition** (`onnxruntime` + `models/*.onnx`)
+- **Bilingual Internationalization (EN / KN)**
+
+---
+
+## 🚀 Option 1: Recommended Free/Low-Cost Deployment via Render (Render.com)
+
+Render provides automatic SSL (HTTPS), GitHub-based automated deploys, environment secret encryption, and free web hosting.
+
+### Step 1: Push your code to GitHub
+1. Open your terminal in `D:\Project\E_WASTE_MANAGMENT`.
+2. Create a new repository on your GitHub account (named `ecoscrap`).
+3. Link and push your local commits:
+   ```bash
+   git remote add origin https://github.com/<your-username>/ecoscrap.git
+   git branch -M main
+   git push -u origin main
+   ```
+*(Note: Your `.env` and secret credentials are automatically protected by `.gitignore` and will never be pushed to GitHub).*
+
+---
+
+### Step 2: Set Up a Cloud MySQL Database (Free Options)
+
+Because Render's native PostgreSQL isn't MySQL, use one of these free managed cloud MySQL providers:
+
+#### A. Aiven for MySQL (Recommended - Free Tier):
+1. Sign up at [aiven.io](https://aiven.io).
+2. Create a free MySQL service (e.g. in region `ap-south-1` Mumbai or nearest).
+3. Copy the **Service URI** (e.g., `mysql://avnadmin:password@host:port/defaultdb?ssl-mode=REQUIRED`).
+
+*OR*
+
+#### B. TiDB Cloud Serverless (Free Forever MySQL-Compatible):
+1. Sign up at [tidbcloud.com](https://tidbcloud.com).
+2. Create a free Serverless Cluster.
+3. Select "Connect with MySQL client" and copy the host, port (4000), user, password, and database.
+
+---
+
+### Step 3: Deploy on Render
+
+1. Sign up/Log in at [render.com](https://render.com).
+2. Click **New +** -> **Web Service**.
+3. Select **Build and deploy from a Git repository** and connect your `ecoscrap` repository.
+4. Configure the settings:
+   - **Name**: `ecoscrap` *(or your preferred sub-domain)*
+   - **Region**: Singapore or Frankfurt
+   - **Branch**: `main`
+   - **Runtime**: `Python 3`
+   - **Build Command**: `pip install -r requirements.txt && python db_init.py`
+   - **Start Command**: `gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120`
+   - **Plan**: `Free`
+5. In **Environment Variables**, add:
+   - `FLASK_DEBUG` = `False`
+   - `FLASK_ENV` = `production`
+   - `FLASK_SECRET_KEY` = *(Click Generate for a secure 32-byte secret)*
+   - `SESSION_COOKIE_SECURE` = `True`
+   - `DATABASE_URL` = *(Paste your cloud MySQL Service URI from Step 2)*
+   - `MAIL_SERVER` = `smtp.gmail.com`
+   - `MAIL_PORT` = `587`
+   - `MAIL_USE_TLS` = `True`
+   - `MAIL_USERNAME` = `your_gmail_address@gmail.com`
+   - `MAIL_PASSWORD` = `your_16_character_google_app_password`
+   - `MAIL_DEFAULT_SENDER` = `EcoScrap <your_gmail_address@gmail.com>`
+6. Click **Create Web Service**.
+7. Render will install dependencies, run `db_init.py` to automatically create all 13 MySQL tables, views, and seed data, and launch Gunicorn.
+8. Your permanent public URL will be ready at:
+   **`https://ecoscrap.onrender.com`**
+
+---
+
+## ⚡ Option 2: Deployment via Railway (Railway.app)
+
+Railway provides 1-click deployment with built-in MySQL support:
+
+1. Sign up at [railway.app](https://railway.app).
+2. Click **New Project** -> **Provision MySQL**.
+3. In the same project, click **New** -> **GitHub Repo** -> select `ecoscrap`.
+4. Railway will automatically detect `railway.json` and `Procfile`.
+5. Under Variables in your web service, reference the MySQL service:
+   - `DATABASE_URL` = `${{MySQL.MYSQL_URL}}`
+   - `FLASK_DEBUG` = `False`
+   - `FLASK_ENV` = `production`
+   - `FLASK_SECRET_KEY` = `generate-random-secret`
+   - `MAIL_USERNAME` & `MAIL_PASSWORD` = your Gmail and App Password.
+6. Under Settings -> **Networking**, click **Generate Domain**.
+7. Your permanent public URL will be:
+   **`https://ecoscrap-production.up.railway.app`**
+
+---
+
+## 🔒 Setting Up Google Gmail SMTP App Password for Live Email OTP
+
+To allow EcoScrap to send real 6-digit OTPs via your Gmail account:
+
+1. Go to your Google Account: [https://myaccount.google.com/security](https://myaccount.google.com/security)
+2. Ensure **2-Step Verification** is turned **ON**.
+3. Search for **App passwords** in the top search bar (or visit [https://myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)).
+4. Enter an app name: `EcoScrap`.
+5. Click **Create**. Google will generate a **16-character password** (e.g., `abcd efgh ijkl mnop`).
+6. Set in your `.env` (or cloud host environment variables):
+   ```ini
+   MAIL_SERVER=smtp.gmail.com
+   MAIL_PORT=587
+   MAIL_USE_TLS=True
+   MAIL_USE_SSL=False
+   MAIL_USERNAME=your_email@gmail.com
+   MAIL_PASSWORD=abcdefghijklmnop
+   MAIL_DEFAULT_SENDER=EcoScrap <your_email@gmail.com>
+   ```
+
+---
+
+## 📱 Setting Up Mobile SMS OTP Gateways (Optional)
+
+EcoScrap supports three SMS providers out of the box:
+
+### Fast2SMS (Indian Gateway):
+- Get API key at [fast2sms.com](https://www.fast2sms.com)
+- Set `FAST2SMS_API_KEY=your_key` in `.env`
+
+### Twilio:
+- Set `TWILIO_ACCOUNT_SID=...`, `TWILIO_AUTH_TOKEN=...`, `TWILIO_PHONE_NUMBER=...`
+
+### MSG91:
+- Set `MSG91_AUTH_KEY=...`, `MSG91_TEMPLATE_ID=...`, `MSG91_SENDER_ID=ECORAP`
+
+If no provider is configured, EcoScrap will clearly notify the user:
+*"Mobile SMS delivery is currently not configured on this server. Please use Email recovery."*
+
+---
+
+## 🌐 Connecting a Custom Domain (e.g. `www.ecoscrap.in`)
+
+If you purchase a custom domain from GoDaddy, Namecheap, or Cloudflare:
+1. In Render or Railway, go to **Settings** -> **Custom Domains**.
+2. Enter your domain: `www.ecoscrap.in` or `ecoscrap.in`.
+3. In your domain registrar DNS settings:
+   - For `www`: Add a **CNAME** record pointing to your host URL (e.g. `ecoscrap.onrender.com`).
+   - For apex (`@`): Add an **A** or **ANAME/ALIAS** record pointing to the IP provided by your host.
+4. Render and Railway automatically provision a free, auto-renewing **Let's Encrypt SSL certificate** for HTTPS.
