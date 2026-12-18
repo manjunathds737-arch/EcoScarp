@@ -49,7 +49,13 @@
                     </div>
                     <div class="col">
                         <label for="newImageInput" class="form-label-dash">{{ _('Upload Image') }}</label>
-                        <input type="file" name="image" id="newImageInput" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+                        <div class="d-flex gap-2 flex-wrap align-items-center">
+                            <input type="file" name="image" id="newImageInput" class="form-control flex-grow-1" style="min-width: 180px;" accept=".png,.jpg,.jpeg,.webp">
+                            <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2" id="editTakePhotoBtn">
+                                <i class="bi bi-camera-fill me-1"></i>{{ _('Take Photo') }}
+                            </button>
+                            <input type="file" id="editCameraInput" class="d-none" accept="image/*" capture="environment">
+                        </div>
                         <div class="form-text">{{ _('Supports JPG, PNG, WEBP up to 16MB') }}</div>
                     </div>
                 </div>
@@ -78,19 +84,6 @@
                             </option>
                         {% endfor %}
                     </select>
-                </div>
-
-                <!-- Weight -->
-                <div class="mb-3">
-                    <label for="weightKg" class="form-label-dash">
-                        {{ _('Weight (kg)') }} <span class="text-danger">*</span>
-                    </label>
-                    <div class="input-group">
-                        <input type="number" step="0.01" min="0.01" class="form-control"
-                               id="weightKg" name="weight_kg"
-                               value="{{ "%.2f"|format(listing.weight_kg) }}" required>
-                        <span class="input-group-text fw-semibold">kg</span>
-                    </div>
                 </div>
 
                 <!-- Condition Grade -->
@@ -138,6 +131,37 @@
                     </div>
                 </div>
 
+                <!-- Weight + Inline Estimated Price -->
+                <div class="mb-3">
+                    <label for="weightKg" class="form-label-dash">
+                        {{ _('Weight (kg)') }} <span class="text-danger">*</span>
+                    </label>
+                    <div class="input-group">
+                        <input type="number" step="0.01" min="0.01" class="form-control"
+                               id="weightKg" name="weight_kg"
+                               value="{{ "%.2f"|format(listing.weight_kg) }}" required>
+                        <span class="input-group-text fw-semibold">kg</span>
+                    </div>
+
+                    <div class="mt-3 p-3 rounded-3 border bg-light" style="border-color: #a7f3d0 !important; background: linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 100%);">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <div class="small fw-bold text-uppercase text-success">{{ _('Estimated Scrap Value') }}</div>
+                                <div class="fs-4 fw-bold text-dark" id="priceDisplay">
+                                    ₹{{ "{:,.2f}".format(listing.estimated_price) if listing.estimated_price else '0.00' }}
+                                </div>
+                            </div>
+                            <div class="text-sm-end small fw-semibold text-secondary" id="rateDisplay">
+                                {% if listing.estimated_rate_per_kg %}
+                                {{ _('Rate per kg') }}: ₹{{ listing.estimated_rate_per_kg }}/kg × {{ "%.2f"|format(listing.weight_kg) }} kg
+                                {% else %}
+                                {{ _('Select item, weight & condition for estimate') }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Description -->
                 <div class="mb-0">
                     <label for="description" class="form-label-dash">{{ _('Description') }}</label>
@@ -147,22 +171,8 @@
             </div>
         </div>
 
-        <!-- Right Column: Price Estimate & Address -->
+        <!-- Right Column: Address & Save -->
         <div class="col-lg-5">
-            <!-- Price Box -->
-            <div class="price-box mb-4 shadow-sm">
-                <div class="price-label">{{ _('Estimated Price') }}</div>
-                <div class="price-value" id="priceDisplay">
-                    ₹{{ "{:,.2f}".format(listing.estimated_price) if listing.estimated_price else '0.00' }}
-                </div>
-                <div class="price-rate" id="rateDisplay">
-                    {% if listing.estimated_rate_per_kg %}
-                    {{ _('Rate per kg') }}: ₹{{ listing.estimated_rate_per_kg }}/kg × {{ "%.2f"|format(listing.weight_kg) }} kg
-                    {% else %}
-                    {{ _('Automatic price estimation based on item type, weight, and condition using real admin-maintained market rates.') }}
-                    {% endif %}
-                </div>
-            </div>
 
             <!-- Pickup Address -->
             <div class="form-section">
@@ -220,18 +230,40 @@
 <script>
     // Preview for new image
     const newImageInput = document.getElementById('newImageInput');
+    const editCameraInput = document.getElementById('editCameraInput');
+    const editTakePhotoBtn = document.getElementById('editTakePhotoBtn');
     const newPreviewContainer = document.getElementById('newPreviewContainer');
     const newImagePreview = document.getElementById('newImagePreview');
+
+    function previewEditFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            newImagePreview.src = e.target.result;
+            newPreviewContainer.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
 
     if (newImageInput) {
         newImageInput.addEventListener('change', () => {
             if (newImageInput.files && newImageInput.files[0]) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    newImagePreview.src = e.target.result;
-                    newPreviewContainer.classList.remove('d-none');
-                };
-                reader.readAsDataURL(newImageInput.files[0]);
+                previewEditFile(newImageInput.files[0]);
+            }
+        });
+    }
+
+    if (editTakePhotoBtn && editCameraInput) {
+        editTakePhotoBtn.addEventListener('click', () => editCameraInput.click());
+        editCameraInput.addEventListener('change', () => {
+            if (editCameraInput.files && editCameraInput.files[0]) {
+                const file = editCameraInput.files[0];
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    newImageInput.files = dt.files;
+                } catch (_) {}
+                previewEditFile(file);
             }
         });
     }
@@ -254,6 +286,8 @@
         const condition = getSelectedCondition();
 
         if (!itemId || isNaN(weight) || weight <= 0) {
+            priceDisplay.textContent = '₹0.00';
+            rateDisplay.textContent = t('Select item, weight & condition for estimate');
             return;
         }
 
@@ -266,6 +300,9 @@
                     const rateLabel = t('Rate per kg', 'Rate');
                     rateDisplay.textContent = `${rateLabel}: ₹${data.rate_per_kg.toFixed(2)}/kg × ${data.weight_kg} kg`;
                 }
+            } else {
+                priceDisplay.textContent = t('Rate unavailable');
+                rateDisplay.textContent = t('No active rate configured for this item/grade');
             }
         } catch (err) {
             console.error('Estimate error:', err);

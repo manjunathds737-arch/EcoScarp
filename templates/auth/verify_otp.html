@@ -46,6 +46,16 @@
         color: #dc2626;
         background-color: #fef2f2;
     }
+    @media (max-width: 450px) {
+        .otp-input-container {
+            gap: 6px;
+        }
+        .otp-box {
+            width: 40px;
+            height: 48px;
+            font-size: 20px;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -225,34 +235,55 @@
                 e.preventDefault();
                 alert("{{ _('Please enter all 6 digits of the verification code.') }}");
                 boxes.find(b => !b.value)?.focus();
+            } else if (verifyBtn) {
+                verifyBtn.disabled = true;
+                verifyBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>{{ _("Verify Code") }}...';
             }
         });
 
-        // 5-minute countdown timer (starts from server remaining seconds)
-        let totalSeconds = parseInt("{{ otp_remaining_seconds|default(300) }}", 10);
-        if (isNaN(totalSeconds) || totalSeconds <= 0) totalSeconds = 300;
-        const timerInterval = setInterval(function() {
-            totalSeconds--;
+        const resendForm = document.getElementById('resendForm');
+        if (resendForm) {
+            resendForm.addEventListener('submit', function() {
+                if (resendBtn) {
+                    resendBtn.disabled = true;
+                    resendText.textContent = "{{ _('Resend Code') }}...";
+                }
+            });
+        }
+
+        // 5-minute countdown timer (starts from server remaining seconds; never resets expired OTPs to 300)
+        const rawRemaining = parseInt("{{ otp_remaining_seconds|default(0) }}", 10);
+        let totalSeconds = isNaN(rawRemaining) ? 0 : Math.max(0, rawRemaining);
+
+        function renderCountdown() {
             if (totalSeconds <= 0) {
-                clearInterval(timerInterval);
                 countdownEl.textContent = "00:00";
                 timerBadge.classList.add('danger');
                 timerBadge.innerHTML = '<i class="bi bi-exclamation-triangle"></i> <span>{{ _("Code expired. Please request a new code.") }}</span>';
                 verifyBtn.disabled = true;
-                return;
+                return false;
             }
-
             const mins = Math.floor(totalSeconds / 60);
             const secs = totalSeconds % 60;
             countdownEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-
             if (totalSeconds <= 60) {
                 timerBadge.classList.add('danger');
             }
-        }, 1000);
+            return true;
+        }
 
-        // 60-second cooldown for Resend button
-        let cooldown = parseInt("{{ cooldown_remaining|default(60) }}", 10) || 60;
+        if (renderCountdown()) {
+            const timerInterval = setInterval(function() {
+                totalSeconds--;
+                if (!renderCountdown()) {
+                    clearInterval(timerInterval);
+                }
+            }, 1000);
+        }
+
+        // 60-second cooldown for Resend button (respects 0 accurately)
+        const rawCooldown = parseInt("{{ cooldown_remaining|default(0) }}", 10);
+        let cooldown = isNaN(rawCooldown) ? 0 : Math.max(0, rawCooldown);
         if (cooldown > 0) {
             resendBtn.disabled = true;
             updateResendBtnText(cooldown);
@@ -268,6 +299,7 @@
             }, 1000);
         } else {
             resendBtn.disabled = false;
+            resendText.textContent = "{{ _('Resend Code') }}";
         }
 
         function updateResendBtnText(sec) {

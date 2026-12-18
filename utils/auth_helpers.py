@@ -13,7 +13,7 @@ import secrets
 import hashlib
 import hmac
 from functools import wraps
-from flask import session, redirect, url_for, flash, request
+from flask import session, redirect, url_for, flash, request, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from config import Config
 
@@ -57,10 +57,11 @@ def validate_registration(full_name, email, phone, password, confirm_password, r
         if not re.match(r'^\+?[0-9]{10,15}$', phone_clean):
             errors.append('Phone number must be 10-15 digits (optional + prefix).')
 
-    # Password policy check on registration
-    strength = validate_password_strength(password)
-    if not strength['valid']:
-        errors.extend(strength['errors'])
+    # Password (preserve existing 6+ char registration policy)
+    if not password or len(password) < 6:
+        errors.append('Password must be at least 6 characters.')
+    if password and len(password) > 128:
+        errors.append('Password must not exceed 128 characters.')
 
     # Confirm password
     if password != confirm_password:
@@ -146,8 +147,8 @@ def generate_reset_token() -> str:
 
 def mask_identifier(identifier: str, method: str = 'email') -> str:
     """
-    Mask email or phone number for user privacy on verification screen.
-    Example: 'manjunathds737@gmail.com' -> 'm***@gmail.com'
+    Mask email or phone number for user privacy on verification screen and emails.
+    Example: 'manjunathds737@gmail.com' -> 'm***7@gmail.com' (or 'm***@gmail.com' if <=2 chars)
     Example: '09972722014' -> '******2014'
     """
     if not identifier:
@@ -162,8 +163,45 @@ def mask_identifier(identifier: str, method: str = 'email') -> str:
     else:
         clean = re.sub(r'[^0-9]', '', identifier)
         if len(clean) >= 4:
-            return '*' * max(len(clean) - 4, 4) + clean[-4:]
+            return '*' * max(len(clean) - 4, 6) + clean[-4:]
         return '******' + clean
+
+
+def validate_email_format(email: str) -> bool:
+    """Validate email syntax."""
+    if not email or len(email.strip()) > 150:
+        return False
+    return bool(re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', email.strip()))
+
+
+def validate_indian_mobile(phone: str):
+    """
+    Validate and normalize an Indian mobile number.
+    Accepts 10-digit numbers starting with 6-9, optionally prefixed with 0, 91, or +91.
+    Returns:
+        tuple (is_valid: bool, normalized_10_digit: str | None)
+    """
+    if not phone:
+        return False, None
+    cleaned = re.sub(r'[\s\-().]+', '', str(phone).strip())
+    match = re.match(r'^(?:\+91|91|0)?([6-9]\d{9})$', cleaned)
+    if not match:
+        return False, None
+    return True, match.group(1)
+
+
+def verify_csrf_token() -> bool:
+    """
+    Verify CSRF token submitted in form or header against session token.
+    Respects app.config['WTF_CSRF_ENABLED'] when explicitly disabled in unit tests.
+    """
+    if not current_app.config.get('WTF_CSRF_ENABLED', True):
+        return True
+    session_token = session.get('_csrf_token')
+    submitted_token = request.form.get('csrf_token') or request.headers.get('X-CSRFToken')
+    if not session_token or not submitted_token:
+        return False
+    return hmac.compare_digest(str(session_token), str(submitted_token))
 
 
 def validate_password_strength(password: str) -> dict:

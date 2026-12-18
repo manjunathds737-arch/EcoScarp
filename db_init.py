@@ -34,11 +34,11 @@ def init_database():
     conn = get_db()
     cursor = conn.cursor()
     try:
+        # Tables in schema.sql are ordered alphabetically, so disable FK checks while creating tables
+        cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
         for stmt in statements:
-            if stmt.startswith('--'):
-                # Strip leading comment lines
-                lines = [l for l in stmt.split('\n') if not l.strip().startswith('--')]
-                stmt = '\n'.join(lines).strip()
+            lines = [l for l in stmt.splitlines() if not l.strip().startswith('--')]
+            stmt = '\n'.join(lines).strip()
             if not stmt:
                 continue
             try:
@@ -46,9 +46,14 @@ def init_database():
             except Exception as e:
                 # Ignore view warnings or minor non-fatal issues
                 print(f"  Notice during statement execution: {e}")
+        cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
         conn.commit()
         print("✅ Schema and views verified successfully.")
     finally:
+        try:
+            cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
+        except Exception:
+            pass
         cursor.close()
         conn.close()
 

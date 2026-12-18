@@ -1,4 +1,5 @@
-from flask import Blueprint, render_template, session
+import os
+from flask import Blueprint, render_template, session, current_app, send_from_directory
 from db import execute_query
 
 main_bp = Blueprint('main', __name__)
@@ -43,3 +44,25 @@ def index():
 def about():
     """About page."""
     return render_template('about.html')
+
+
+@main_bp.route('/manifest.json')
+def pwa_manifest():
+    """Serve PWA Web App Manifest from root."""
+    return send_from_directory(
+        os.path.join(current_app.root_path, 'static'),
+        'manifest.json',
+        mimetype='application/manifest+json'
+    )
+
+
+@main_bp.route('/sw.js')
+def pwa_service_worker():
+    """Serve PWA Service Worker from root so its scope covers the entire app."""
+    response = send_from_directory(
+        os.path.join(current_app.root_path, 'static'),
+        'sw.js',
+        mimetype='application/javascript'
+    )
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    return response

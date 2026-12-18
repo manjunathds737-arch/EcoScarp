@@ -6,7 +6,7 @@ All routes are protected by @login_required and @role_required('buyer').
 import math
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, g
 from db import execute_query
-from utils.auth_helpers import login_required, role_required
+from utils.auth_helpers import login_required, role_required, validate_indian_mobile
 from utils.notifications import (
     create_notification,
     get_notifications,
@@ -120,12 +120,52 @@ def dashboard():
         recent_listings = []
         recent_bids = []
 
+    buyer_row = execute_query(
+        "SELECT phone FROM users WHERE user_id = %s",
+        (user_id,),
+        fetchone=True
+    )
+    buyer_phone = (buyer_row['phone'] if buyer_row and buyer_row.get('phone') else '')
+
     return render_template(
         'buyer/dashboard.html',
         stats=stats,
         recent_listings=recent_listings,
-        recent_bids=recent_bids
+        recent_bids=recent_bids,
+        buyer_phone=buyer_phone
     )
+
+
+@buyer_bp.route('/update-phone', methods=['POST'])
+@login_required
+@role_required('buyer')
+def update_phone():
+    """Allow buyer to add or update their contact mobile number."""
+    user_id = session['user_id']
+    raw_phone = request.form.get('phone', '').strip()
+
+    is_valid, clean_10 = validate_indian_mobile(raw_phone)
+    if not is_valid or not clean_10:
+        flash('Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).', 'danger')
+        return redirect(url_for('buyer.dashboard'))
+
+    candidates = (clean_10, f"0{clean_10}", f"+91{clean_10}", f"91{clean_10}")
+    conflict = execute_query(
+        "SELECT user_id FROM users WHERE user_id != %s AND phone IN (%s, %s, %s, %s)",
+        (user_id, *candidates),
+        fetchone=True
+    )
+    if conflict:
+        flash('An account with this phone number already exists.', 'danger')
+        return redirect(url_for('buyer.dashboard'))
+
+    execute_query(
+        "UPDATE users SET phone = %s, updated_at = NOW() WHERE user_id = %s",
+        (clean_10, user_id),
+        commit=True
+    )
+    flash('Your mobile number has been updated successfully.', 'success')
+    return redirect(url_for('buyer.dashboard'))
 
 
 # ── 2. Browse Marketplace ─────────────────────────────────────
@@ -261,7 +301,8 @@ def listing_detail(listing_id):
     try:
         listing = execute_query(
             """SELECT l.*, it.item_name, it.description AS item_description,
-                      c.category_id, c.category_name, u.full_name AS seller_name
+                      c.category_id, c.category_name,
+                      u.full_name AS seller_name, u.phone AS seller_phone
                FROM listings l
                JOIN item_types it ON l.item_type_id = it.item_type_id
                JOIN categories c ON it.category_id = c.category_id
@@ -274,6 +315,14 @@ def listing_detail(listing_id):
         if not listing:
             flash('Listing not found.', 'danger')
             return redirect(url_for('buyer.marketplace'))
+
+        # Fetch buyer's saved contact phone
+        buyer_row = execute_query(
+            "SELECT phone FROM users WHERE user_id = %s",
+            (user_id,),
+            fetchone=True
+        )
+        buyer_phone = (buyer_row['phone'] if buyer_row and buyer_row.get('phone') else '')
 
         # Fetch active bid count on this listing
         bid_count_res = execute_query(
@@ -302,7 +351,8 @@ def listing_detail(listing_id):
             bid_count=bid_count,
             existing_bid=existing_bid,
             is_own_listing=is_own_listing,
-            can_bid=can_bid
+            can_bid=can_bid,
+            buyer_phone=buyer_phone
         )
 
     except Exception:
@@ -320,6 +370,7 @@ def place_bid():
     user_id = session['user_id']
     listing_id = request.form.get('listing_id', type=int)
     bid_amount_str = request.form.get('bid_amount', '').strip()
+    buyer_phone = request.form.get('buyer_phone', '').strip()
     message = request.form.get('message', '').strip() or None
 
     if not listing_id:
@@ -367,6 +418,36 @@ def place_bid():
             flash('Please enter a valid bid amount greater than ₹0.', 'danger')
             return redirect(url_for('buyer.listing_detail', listing_id=listing_id))
 
+        # Validate / save buyer contact mobile number
+        buyer_row = execute_query("SELECT phone FROM users WHERE user_id = %s", (user_id,), fetchone=True)
+        existing_phone = (buyer_row['phone'] if buyer_row and buyer_row.get('phone') else '').strip()
+        contact_phone = existing_phone
+
+        if buyer_phone:
+            is_valid_phone, clean_10 = validate_indian_mobile(buyer_phone)
+            if not is_valid_phone or not clean_10:
+                flash('Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).', 'danger')
+                return redirect(url_for('buyer.listing_detail', listing_id=listing_id))
+            candidates = (clean_10, f"0{clean_10}", f"+91{clean_10}", f"91{clean_10}")
+            conflict = execute_query(
+                "SELECT user_id FROM users WHERE user_id != %s AND phone IN (%s, %s, %s, %s)",
+                (user_id, *candidates),
+                fetchone=True
+            )
+            if conflict:
+                flash('An account with this phone number already exists.', 'danger')
+                return redirect(url_for('buyer.listing_detail', listing_id=listing_id))
+            if clean_10 != existing_phone:
+                execute_query(
+                    "UPDATE users SET phone = %s, updated_at = NOW() WHERE user_id = %s",
+                    (clean_10, user_id),
+                    commit=True
+                )
+            contact_phone = clean_10
+        elif not existing_phone:
+            flash('Please enter your 10-digit mobile number so the seller can contact you.', 'danger')
+            return redirect(url_for('buyer.listing_detail', listing_id=listing_id))
+
         # Insert new bid
         execute_query(
             """INSERT INTO bids (listing_id, buyer_id, bid_amount, message, bid_status)
@@ -378,7 +459,8 @@ def place_bid():
         # Create notification for seller
         buyer_name = session.get('full_name', 'A buyer')
         notif_title = "New Bid Received"
-        notif_msg = f"{buyer_name} placed a bid of ₹{bid_amount:,.2f} on your listing '{listing['item_name']}'."
+        phone_note = f" Mobile: {contact_phone}." if contact_phone else ""
+        notif_msg = f"{buyer_name} placed a bid of ₹{bid_amount:,.2f} on your listing '{listing['item_name']}'.{phone_note}"
         create_notification(
             user_id=listing['seller_id'],
             title=notif_title,

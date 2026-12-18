@@ -1,5 +1,5 @@
 import os
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs, unquote
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -19,21 +19,59 @@ class Config:
     SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'False').lower() in ('true', '1', 'yes')
 
     # MySQL Database Configuration
-    # Supports unified DATABASE_URL / MYSQL_URL (e.g. on Render/Railway/Aiven) or discrete variables
+    # Supports unified DATABASE_URL / MYSQL_URL (e.g. on Render/Railway/Aiven/TiDB) or discrete variables
     _db_url = os.getenv('DATABASE_URL') or os.getenv('MYSQL_URL') or os.getenv('JAWSDB_URL')
+    _ssl_mode_env = os.getenv('DB_SSL_MODE', '').strip().upper()
+    _ssl_ca_env = os.getenv('DB_SSL_CA', '').strip()
+    DB_SSL_DISABLED = None
+    DB_SSL_CA = _ssl_ca_env or None
+    DB_SSL_VERIFY_CERT = None
+    DB_SSL_VERIFY_IDENTITY = None
+
     if _db_url:
         _parsed = urlparse(_db_url)
+        _qs = parse_qs(_parsed.query)
         DB_HOST = _parsed.hostname or 'localhost'
         DB_PORT = _parsed.port or 3306
-        DB_USER = _parsed.username or 'root'
-        DB_PASSWORD = _parsed.password or ''
+        DB_USER = unquote(_parsed.username) if _parsed.username else 'root'
+        DB_PASSWORD = unquote(_parsed.password) if _parsed.password else ''
         DB_NAME = _parsed.path.lstrip('/') if _parsed.path else 'e_waste_management'
+
+        _url_ssl_mode = (_qs.get('ssl-mode') or _qs.get('ssl_mode') or [''])[0].strip().upper()
+        _ssl_mode = _ssl_mode_env or _url_ssl_mode
+        if not DB_SSL_CA:
+            _url_ca = (_qs.get('ssl_ca') or _qs.get('ssl-ca') or [''])[0].strip()
+            if _url_ca:
+                DB_SSL_CA = _url_ca
+
+        if _ssl_mode == 'DISABLED':
+            DB_SSL_DISABLED = True
+        elif _ssl_mode in ('REQUIRED', 'VERIFY_CA', 'VERIFY_IDENTITY'):
+            DB_SSL_DISABLED = False
+            if _ssl_mode in ('VERIFY_CA', 'VERIFY_IDENTITY') and DB_SSL_CA:
+                DB_SSL_VERIFY_CERT = True
+                if _ssl_mode == 'VERIFY_IDENTITY':
+                    DB_SSL_VERIFY_IDENTITY = True
     else:
         DB_HOST = os.getenv('DB_HOST', 'localhost').strip()
         DB_PORT = int(os.getenv('DB_PORT', 3306))
         DB_USER = os.getenv('DB_USER', 'root').strip()
         DB_PASSWORD = os.getenv('DB_PASSWORD', '')
         DB_NAME = os.getenv('DB_NAME', 'e_waste_management').strip()
+        if _ssl_mode_env == 'DISABLED':
+            DB_SSL_DISABLED = True
+        elif _ssl_mode_env in ('REQUIRED', 'VERIFY_CA', 'VERIFY_IDENTITY'):
+            DB_SSL_DISABLED = False
+            if _ssl_mode_env in ('VERIFY_CA', 'VERIFY_IDENTITY') and DB_SSL_CA:
+                DB_SSL_VERIFY_CERT = True
+                if _ssl_mode_env == 'VERIFY_IDENTITY':
+                    DB_SSL_VERIFY_IDENTITY = True
+
+    if not DB_SSL_CA and (DB_SSL_VERIFY_CERT or DB_SSL_VERIFY_IDENTITY):
+        for _ca_candidate in ('/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt'):
+            if os.path.exists(_ca_candidate):
+                DB_SSL_CA = _ca_candidate
+                break
 
     DB_POOL_SIZE = int(os.getenv('DB_POOL_SIZE', 5))
 
@@ -69,21 +107,32 @@ class Config:
     MAIL_TIMEOUT = int(os.getenv('MAIL_TIMEOUT', 15))
 
     # Mobile SMS Gateways
+    # Provider selection: 'auto', 'msg91', 'fast2sms', or 'twilio'
+    SMS_PROVIDER = os.getenv('SMS_PROVIDER', 'auto').strip().lower()
+
     # 1. Twilio
     TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID', '').strip()
     TWILIO_AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN', '').strip()
     TWILIO_PHONE_NUMBER = os.getenv('TWILIO_PHONE_NUMBER', '').strip()
 
-    # 2. Fast2SMS (Indian SMS Gateway)
+    # 2. Fast2SMS (Indian SMS Gateway + DLT support)
     FAST2SMS_API_KEY = os.getenv('FAST2SMS_API_KEY', '').strip()
+    FAST2SMS_SENDER_ID = os.getenv('FAST2SMS_SENDER_ID', '').strip()
+    FAST2SMS_MESSAGE_ID = os.getenv('FAST2SMS_MESSAGE_ID', '').strip()
 
-    # 3. MSG91 (Indian SMS Gateway)
+    # 3. MSG91 (Indian SMS Gateway + DLT support)
     MSG91_AUTH_KEY = os.getenv('MSG91_AUTH_KEY', '').strip()
     MSG91_TEMPLATE_ID = os.getenv('MSG91_TEMPLATE_ID', '').strip()
-    MSG91_SENDER_ID = os.getenv('MSG91_SENDER_ID', 'ECORAP').strip()
+    MSG91_SENDER_ID = os.getenv('MSG91_SENDER_ID', 'ECOSRP').strip()
 
-    # OTP Security Parameters
+    # Indian DLT Compliance (Optional common vars)
+    DLT_ENTITY_ID = os.getenv('DLT_ENTITY_ID', '').strip()
+    DLT_TEMPLATE_ID = os.getenv('DLT_TEMPLATE_ID', '').strip()
+
+    # OTP Security & Rate-Limiting Parameters
     OTP_EXPIRY_MINUTES = int(os.getenv('OTP_EXPIRY_MINUTES', 5))
     OTP_MAX_ATTEMPTS = int(os.getenv('OTP_MAX_ATTEMPTS', 5))
     OTP_RESEND_COOLDOWN_SECONDS = int(os.getenv('OTP_RESEND_COOLDOWN_SECONDS', 60))
+    OTP_RATE_LIMIT_WINDOW_MINUTES = int(os.getenv('OTP_RATE_LIMIT_WINDOW_MINUTES', 15))
+    OTP_RATE_LIMIT_MAX_REQUESTS = int(os.getenv('OTP_RATE_LIMIT_MAX_REQUESTS', 5))
     RESET_TOKEN_EXPIRY_MINUTES = int(os.getenv('RESET_TOKEN_EXPIRY_MINUTES', 15))

@@ -29,6 +29,8 @@ body {
     color: var(--text-dark);
     background: var(--bg-light);
     line-height: 1.6;
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
 }
 
 a {

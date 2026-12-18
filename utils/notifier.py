@@ -1,49 +1,105 @@
 """
 EcoScrap Notification Service.
-Handles delivery of OTP verification codes via real Email (SMTP) and SMS (Twilio / Fast2SMS / MSG91).
-Includes branded responsive HTML email templates with English and Kannada localization.
-Never leaks OTP in production logs or web responses.
+Handles delivery of OTP verification codes via real Email (SMTP) and SMS (MSG91 / Fast2SMS / Twilio).
+Includes branded responsive HTML email templates with English and Kannada localization,
+user masked email display, Indian mobile validation, and DLT template compliance.
+Never leaks OTP in logs, responses, or error messages.
 """
 
-import os
+import html as html_lib
 import smtplib
 import ssl
 import logging
 import base64
 import json
-import re
 import socket
 import urllib.request
 import urllib.parse
+import urllib.error
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formatdate, make_msgid
 from config import Config
+from utils.auth_helpers import mask_identifier, validate_indian_mobile
 
 logger = logging.getLogger(__name__)
 
 
-def build_otp_email_html(user_name, otp, expiry_minutes=5, lang='en'):
+def is_email_configured() -> bool:
+    """Return True when SMTP username and password/app-password are configured."""
+    smtp_user = (Config.MAIL_USERNAME or '').strip()
+    smtp_pass = (Config.MAIL_PASSWORD or '').replace(' ', '').strip()
+    return bool(smtp_user and smtp_pass)
+
+
+def get_configured_sms_provider() -> str | None:
+    """
+    Determine which SMS provider is configured based on SMS_PROVIDER setting and available credentials.
+    Returns: 'msg91' | 'fast2sms' | 'twilio' | None
+    """
+    preferred = (getattr(Config, 'SMS_PROVIDER', 'auto') or 'auto').strip().lower()
+
+    has_msg91 = bool(Config.MSG91_AUTH_KEY and (Config.MSG91_TEMPLATE_ID or Config.DLT_TEMPLATE_ID))
+    has_fast2sms = bool(Config.FAST2SMS_API_KEY)
+    has_twilio = bool(Config.TWILIO_ACCOUNT_SID and Config.TWILIO_AUTH_TOKEN and Config.TWILIO_PHONE_NUMBER)
+
+    if preferred == 'msg91':
+        return 'msg91' if has_msg91 else None
+    if preferred == 'fast2sms':
+        return 'fast2sms' if has_fast2sms else None
+    if preferred == 'twilio':
+        return 'twilio' if has_twilio else None
+
+    # 'auto' priority: Indian gateways first (MSG91, Fast2SMS), then Twilio
+    if has_msg91:
+        return 'msg91'
+    if has_fast2sms:
+        return 'fast2sms'
+    if has_twilio:
+        return 'twilio'
+    return None
+
+
+def is_sms_configured() -> bool:
+    """Return True when at least one SMS provider has valid credentials configured."""
+    return get_configured_sms_provider() is not None
+
+
+def build_otp_email_html(user_name, otp, masked_email="", expiry_minutes=5, lang='en'):
     """
     Generate responsive branded HTML email template for EcoScrap OTP.
+    Includes EcoScrap branding, masked email address, 6-digit OTP, expiry info, and security warning.
     Supports English ('en') and Kannada ('kn').
     """
+    safe_name = html_lib.escape(str(user_name or 'User'))
+    safe_masked = html_lib.escape(str(masked_email or ''))
+    safe_otp = html_lib.escape(str(otp))
+
     if lang == 'kn':
         subject_line = "ಇಕೋಸ್ಕ್ರಾಪ್ – ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ OTP ಪರಿಶೀಲನಾ ಕೋಡ್"
-        greeting = f"ನಮಸ್ಕಾರ {user_name},"
+        greeting = f"ನಮಸ್ಕಾರ {safe_name},"
+        account_line = f"ಖಾತೆ: <strong>{safe_masked}</strong>" if safe_masked else ""
         intro_text = "ನಿಮ್ಮ ಇಕೋಸ್ಕ್ರಾಪ್ ಖಾತೆಯ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ವಿನಂತಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ. ಪರಿಶೀಲನೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಕೆಳಗಿನ 6-ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್ (OTP) ಅನ್ನು ಬಳಸಿ:"
         otp_label = "ನಿಮ್ಮ 6-ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್ (OTP)"
         validity_text = f"ಈ OTPಯು <strong>{expiry_minutes} ನಿಮಿಷಗಳ ಕಾಲ</strong> ಮಾತ್ರ ಮಾನ್ಯವಾಗಿರುತ್ತದೆ."
-        warning_text = "ಭದ್ರತಾ ಸೂಚನೆ: ಈ ಕೋಡ್ ಅನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ನೀವು ಈ ವಿನಂತಿಯನ್ನು ಮಾಡದಿದ್ದರೆ, ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ ಅಥವಾ ಇಮೇಲ್ ನಿರ್ಲಕ್ಷಿಸಿ."
+        warning_text = "ಭದ್ರತಾ ಸೂಚನೆ: ಈ ಕೋಡ್ ಅನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ನೀವು ಈ ವಿನಂತಿಯನ್ನು ಮಾಡದಿದ್ದರೆ, ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ ಅಥವಾ ಈ ಇಮೇಲ್ ನಿರ್ಲಕ್ಷಿಸಿ."
         footer_text = "ಇಕೋಸ್ಕ್ರಾಪ್ – ಎಐ ಆಧಾರಿತ ಇ-ತ್ಯಾಜ್ಯ ಮತ್ತು ಸ್ಕ್ರ್ಯಾಪ್ ನಿರ್ವಹಣಾ ವ್ಯವಸ್ಥೆ"
     else:
         subject_line = "EcoScrap – Password Reset Verification Code"
-        greeting = f"Hello {user_name},"
+        greeting = f"Hello {safe_name},"
+        account_line = f"Account: <strong>{safe_masked}</strong>" if safe_masked else ""
         intro_text = "We received a request to reset the password for your EcoScrap account. Use the 6-digit verification code below to complete your password reset:"
         otp_label = "YOUR ONE-TIME PASSWORD"
         validity_text = f"This OTP is valid for <strong>{expiry_minutes} minutes</strong> only."
-        warning_text = "Security Notice: Never share this OTP with anyone, including EcoScrap staff. If you did not make this request, please change your password immediately."
+        warning_text = "Security Notice: Never share this OTP with anyone, including EcoScrap staff. If you did not make this request, please ignore this email and secure your account."
         footer_text = "EcoScrap – AI-Based E-Waste and Scrap Management System"
+
+    account_badge = (
+        f'<div style="font-size: 13px; color: #047857; background: #ecfdf5; '
+        f'display: inline-block; padding: 4px 12px; border-radius: 999px; '
+        f'margin-bottom: 14px; border: 1px solid #a7f3d0;">{account_line}</div>'
+        if account_line else ''
+    )
 
     html = f"""<!DOCTYPE html>
 <html>
@@ -94,7 +150,7 @@ def build_otp_email_html(user_name, otp, expiry_minutes=5, lang='en'):
       font-size: 18px;
       font-weight: 700;
       color: #0f172a;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }}
     .intro {{
       font-size: 15px;
@@ -108,7 +164,7 @@ def build_otp_email_html(user_name, otp, expiry_minutes=5, lang='en'):
       border-radius: 12px;
       padding: 24px;
       text-align: center;
-      margin: 28px 0;
+      margin: 24px 0;
     }}
     .otp-label {{
       font-size: 12px;
@@ -156,14 +212,15 @@ def build_otp_email_html(user_name, otp, expiry_minutes=5, lang='en'):
   <div class="email-container">
     <div class="header">
       <div class="brand-title">&#127793; EcoScrap</div>
-      <div class="brand-subtitle">AI E-Waste & Scrap Management System</div>
+      <div class="brand-subtitle">AI E-Waste &amp; Scrap Management System</div>
     </div>
     <div class="content">
       <div class="greeting">{greeting}</div>
+      {account_badge}
       <div class="intro">{intro_text}</div>
       <div class="otp-card">
         <div class="otp-label">{otp_label}</div>
-        <div class="otp-digits">{otp}</div>
+        <div class="otp-digits">{safe_otp}</div>
         <div class="validity">{validity_text}</div>
       </div>
       <div class="warning-box">
@@ -184,34 +241,42 @@ def build_otp_email_html(user_name, otp, expiry_minutes=5, lang='en'):
 def send_otp_email(to_email, otp, user_name="User", lang='en'):
     """
     Send OTP code via SMTP email to the registered address.
-    
+    Never logs OTPs and never returns success unless SMTP server accepts the message.
+
     Returns:
         tuple (success: bool, error_message: str | None)
     """
-    # Check if SMTP credentials configured
-    smtp_user = Config.MAIL_USERNAME.strip() if Config.MAIL_USERNAME else ''
-    # Google App Passwords often contain spaces (e.g. 'abcd efgh ijkl mnop')
-    smtp_pass = Config.MAIL_PASSWORD.replace(' ', '').strip() if Config.MAIL_PASSWORD else ''
-
-    if not smtp_user or not smtp_pass:
-        logger.warning("SMTP email delivery aborted: MAIL_USERNAME or MAIL_PASSWORD is not configured in .env.")
+    if not is_email_configured():
+        logger.warning("SMTP email delivery aborted: MAIL_USERNAME or MAIL_PASSWORD is not configured.")
         return False, "SMTP_NOT_CONFIGURED"
 
-    subject, html_content = build_otp_email_html(user_name, otp, Config.OTP_EXPIRY_MINUTES, lang)
+    smtp_user = Config.MAIL_USERNAME.strip()
+    # Google App Passwords often contain spaces (e.g. 'abcd efgh ijkl mnop')
+    smtp_pass = Config.MAIL_PASSWORD.replace(' ', '').strip()
+    masked_email = mask_identifier(to_email, 'email')
+
+    subject, html_content = build_otp_email_html(
+        user_name=user_name,
+        otp=otp,
+        masked_email=masked_email,
+        expiry_minutes=Config.OTP_EXPIRY_MINUTES,
+        lang=lang
+    )
     plain_text = (
-        f"EcoScrap Verification Code: {otp}\n"
+        f"EcoScrap - Password Reset Verification Code\n"
+        f"Account: {masked_email}\n"
+        f"Verification Code (OTP): {otp}\n"
         f"This code expires in {Config.OTP_EXPIRY_MINUTES} minutes.\n"
-        f"Do not share this code with anyone.\n"
+        f"Security Warning: Never share this code with anyone.\n"
     )
 
-    # Determine sender — For Gmail SMTP, ensure sender matches the authenticated user
-    sender = Config.MAIL_DEFAULT_SENDER.strip()
-    if not sender or 'noreply@ecoscrap.com' in sender:
+    # Determine sender — for Gmail SMTP, ensure envelope/header uses authenticated sender
+    sender = (Config.MAIL_DEFAULT_SENDER or '').strip()
+    if not sender or '@ecoscrap.com' in sender.lower():
         sender = f"EcoScrap <{smtp_user}>"
     elif '<' not in sender and '@' in smtp_user:
         sender = f"{sender} <{smtp_user}>"
 
-    # Assemble MIME message
     msg = MIMEMultipart('alternative')
     msg['Subject'] = subject
     msg['From'] = sender
@@ -242,80 +307,156 @@ def send_otp_email(to_email, otp, user_name="User", lang='en'):
                 server.login(smtp_user, smtp_pass)
                 server.sendmail(smtp_user, [to_email], msg.as_string())
 
-        logger.info(f"[OK] Real SMTP OTP email successfully delivered to recipient domain.")
+        logger.info("Real SMTP OTP email dispatched successfully.")
         return True, None
 
-    except smtplib.SMTPAuthenticationError as e:
-        logger.error(f"SMTP Authentication failure on {smtp_server}:{smtp_port}: {e.smtp_error}")
-        return False, "Authentication failed. For Gmail SMTP, please provide a valid 16-character Google App Password (not your primary password)."
+    except smtplib.SMTPAuthenticationError:
+        logger.error("SMTP authentication failed on %s:%s", smtp_server, smtp_port)
+        return False, "SMTP authentication failed. Please check your sender email and 16-character Google App Password."
 
-    except (smtplib.SMTPConnectError, socket.timeout, TimeoutError, ConnectionRefusedError) as e:
-        logger.error(f"SMTP Connection failure on {smtp_server}:{smtp_port}: {e}")
-        return False, f"Could not connect to SMTP server ({smtp_server}:{smtp_port}). Please verify network access and port settings."
+    except smtplib.SMTPServerDisconnected:
+        logger.error("SMTP server disconnected during authentication/send on %s:%s", smtp_server, smtp_port)
+        return False, "Mail server disconnected during login. Make sure you are using a valid 16-character Google App Password (not your regular Gmail password)."
 
-    except smtplib.SMTPRecipientsRefused as e:
-        logger.error(f"SMTP Recipient refused for {to_email}: {e}")
+    except (smtplib.SMTPConnectError, socket.timeout, TimeoutError, ConnectionRefusedError, OSError):
+        logger.error("SMTP connection failed on %s:%s", smtp_server, smtp_port)
+        return False, f"Could not connect to mail server ({smtp_server}:{smtp_port})."
+
+    except smtplib.SMTPRecipientsRefused:
+        logger.error("SMTP recipient refused.")
         return False, "Recipient email address was rejected by the mail server."
 
     except Exception as e:
-        logger.error(f"SMTP dispatch failure: {type(e).__name__}: {e}")
-        return False, f"Email delivery error: {str(e)}"
+        logger.error("SMTP dispatch failure: %s", type(e).__name__)
+        return False, f"Email delivery failed ({type(e).__name__})."
+
+
+def _parse_http_error(err: urllib.error.HTTPError) -> str:
+    """Safely extract provider error detail without exposing secrets or OTPs."""
+    try:
+        raw = err.read().decode('utf-8', errors='ignore')
+        data = json.loads(raw)
+        return str(data.get('message') or data.get('error') or f"HTTP {err.code}")
+    except Exception:
+        return f"HTTP {err.code}"
 
 
 def send_otp_sms(to_phone, otp, lang='en'):
     """
-    Send OTP code via SMS to a registered Indian mobile number.
-    Supports Twilio, Fast2SMS (Indian SMS Gateway), and MSG91.
-    
+    Send OTP code via SMS to a validated registered Indian mobile number.
+    Supports MSG91 (Indian DLT), Fast2SMS (Indian OTP/DLT), and Twilio.
+    Never logs OTPs and never pretends delivery succeeded when provider is absent or fails.
+
     Returns:
         tuple (success: bool, error_message: str | None)
     """
-    if not to_phone:
-        return False, "No registered phone number provided."
+    is_valid, clean_10_digit = validate_indian_mobile(to_phone)
+    if not is_valid or not clean_10_digit:
+        return False, "Invalid Indian mobile number. Must be a valid 10-digit number starting with 6-9."
 
-    # Format numbers
-    raw_digits = re.sub(r'[^0-9]', '', str(to_phone))
-    if len(raw_digits) < 10:
-        return False, "Invalid mobile number format. Must be at least 10 digits."
+    provider = get_configured_sms_provider()
+    if not provider:
+        logger.warning("SMS delivery aborted: no SMS provider credentials configured.")
+        return False, "SMS_NOT_CONFIGURED"
 
-    # Standardize 10-digit Indian number and E.164
-    clean_10_digit = raw_digits[-10:]
     e164_phone = f"+91{clean_10_digit}"
-
     if lang == 'kn':
-        sms_body = f"ನಿಮ್ಮ ಇಕೋಸ್ಕ್ರಾಪ್ OTP ಕೋಡ್ {otp}. ಇದು {Config.OTP_EXPIRY_MINUTES} ನಿಮಿಷಗಳ ಕಾಲ ಮಾನ್ಯವಾಗಿರುತ್ತದೆ. ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ."
+        sms_body = (
+            f"EcoScrap OTP: {otp}. {Config.OTP_EXPIRY_MINUTES} ನಿಮಿಷಗಳಲ್ಲಿ ಮಾನ್ಯ. "
+            f"ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ."
+        )
     else:
-        sms_body = f"EcoScrap: Your password reset verification code is {otp}. Valid for {Config.OTP_EXPIRY_MINUTES} minutes. Never share this code."
+        sms_body = (
+            f"EcoScrap: Your password reset OTP is {otp}. "
+            f"Valid for {Config.OTP_EXPIRY_MINUTES} minutes. Do not share with anyone."
+        )
 
-    # 1. Try Fast2SMS (Popular Indian OTP Gateway)
-    if Config.FAST2SMS_API_KEY:
+    # 1. MSG91 (Indian SMS Gateway with DLT template compliance)
+    if provider == 'msg91':
+        try:
+            template_id = Config.MSG91_TEMPLATE_ID or Config.DLT_TEMPLATE_ID
+            payload = {
+                "template_id": template_id,
+                "mobile": f"91{clean_10_digit}",
+                "otp": str(otp),
+                "otp_expiry": int(Config.OTP_EXPIRY_MINUTES),
+            }
+            if Config.MSG91_SENDER_ID:
+                payload["sender"] = Config.MSG91_SENDER_ID
+
+            req = urllib.request.Request(
+                "https://control.msg91.com/api/v5/otp",
+                data=json.dumps(payload).encode('utf-8'),
+                method='POST',
+            )
+            req.add_header('Content-Type', 'application/json')
+            req.add_header('authkey', Config.MSG91_AUTH_KEY)
+
+            with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as resp:
+                resp_json = json.loads(resp.read().decode('utf-8'))
+                if resp_json.get('type') == 'success':
+                    logger.info("MSG91 OTP SMS dispatched successfully.")
+                    return True, None
+                msg = resp_json.get('message', 'MSG91 delivery rejected.')
+                logger.error("MSG91 rejection: %s", msg)
+                return False, f"SMS provider error: {msg}"
+        except urllib.error.HTTPError as e:
+            detail = _parse_http_error(e)
+            logger.error("MSG91 HTTP error: %s", detail)
+            return False, f"SMS provider error: {detail}"
+        except Exception as e:
+            logger.error("MSG91 error: %s", type(e).__name__)
+            return False, f"SMS delivery failed ({type(e).__name__})."
+
+    # 2. Fast2SMS (Indian SMS Gateway with OTP or DLT route)
+    if provider == 'fast2sms':
         try:
             url = "https://www.fast2sms.com/dev/bulkV2"
-            data = urllib.parse.urlencode({
-                'authorization': Config.FAST2SMS_API_KEY,
-                'variables_values': otp,
-                'route': 'otp',
-                'numbers': clean_10_digit
-            }).encode('utf-8')
+            dlt_template = Config.FAST2SMS_MESSAGE_ID or Config.DLT_TEMPLATE_ID
+            if Config.FAST2SMS_SENDER_ID and dlt_template:
+                # DLT-compliant route
+                form_payload = {
+                    'route': 'dlt',
+                    'sender_id': Config.FAST2SMS_SENDER_ID,
+                    'message': dlt_template,
+                    'variables_values': f"{otp}|{Config.OTP_EXPIRY_MINUTES}",
+                    'numbers': clean_10_digit,
+                }
+            else:
+                # Fast2SMS dedicated OTP route
+                form_payload = {
+                    'route': 'otp',
+                    'variables_values': str(otp),
+                    'numbers': clean_10_digit,
+                }
 
-            req = urllib.request.Request(url, data=data, method='POST')
+            req = urllib.request.Request(
+                url,
+                data=urllib.parse.urlencode(form_payload).encode('utf-8'),
+                method='POST',
+            )
+            req.add_header('authorization', Config.FAST2SMS_API_KEY)
             req.add_header('Content-Type', 'application/x-www-form-urlencoded')
 
             with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as resp:
                 resp_data = json.loads(resp.read().decode('utf-8'))
                 if resp_data.get('return') is True:
-                    logger.info("[OK] SMS dispatched via Fast2SMS gateway.")
+                    logger.info("Fast2SMS OTP dispatched successfully.")
                     return True, None
-                else:
-                    msg = resp_data.get('message', ['Fast2SMS error'])[0] if isinstance(resp_data.get('message'), list) else str(resp_data.get('message'))
-                    logger.error(f"Fast2SMS error: {msg}")
-                    return False, f"SMS Gateway Error: {msg}"
+                msg = resp_data.get('message', ['Fast2SMS error'])
+                msg_str = msg[0] if isinstance(msg, list) and msg else str(msg)
+                logger.error("Fast2SMS rejection: %s", msg_str)
+                return False, f"SMS provider error: {msg_str}"
+        except urllib.error.HTTPError as e:
+            detail = _parse_http_error(e)
+            logger.error("Fast2SMS HTTP error: %s", detail)
+            return False, f"SMS provider error: {detail}"
         except Exception as e:
-            logger.error(f"Fast2SMS error: {e}")
-            return False, f"SMS Gateway Error: {str(e)}"
+            logger.error("Fast2SMS error: %s", type(e).__name__)
+            return False, f"SMS delivery failed ({type(e).__name__})."
 
-    # 2. Try Twilio
-    if Config.TWILIO_ACCOUNT_SID and Config.TWILIO_AUTH_TOKEN and Config.TWILIO_PHONE_NUMBER:
+    # 3. Twilio
+    if provider == 'twilio':
         try:
             account_sid = Config.TWILIO_ACCOUNT_SID
             auth_token = Config.TWILIO_AUTH_TOKEN
@@ -336,38 +477,16 @@ def send_otp_sms(to_phone, otp, lang='en'):
 
             with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as response:
                 if response.status in (200, 201):
-                    logger.info(f"[OK] Twilio SMS dispatched successfully.")
+                    logger.info("Twilio OTP SMS dispatched successfully.")
                     return True, None
-                else:
-                    err = f"Twilio returned status {response.status}"
-                    logger.error(err)
-                    return False, err
+                logger.error("Twilio returned HTTP %s", response.status)
+                return False, f"Twilio returned status {response.status}"
+        except urllib.error.HTTPError as e:
+            detail = _parse_http_error(e)
+            logger.error("Twilio HTTP error: %s", detail)
+            return False, f"SMS provider error: {detail}"
         except Exception as e:
-            logger.error(f"Twilio SMS send error: {e}")
-            return False, f"Twilio SMS Error: {str(e)}"
+            logger.error("Twilio SMS error: %s", type(e).__name__)
+            return False, f"SMS delivery failed ({type(e).__name__})."
 
-    # 3. Try MSG91 (Indian Gateway)
-    if Config.MSG91_AUTH_KEY and Config.MSG91_TEMPLATE_ID:
-        try:
-            params = urllib.parse.urlencode({
-                'template_id': Config.MSG91_TEMPLATE_ID,
-                'mobile': f"91{clean_10_digit}",
-                'authkey': Config.MSG91_AUTH_KEY,
-                'otp': otp
-            })
-            url = f"https://control.msg91.com/api/v5/otp?{params}"
-            req = urllib.request.Request(url, method='POST')
-            with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as resp:
-                resp_json = json.loads(resp.read().decode('utf-8'))
-                if resp_json.get('type') == 'success':
-                    logger.info("[OK] MSG91 SMS dispatched successfully.")
-                    return True, None
-                else:
-                    return False, f"MSG91: {resp_json.get('message', 'Failed')}"
-        except Exception as e:
-            logger.error(f"MSG91 error: {e}")
-            return False, f"MSG91 SMS Error: {str(e)}"
-
-    # No SMS provider configured
-    logger.warning("SMS delivery requested, but no SMS provider credentials (Twilio / Fast2SMS / MSG91) are configured.")
     return False, "SMS_NOT_CONFIGURED"

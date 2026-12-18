@@ -59,8 +59,8 @@ Because Render's native PostgreSQL isn't MySQL, use one of these free managed cl
    - **Region**: Singapore or Frankfurt
    - **Branch**: `main`
    - **Runtime**: `Python 3`
-   - **Build Command**: `pip install -r requirements.txt && python db_init.py`
-   - **Start Command**: `gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120`
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `python db_init.py && gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120`
    - **Plan**: `Free`
 5. In **Environment Variables**, add:
    - `FLASK_DEBUG` = `False`
@@ -151,3 +151,14 @@ If you purchase a custom domain from GoDaddy, Namecheap, or Cloudflare:
    - For `www`: Add a **CNAME** record pointing to your host URL (e.g. `ecoscrap.onrender.com`).
    - For apex (`@`): Add an **A** or **ANAME/ALIAS** record pointing to the IP provided by your host.
 4. Render and Railway automatically provision a free, auto-renewing **Let's Encrypt SSL certificate** for HTTPS.
+
+---
+
+## 📱 Using EcoScrap as a Phone App (PWA + Direct Camera AI Scan)
+
+Once deployed over HTTPS (Render / Railway / custom domain):
+1. **Android (Chrome):** Open your site URL -> tap the **"Install"** banner at the bottom (or Chrome menu `⋮` -> **Install app / Add to Home screen**). EcoScrap launches full-screen from your home screen with its app icon.
+2. **iPhone / iPad (Safari):** Open your site URL -> tap **Share** -> **Add to Home Screen**.
+3. **Direct Camera Scrap Scan:** Sellers on phones can tap **Take Photo** on the New Listing / Edit Listing page to open the rear camera directly and run AI recognition immediately.
+
+> **Note on Render Free Tier Uploads:** Render's free ephemeral filesystem resets local files (`static/uploads/`) on redeploy or spin-down. For production image persistence across restarts, mount a Render Persistent Disk at `/opt/render/project/src/static/uploads` or connect object storage (S3 / Cloudinary).
