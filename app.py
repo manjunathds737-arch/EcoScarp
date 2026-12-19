@@ -4,12 +4,32 @@ Flask app factory with blueprint registration, CSRF protection, and production f
 """
 
 import os
+import gzip
 import secrets
 import hashlib
 from datetime import timedelta
 from flask import Flask, jsonify, request, session, redirect, url_for, flash, render_template
 from werkzeug.middleware.proxy_fix import ProxyFix
 from config import Config
+
+_COMPRESSIBLE_TYPES = frozenset({
+    'text/html',
+    'text/css',
+    'text/plain',
+    'text/javascript',
+    'application/javascript',
+    'application/json',
+    'application/manifest+json',
+    'image/svg+xml',
+})
+_SKIP_SESSION_ENDPOINTS = frozenset({
+    'static',
+    'auth.logout',
+    'main.pwa_manifest',
+    'main.pwa_service_worker',
+    'language.js_translations',
+    'health_check',
+})
 
 
 def create_app():
@@ -24,6 +44,7 @@ def create_app():
     app.config['SESSION_COOKIE_SAMESITE'] = Config.SESSION_COOKIE_SAMESITE
     app.config['SESSION_COOKIE_SECURE'] = Config.SESSION_COOKIE_SECURE
     app.config['PREFERRED_URL_SCHEME'] = 'https' if not Config.DEBUG else 'http'
+    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 86400
     app.permanent_session_lifetime = timedelta(days=7)
 
     # Store custom config for easy access in routes
@@ -77,8 +98,9 @@ def create_app():
     # ── Session Validation Hook ────────────────────────────────
     @app.before_request
     def validate_session_state():
-        # Validate active session state
-        if 'user_id' in session and request.endpoint and not request.endpoint.startswith('static') and request.endpoint != 'auth.logout':
+        # Validate active session state (skip lightweight static/manifest/i18n/health requests)
+        ep = request.endpoint or ''
+        if 'user_id' in session and ep and ep not in _SKIP_SESSION_ENDPOINTS and not ep.startswith('static'):
             try:
                 from db import execute_query
                 user = execute_query(
@@ -102,12 +124,32 @@ def create_app():
             except Exception:
                 pass
 
-    # ── Security Response Headers ──────────────────────────────
+    # ── Security, Caching & Gzip Compression Headers ───────────
     @app.after_request
     def add_security_headers(response):
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+
+        if request.endpoint == 'static' and 'Cache-Control' not in response.headers:
+            response.headers['Cache-Control'] = 'public, max-age=86400'
+
+        if (
+            response.status_code == 200
+            and not response.direct_passthrough
+            and 'Content-Encoding' not in response.headers
+            and response.mimetype in _COMPRESSIBLE_TYPES
+            and 'gzip' in request.headers.get('Accept-Encoding', '').lower()
+        ):
+            raw = response.get_data()
+            if len(raw) >= 1024:
+                compressed = gzip.compress(raw, compresslevel=5)
+                if len(compressed) < len(raw):
+                    response.set_data(compressed)
+                    response.headers['Content-Encoding'] = 'gzip'
+                    response.headers['Content-Length'] = len(compressed)
+                    response.vary.add('Accept-Encoding')
+
         return response
 
     # ── Health Check Endpoint ──────────────────────────────────

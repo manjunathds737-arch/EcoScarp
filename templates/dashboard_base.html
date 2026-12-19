@@ -14,17 +14,8 @@
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
 
-    <!-- Client-side Translation Helper -->
-    <script>
-        window.CURRENT_LANG = "{{ current_lang }}";
-        window.TRANSLATIONS = {{ js_translations | tojson }};
-        function t(key, defaultVal) {
-            if (window.TRANSLATIONS && window.TRANSLATIONS[key] !== undefined) {
-                return window.TRANSLATIONS[key];
-            }
-            return defaultVal !== undefined ? defaultVal : key;
-        }
-    </script>
+    <!-- Client-side Translation Helper (cached externally for instant page loads) -->
+    <script src="{{ url_for('language.js_translations', lang=current_lang) }}"></script>
     {% block extra_css %}{% endblock %}
 </head>
 <body class="dashboard-body">
@@ -146,6 +137,16 @@
                 {% endblock %}
             </div>
             <div class="topbar-right">
+                {% if session.get('role') in ('seller', 'buyer') %}
+                <a href="{{ url_for('seller.notifications' if session.get('role') == 'seller' else 'buyer.notifications') }}"
+                   class="topbar-bell-btn d-lg-none position-relative" aria-label="{{ _('Notifications') }}">
+                    <i class="bi bi-bell"></i>
+                    {% if unread_count %}
+                    <span class="topbar-bell-badge">{{ unread_count }}</span>
+                    {% endif %}
+                </a>
+                {% endif %}
+
                 <!-- Language Switcher: EN | ಕನ್ನಡ -->
                 <div class="lang-switcher">
                     <a href="{{ url_for('language.set_language', lang='en', next=request.full_path if request.full_path != '/?' else request.path) }}"
@@ -220,6 +221,7 @@
         if (close) close.addEventListener('click', closeSidebar);
         if (overlay) overlay.addEventListener('click', closeSidebar);
     </script>
+    {% include '_mobile_bottom_nav.html' %}
     {% include '_pwa_scripts.html' %}
     {% block extra_js %}{% endblock %}
 </body>

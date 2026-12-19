@@ -36,18 +36,22 @@ def _get_pool():
 
 
 def get_db():
-    """Get a verified live connection from the pool."""
-    conn = _get_pool().get_connection()
-    try:
-        conn.ping(reconnect=True, attempts=2, delay=0)
-    except Exception:
-        pass
-    return conn
+    """Get a connection from the pool without an extra blocking ping round-trip."""
+    return _get_pool().get_connection()
+
+
+def _is_transient_disconnect(err: Error) -> bool:
+    """Return True when a MySQL error indicates a dropped/stale idle socket."""
+    errno = getattr(err, 'errno', None)
+    if errno in (2006, 2013, 2055):  # CR_SERVER_GONE_ERROR, CR_SERVER_LOST, CR_SERVER_LOST_EXTENDED
+        return True
+    return isinstance(err, (mysql.connector.InterfaceError, mysql.connector.OperationalError)) and 'gone away' in str(err).lower()
 
 
 def execute_query(query, params=None, fetchone=False, fetchall=False, commit=False):
     """
     Execute a SQL query and return the result.
+    Automatically retries once if a pooled socket went stale after server idle timeout.
 
     Args:
         query:    SQL string with %s placeholders.
@@ -59,32 +63,49 @@ def execute_query(query, params=None, fetchone=False, fetchall=False, commit=Fal
     Returns:
         dict | list[dict] | lastrowid (on INSERT) | rowcount (on UPDATE/DELETE)
     """
-    conn = None
-    cursor = None
-    try:
-        conn = get_db()
-        cursor = conn.cursor(dictionary=True)
-        cursor.execute(query, params)
+    for attempt in range(2):
+        conn = None
+        cursor = None
+        try:
+            conn = get_db()
+            if attempt == 1:
+                try:
+                    conn.ping(reconnect=True, attempts=2, delay=0)
+                except Exception:
+                    pass
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute(query, params)
 
-        if fetchone:
-            result = cursor.fetchone()
-        elif fetchall:
-            result = cursor.fetchall()
-        elif commit:
-            conn.commit()
-            result = cursor.lastrowid if cursor.lastrowid else cursor.rowcount
-        else:
-            result = None
+            if fetchone:
+                result = cursor.fetchone()
+            elif fetchall:
+                result = cursor.fetchall()
+            elif commit:
+                conn.commit()
+                result = cursor.lastrowid if cursor.lastrowid else cursor.rowcount
+            else:
+                result = None
 
-        return result
+            return result
 
-    except Error as e:
-        if conn:
-            conn.rollback()
-        raise e
+        except Error as e:
+            if conn:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+            if attempt == 0 and _is_transient_disconnect(e):
+                continue
+            raise e
 
-    finally:
-        if cursor:
-            cursor.close()
-        if conn:
-            conn.close()  # returns to pool
+        finally:
+            if cursor:
+                try:
+                    cursor.close()
+                except Exception:
+                    pass
+            if conn:
+                try:
+                    conn.close()  # returns to pool
+                except Exception:
+                    pass

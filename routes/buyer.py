@@ -49,41 +49,20 @@ def dashboard():
     }
 
     try:
-        # Available listings count
-        res_available = execute_query(
-            "SELECT COUNT(*) AS cnt FROM listings WHERE listing_status = 'available'",
+        # Aggregate dashboard metrics cleanly with fewer WAN round-trips
+        summary_row = execute_query(
+            """SELECT
+                (SELECT COUNT(*) FROM listings WHERE listing_status = 'available') AS available_listings,
+                (SELECT COUNT(*) FROM bids WHERE buyer_id = %s) AS total_bids,
+                (SELECT COUNT(*) FROM bids WHERE buyer_id = %s AND bid_status = 'accepted') AS accepted_bids,
+                (SELECT COUNT(*) FROM transactions WHERE buyer_id = %s AND transaction_status IN ('confirmed', 'pickup_pending', 'in_progress')) AS active_transactions""",
+            (user_id, user_id, user_id),
             fetchone=True
-        )
-        if res_available:
-            stats['available_listings'] = res_available['cnt']
-
-        # Buyer's total bids count
-        res_bids = execute_query(
-            "SELECT COUNT(*) AS cnt FROM bids WHERE buyer_id = %s",
-            (user_id,),
-            fetchone=True
-        )
-        if res_bids:
-            stats['total_bids'] = res_bids['cnt']
-
-        # Accepted bids count
-        res_accepted = execute_query(
-            "SELECT COUNT(*) AS cnt FROM bids WHERE buyer_id = %s AND bid_status = 'accepted'",
-            (user_id,),
-            fetchone=True
-        )
-        if res_accepted:
-            stats['accepted_bids'] = res_accepted['cnt']
-
-        # Active transactions count (confirmed, pickup_pending, in_progress)
-        res_trans = execute_query(
-            """SELECT COUNT(*) AS cnt FROM transactions
-               WHERE buyer_id = %s AND transaction_status IN ('confirmed', 'pickup_pending', 'in_progress')""",
-            (user_id,),
-            fetchone=True
-        )
-        if res_trans:
-            stats['active_transactions'] = res_trans['cnt']
+        ) or {}
+        stats['available_listings'] = int(summary_row.get('available_listings') or 0)
+        stats['total_bids'] = int(summary_row.get('total_bids') or 0)
+        stats['accepted_bids'] = int(summary_row.get('accepted_bids') or 0)
+        stats['active_transactions'] = int(summary_row.get('active_transactions') or 0)
 
         # Recent 5 available listings
         recent_listings = execute_query(

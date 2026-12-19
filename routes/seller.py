@@ -43,43 +43,29 @@ def dashboard():
     """Seller dashboard with statistics and recent activity."""
     seller_id = session['user_id']
 
-    # Total listings count
-    total_res = execute_query(
-        "SELECT COUNT(*) AS cnt FROM listings WHERE seller_id = %s",
+    # Aggregate listing & bid stats in 2 queries instead of 4 sequential round-trips
+    listing_stats = execute_query(
+        """SELECT COUNT(*) AS total_listings,
+                  SUM(CASE WHEN listing_status = 'available' THEN 1 ELSE 0 END) AS active_listings
+           FROM listings
+           WHERE seller_id = %s""",
         (seller_id,), fetchone=True
-    )
-    total_listings = total_res['cnt'] if total_res else 0
+    ) or {}
 
-    # Active listings count
-    active_res = execute_query(
-        "SELECT COUNT(*) AS cnt FROM listings WHERE seller_id = %s AND listing_status = 'available'",
-        (seller_id,), fetchone=True
-    )
-    active_listings = active_res['cnt'] if active_res else 0
-
-    # Total bids received
-    total_bids_res = execute_query(
-        """SELECT COUNT(*) AS cnt FROM bids b
+    bid_stats = execute_query(
+        """SELECT COUNT(*) AS total_bids,
+                  SUM(CASE WHEN b.bid_status = 'pending' THEN 1 ELSE 0 END) AS pending_bids
+           FROM bids b
            JOIN listings l ON b.listing_id = l.listing_id
            WHERE l.seller_id = %s""",
         (seller_id,), fetchone=True
-    )
-    total_bids = total_bids_res['cnt'] if total_bids_res else 0
-
-    # Pending bids count
-    pending_bids_res = execute_query(
-        """SELECT COUNT(*) AS cnt FROM bids b
-           JOIN listings l ON b.listing_id = l.listing_id
-           WHERE l.seller_id = %s AND b.bid_status = 'pending'""",
-        (seller_id,), fetchone=True
-    )
-    pending_bids = pending_bids_res['cnt'] if pending_bids_res else 0
+    ) or {}
 
     stats = {
-        'total_listings': total_listings,
-        'active_listings': active_listings,
-        'total_bids': total_bids,
-        'pending_bids': pending_bids
+        'total_listings': int(listing_stats.get('total_listings') or 0),
+        'active_listings': int(listing_stats.get('active_listings') or 0),
+        'total_bids': int(bid_stats.get('total_bids') or 0),
+        'pending_bids': int(bid_stats.get('pending_bids') or 0),
     }
 
     # Recent listings (last 5)

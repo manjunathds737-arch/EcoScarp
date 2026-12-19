@@ -6,22 +6,24 @@ Provides bilingual support: English ('en', default) and Kannada ('kn', ಕನ್
 import os
 import json
 import logging
-from flask import Blueprint, session, request, redirect, url_for, g
+from flask import Blueprint, session, request, redirect, url_for, g, Response
 
 logger = logging.getLogger(__name__)
 
 SUPPORTED_LANGUAGES = ('en', 'kn')
 DEFAULT_LANGUAGE = 'en'
 
-# Global dictionary cache for loaded translations
+# Global dictionary & pre-serialized JS bundle cache for loaded translations
 _TRANSLATIONS = {'en': {}, 'kn': {}}
+_JS_BUNDLE_CACHE = {}
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _TRANSLATIONS_DIR = os.path.join(_BASE_DIR, 'translations')
 
 
 def load_translations():
-    """Load translation JSON files from translations/ directory."""
-    global _TRANSLATIONS
+    """Load translation JSON files from translations/ directory and warm JS bundle cache."""
+    global _TRANSLATIONS, _JS_BUNDLE_CACHE
+    _JS_BUNDLE_CACHE = {}
     for lang in SUPPORTED_LANGUAGES:
         file_path = os.path.join(_TRANSLATIONS_DIR, f"{lang}.json")
         if os.path.exists(file_path):
@@ -136,6 +138,28 @@ def get_all_translations_for_js(lang=None):
 
 # Blueprint for language switching
 language_bp = Blueprint('language', __name__)
+
+
+@language_bp.route('/i18n/<lang>.js')
+def js_translations(lang):
+    """Serve pre-serialized translation bundle as cacheable JS (eliminates 50-94KB inline bloat per HTML page)."""
+    if lang not in SUPPORTED_LANGUAGES:
+        lang = DEFAULT_LANGUAGE
+    if lang not in _JS_BUNDLE_CACHE:
+        trans_json = json.dumps(get_all_translations_for_js(lang), ensure_ascii=False)
+        _JS_BUNDLE_CACHE[lang] = (
+            f"window.CURRENT_LANG = {json.dumps(lang)};\n"
+            f"window.TRANSLATIONS = {trans_json};\n"
+            "function t(key, defaultVal) {\n"
+            "  if (window.TRANSLATIONS && window.TRANSLATIONS[key] !== undefined) {\n"
+            "    return window.TRANSLATIONS[key];\n"
+            "  }\n"
+            "  return defaultVal !== undefined ? defaultVal : key;\n"
+            "}\n"
+        )
+    resp = Response(_JS_BUNDLE_CACHE[lang], mimetype='application/javascript; charset=utf-8')
+    resp.headers['Cache-Control'] = 'public, max-age=86400'
+    return resp
 
 
 @language_bp.route('/set-language/<lang>')

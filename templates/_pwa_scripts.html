@@ -1,5 +1,8 @@
-    <!-- PWA Install Banner (shown when installable on mobile/desktop) -->
-    <div id="pwaInstallBanner" class="position-fixed bottom-0 start-50 translate-middle-x mb-3 px-3 w-100 d-none" style="max-width: 440px; z-index: 1080;">
+    <!-- Slim Top Navigation Progress Bar (instant tap feedback) -->
+    <div id="appProgressBar" class="app-progress-bar" aria-hidden="true"></div>
+
+    <!-- PWA Install Banner (positioned cleanly above bottom nav on mobile) -->
+    <div id="pwaInstallBanner" class="position-fixed start-50 translate-middle-x px-3 w-100 d-none" style="bottom: calc(78px + env(safe-area-inset-bottom)); max-width: 440px; z-index: 1080;">
         <div class="bg-dark text-white rounded-4 shadow-lg p-3 d-flex align-items-center justify-content-between gap-2 border border-secondary">
             <div class="d-flex align-items-center gap-2 min-w-0">
                 <img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="EcoScrap" width="38" height="38" class="rounded-3 flex-shrink-0">
@@ -19,21 +22,27 @@
         </div>
     </div>
 
-    <!-- PWA Registration & Install Prompt -->
+    <!-- PWA Registration, App Mode Detection, Link Prefetch & Instant Feedback -->
     <script>
         (function () {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (isStandalone) {
+                document.body.classList.add('pwa-standalone');
+            }
+
             if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
                 window.addEventListener('load', function () {
-                    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+                    navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (reg) {
+                        reg.update().catch(function () {});
+                    }).catch(function () {});
                 });
             }
 
+            // Install prompt handling
             let deferredPrompt = null;
             const banner = document.getElementById('pwaInstallBanner');
             const installBtn = document.getElementById('pwaInstallBtn');
             const dismissBtn = document.getElementById('pwaDismissBtn');
-
-            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
             const dismissedAt = parseInt(localStorage.getItem('ecoscrap_pwa_dismissed') || '0', 10);
             const recentlyDismissed = dismissedAt && (Date.now() - dismissedAt < 3 * 24 * 60 * 60 * 1000);
 
@@ -64,7 +73,92 @@
 
             window.addEventListener('appinstalled', function () {
                 if (banner) banner.classList.add('d-none');
+                document.body.classList.add('pwa-standalone');
                 deferredPrompt = null;
+            });
+
+            // Instant progress bar on link/form navigation + immediate tab highlight
+            const progressBar = document.getElementById('appProgressBar');
+            function startProgress() {
+                if (progressBar) {
+                    progressBar.classList.remove('done');
+                    progressBar.classList.add('loading');
+                }
+            }
+
+            // Prefetch safe internal GET routes on touchstart/mouseover for snappier taps
+            const prefetched = new Set();
+            function canPrefetch(anchor) {
+                if (!anchor || !anchor.href) return false;
+                if (anchor.target === '_blank' || anchor.hasAttribute('download')) return false;
+                try {
+                    const url = new URL(anchor.href, location.origin);
+                    if (url.origin !== location.origin) return false;
+                    if (url.pathname === location.pathname && url.search === location.search) return false;
+                    if (url.hash && url.pathname === location.pathname) return false;
+                    if (url.pathname.startsWith('/auth/logout') || url.pathname.startsWith('/set-language/')) return false;
+                    return true;
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            function prefetchHref(anchor) {
+                if (!canPrefetch(anchor)) return;
+                const url = anchor.href;
+                if (prefetched.has(url)) return;
+                prefetched.add(url);
+                const link = document.createElement('link');
+                link.rel = 'prefetch';
+                link.href = url;
+                link.as = 'document';
+                document.head.appendChild(link);
+            }
+
+            document.addEventListener('pointerdown', function (e) {
+                const a = e.target.closest('a[href]');
+                if (a) prefetchHref(a);
+            }, { passive: true });
+
+            document.addEventListener('mouseover', function (e) {
+                const a = e.target.closest('a[href]');
+                if (a) prefetchHref(a);
+            }, { passive: true });
+
+            document.addEventListener('click', function (e) {
+                const a = e.target.closest('a[href]');
+                if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                if (a.getAttribute('href') === '#' || a.dataset.bsToggle || a.getAttribute('href')?.startsWith('#')) return;
+                if (a.target === '_blank' || a.hasAttribute('download')) return;
+                if (a.classList.contains('app-tab')) {
+                    document.querySelectorAll('.app-bottom-nav .app-tab').forEach(function (t) { t.classList.remove('active'); });
+                    a.classList.add('active');
+                }
+                startProgress();
+            });
+
+            document.addEventListener('submit', function (e) {
+                if (!e.defaultPrevented) startProgress();
+            });
+
+            window.addEventListener('pageshow', function () {
+                if (progressBar) {
+                    progressBar.classList.remove('loading');
+                    progressBar.classList.add('done');
+                }
+            });
+
+            // Keep backend warm silently when returning to app after idle
+            let lastWarmPing = Date.now();
+            function pingWarmIfNeeded() {
+                const now = Date.now();
+                if (now - lastWarmPing > 4 * 60 * 1000) {
+                    lastWarmPing = now;
+                    fetch('/health', { method: 'GET', cache: 'no-store' }).catch(function () {});
+                }
+            }
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible') pingWarmIfNeeded();
             });
         })();
     </script>

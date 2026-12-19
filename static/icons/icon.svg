@@ -1,12 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="ecoGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0d9668"/>
+      <stop offset="0%" stop-color="#10b981"/>
       <stop offset="100%" stop-color="#065f46"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#ecoGrad)"/>
-  <circle cx="256" cy="256" r="184" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="18"/>
-  <path d="M256 138 L358 315 H154 Z" fill="none" stroke="#ffffff" stroke-width="26" stroke-linejoin="round" stroke-dasharray="155 45"/>
-  <circle cx="256" cy="264" r="34" fill="#f59e0b"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="15"/>
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <path d="M278 168 A92 92 0 0 1 344 275"/>
+    <path d="M292 338 A92 92 0 0 1 176 300"/>
+    <path d="M174 220 A92 92 0 0 1 248 165"/>
+  </g>
+  <polygon points="338,294 322,262 358,266" fill="#ffffff"/>
+  <polygon points="163,286 196,294 176,322" fill="#ffffff"/>
+  <polygon points="266,162 238,148 242,182" fill="#ffffff"/>
+  <circle cx="256" cy="256" r="28" fill="#f59e0b" stroke="#ffffff" stroke-width="5"/>
 </svg>

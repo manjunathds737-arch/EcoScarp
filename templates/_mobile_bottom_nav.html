@@ -1,0 +1,91 @@
+    <!-- Native App Bottom Navigation Bar (Mobile & Installed App) -->
+    <nav class="app-bottom-nav d-lg-none" aria-label="App navigation">
+        {% set ep = request.endpoint or '' %}
+        {% set role = session.get('role') %}
+        {% if session.get('user_id') and role == 'seller' %}
+            <a href="{{ url_for('seller.dashboard') }}" class="app-tab {% if ep == 'seller.dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2{% if ep == 'seller.dashboard' %}-fill{% endif %}"></i>
+                <span>{{ _('Dashboard') }}</span>
+            </a>
+            <a href="{{ url_for('seller.my_listings') }}" class="app-tab {% if ep in ('seller.my_listings', 'seller.edit_listing') %}active{% endif %}">
+                <i class="bi bi-card-list"></i>
+                <span>{{ _('Listings') }}</span>
+            </a>
+            <a href="{{ url_for('seller.new_listing') }}" class="app-tab app-tab-fab {% if ep == 'seller.new_listing' %}active{% endif %}" title="{{ _('Sell Scrap') }}">
+                <span class="app-fab-btn"><i class="bi bi-camera-fill"></i></span>
+                <span>{{ _('Sell Scrap') }}</span>
+            </a>
+            <a href="{{ url_for('seller.my_bids') }}" class="app-tab {% if ep == 'seller.my_bids' %}active{% endif %}">
+                <i class="bi bi-hammer"></i>
+                <span>{{ _('Bids') }}</span>
+            </a>
+            <a href="{{ url_for('seller.my_pickups') }}" class="app-tab {% if ep == 'seller.my_pickups' %}active{% endif %}">
+                <i class="bi bi-truck"></i>
+                <span>{{ _('Pickups') }}</span>
+            </a>
+        {% elif session.get('user_id') and role == 'buyer' %}
+            <a href="{{ url_for('buyer.dashboard') }}" class="app-tab {% if ep == 'buyer.dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2{% if ep == 'buyer.dashboard' %}-fill{% endif %}"></i>
+                <span>{{ _('Dashboard') }}</span>
+            </a>
+            <a href="{{ url_for('buyer.marketplace') }}" class="app-tab {% if ep in ('buyer.marketplace', 'buyer.listing_detail') %}active{% endif %}">
+                <i class="bi bi-shop"></i>
+                <span>{{ _('Marketplace') }}</span>
+            </a>
+            <a href="{{ url_for('buyer.my_bids') }}" class="app-tab {% if ep == 'buyer.my_bids' %}active{% endif %}">
+                <i class="bi bi-hammer"></i>
+                <span>{{ _('Bids') }}</span>
+            </a>
+            <a href="{{ url_for('buyer.my_pickups') }}" class="app-tab {% if ep == 'buyer.my_pickups' %}active{% endif %}">
+                <i class="bi bi-truck"></i>
+                <span>{{ _('Pickups') }}</span>
+            </a>
+            <a href="{{ url_for('buyer.notifications') }}" class="app-tab {% if ep == 'buyer.notifications' %}active{% endif %}">
+                <span class="position-relative d-inline-flex">
+                    <i class="bi bi-bell{% if ep == 'buyer.notifications' %}-fill{% endif %}"></i>
+                    {% if (unread_count|default(0)) or (session.get('unread_count', 0) > 0) %}
+                    <span class="app-tab-dot"></span>
+                    {% endif %}
+                </span>
+                <span>{{ _('Notifications') }}</span>
+            </a>
+        {% elif session.get('user_id') and role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="app-tab {% if ep == 'admin.dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2{% if ep == 'admin.dashboard' %}-fill{% endif %}"></i>
+                <span>{{ _('Dashboard') }}</span>
+            </a>
+            <a href="{{ url_for('admin.users') }}" class="app-tab {% if ep == 'admin.users' %}active{% endif %}">
+                <i class="bi bi-people"></i>
+                <span>{{ _('Users') }}</span>
+            </a>
+            <a href="{{ url_for('admin.listings') }}" class="app-tab {% if ep == 'admin.listings' %}active{% endif %}">
+                <i class="bi bi-card-list"></i>
+                <span>{{ _('Listings') }}</span>
+            </a>
+            <a href="{{ url_for('admin.bids') }}" class="app-tab {% if ep == 'admin.bids' %}active{% endif %}">
+                <i class="bi bi-hammer"></i>
+                <span>{{ _('Bids') }}</span>
+            </a>
+            <a href="{{ url_for('admin.pickups') }}" class="app-tab {% if ep == 'admin.pickups' %}active{% endif %}">
+                <i class="bi bi-truck"></i>
+                <span>{{ _('Pickups') }}</span>
+            </a>
+        {% else %}
+            <a href="{{ url_for('main.index') }}" class="app-tab {% if ep == 'main.index' %}active{% endif %}">
+                <i class="bi bi-house-door{% if ep == 'main.index' %}-fill{% endif %}"></i>
+                <span>{{ _('Home') }}</span>
+            </a>
+            <a href="{{ url_for('buyer.marketplace') }}" class="app-tab {% if ep == 'buyer.marketplace' %}active{% endif %}">
+                <i class="bi bi-shop"></i>
+                <span>{{ _('Marketplace') }}</span>
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="app-tab {% if ep == 'auth.login' %}active{% endif %}">
+                <i class="bi bi-box-arrow-in-right"></i>
+                <span>{{ _('Login') }}</span>
+            </a>
+            <a href="{{ url_for('auth.register') }}" class="app-tab {% if ep == 'auth.register' %}active{% endif %}">
+                <i class="bi bi-person-plus"></i>
+                <span>{{ _('Register') }}</span>
+            </a>
+        {% endif %}
+    </nav>

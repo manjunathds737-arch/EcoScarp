@@ -17,17 +17,8 @@
     <!-- Custom CSS -->
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 
-    <!-- Client-side Translation Helper -->
-    <script>
-        window.CURRENT_LANG = "{{ current_lang }}";
-        window.TRANSLATIONS = {{ js_translations | tojson }};
-        function t(key, defaultVal) {
-            if (window.TRANSLATIONS && window.TRANSLATIONS[key] !== undefined) {
-                return window.TRANSLATIONS[key];
-            }
-            return defaultVal !== undefined ? defaultVal : key;
-        }
-    </script>
+    <!-- Client-side Translation Helper (cached externally for instant page loads) -->
+    <script src="{{ url_for('language.js_translations', lang=current_lang) }}"></script>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -199,6 +190,7 @@
         });
     </script>
 
+    {% include '_mobile_bottom_nav.html' %}
     {% include '_pwa_scripts.html' %}
     {% block extra_js %}{% endblock %}
 </body>
