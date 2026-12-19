@@ -1,6 +1,7 @@
 """
 EcoScrap Notification Service.
-Handles delivery of OTP verification codes via real Email (SMTP) and SMS (MSG91 / Fast2SMS / Twilio).
+Handles delivery of OTP verification codes via real Email (HTTPS Webhook / Brevo / Resend / SMTP)
+and SMS (MSG91 / Fast2SMS / Twilio).
 Includes branded responsive HTML email templates with English and Kannada localization,
 user masked email display, Indian mobile validation, and DLT template compliance.
 Never leaks OTP in logs, responses, or error messages.
@@ -18,18 +19,51 @@ import urllib.parse
 import urllib.error
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from email.utils import formatdate, make_msgid
+from email.utils import formatdate, make_msgid, parseaddr
 from config import Config
 from utils.auth_helpers import mask_identifier, validate_indian_mobile
 
 logger = logging.getLogger(__name__)
 
 
+def get_configured_email_provider() -> str | None:
+    """
+    Determine which Email provider is configured based on EMAIL_PROVIDER setting and available credentials.
+    Returns: 'webhook' | 'brevo' | 'resend' | 'smtp' | None
+    """
+    preferred = (getattr(Config, 'EMAIL_PROVIDER', 'auto') or 'auto').strip().lower()
+
+    has_webhook = bool((getattr(Config, 'EMAIL_WEBHOOK_URL', '') or '').strip())
+    has_brevo = bool((getattr(Config, 'BREVO_API_KEY', '') or '').strip())
+    has_resend = bool((getattr(Config, 'RESEND_API_KEY', '') or '').strip())
+    smtp_user = (getattr(Config, 'MAIL_USERNAME', '') or '').strip()
+    smtp_pass = (getattr(Config, 'MAIL_PASSWORD', '') or '').replace(' ', '').strip()
+    has_smtp = bool(smtp_user and smtp_pass)
+
+    if preferred == 'webhook':
+        return 'webhook' if has_webhook else None
+    if preferred == 'brevo':
+        return 'brevo' if has_brevo else None
+    if preferred == 'resend':
+        return 'resend' if has_resend else None
+    if preferred == 'smtp':
+        return 'smtp' if has_smtp else None
+
+    # 'auto' priority: HTTPS APIs/relays first (never blocked on Render Free tier), then SMTP
+    if has_webhook:
+        return 'webhook'
+    if has_brevo:
+        return 'brevo'
+    if has_resend:
+        return 'resend'
+    if has_smtp:
+        return 'smtp'
+    return None
+
+
 def is_email_configured() -> bool:
-    """Return True when SMTP username and password/app-password are configured."""
-    smtp_user = (Config.MAIL_USERNAME or '').strip()
-    smtp_pass = (Config.MAIL_PASSWORD or '').replace(' ', '').strip()
-    return bool(smtp_user and smtp_pass)
+    """Return True when at least one email provider (HTTPS webhook/API or SMTP) is configured."""
+    return get_configured_email_provider() is not None
 
 
 def get_configured_sms_provider() -> str | None:
@@ -238,21 +272,186 @@ def build_otp_email_html(user_name, otp, masked_email="", expiry_minutes=5, lang
     return subject_line, html
 
 
+def _resolve_api_sender(specific_sender_attr: str = '') -> tuple[str, str]:
+    """Resolve (sender_name, sender_email) for HTTP email APIs, skipping placeholder addresses."""
+    default_name = (getattr(Config, 'BREVO_SENDER_NAME', '') or 'EcoScrap').strip()
+    candidates = []
+    if specific_sender_attr:
+        candidates.append((getattr(Config, specific_sender_attr, '') or '').strip())
+    candidates.append((getattr(Config, 'MAIL_DEFAULT_SENDER', '') or '').strip())
+    candidates.append((getattr(Config, 'MAIL_USERNAME', '') or '').strip())
+
+    for raw in candidates:
+        if not raw:
+            continue
+        parsed_name, parsed_addr = parseaddr(raw)
+        if parsed_addr and '@' in parsed_addr and '@ecoscrap.com' not in parsed_addr.lower():
+            return (parsed_name.strip() or default_name), parsed_addr.strip()
+    return default_name, ''
+
+
+def _send_email_via_webhook(to_email, user_name, subject, plain_text, html_content):
+    """Send OTP email over HTTPS to a webhook relay (e.g. Google Apps Script Web App)."""
+    webhook_url = (getattr(Config, 'EMAIL_WEBHOOK_URL', '') or '').strip()
+    parsed = urllib.parse.urlparse(webhook_url)
+    is_local_http = parsed.scheme == 'http' and parsed.hostname in ('localhost', '127.0.0.1')
+    if parsed.scheme != 'https' and not is_local_http:
+        logger.error("Email webhook aborted: URL must use HTTPS.")
+        return False, "Invalid EMAIL_WEBHOOK_URL configuration. Must start with https://."
+
+    sender_name, _ = _resolve_api_sender()
+    payload = {
+        "to": to_email,
+        "to_name": str(user_name or 'User'),
+        "subject": subject,
+        "text": plain_text,
+        "html": html_content,
+        "sender_name": sender_name or "EcoScrap",
+    }
+    secret = (getattr(Config, 'EMAIL_WEBHOOK_SECRET', '') or '').strip()
+    if secret:
+        payload["secret"] = secret
+
+    req = urllib.request.Request(
+        webhook_url,
+        data=json.dumps(payload).encode('utf-8'),
+        method='POST',
+    )
+    req.add_header('Content-Type', 'application/json')
+    req.add_header('Accept', 'application/json')
+    req.add_header('User-Agent', 'EcoScrap/1.0')
+
+    try:
+        with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as resp:
+            raw_body = resp.read().decode('utf-8', errors='ignore').strip()
+            try:
+                resp_data = json.loads(raw_body) if raw_body else {}
+            except json.JSONDecodeError:
+                logger.error("Email webhook returned non-JSON response (HTTP %s).", resp.status)
+                return False, (
+                    "Email webhook returned an invalid response. If using Google Apps Script, "
+                    "ensure the /exec deployment URL is set and 'Who has access' is set to 'Anyone'."
+                )
+
+            status_val = str(resp_data.get('status', '')).lower()
+            if resp_data.get('ok') is True or resp_data.get('success') is True or status_val in ('ok', 'success', 'sent'):
+                logger.info("Webhook OTP email dispatched successfully.")
+                return True, None
+
+            err_msg = str(resp_data.get('error') or resp_data.get('message') or 'Email webhook rejected delivery.')
+            logger.error("Email webhook rejection: %s", err_msg)
+            return False, f"Email webhook error: {err_msg}"
+    except urllib.error.HTTPError as e:
+        detail = _parse_http_error(e)
+        logger.error("Email webhook HTTP error: %s", detail)
+        return False, f"Email webhook error: {detail}"
+    except Exception as e:
+        logger.error("Email webhook dispatch failure: %s", type(e).__name__)
+        return False, f"Email delivery failed ({type(e).__name__})."
+
+
+def _send_email_via_brevo(to_email, user_name, subject, html_content):
+    """Send OTP email over HTTPS via Brevo Transactional Email API v3."""
+    api_key = (getattr(Config, 'BREVO_API_KEY', '') or '').strip()
+    sender_name, sender_email = _resolve_api_sender('BREVO_SENDER_EMAIL')
+    if not sender_email:
+        logger.error("Brevo email aborted: verified sender email is missing.")
+        return False, "Brevo sender email is not configured. Set BREVO_SENDER_EMAIL or MAIL_DEFAULT_SENDER."
+
+    payload = {
+        "sender": {"name": sender_name or "EcoScrap", "email": sender_email},
+        "to": [{"email": to_email, "name": str(user_name or 'User')}],
+        "subject": subject,
+        "htmlContent": html_content,
+    }
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode('utf-8'),
+        method='POST',
+    )
+    req.add_header('Content-Type', 'application/json')
+    req.add_header('Accept', 'application/json')
+    req.add_header('api-key', api_key)
+    req.add_header('User-Agent', 'EcoScrap/1.0')
+
+    try:
+        with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as resp:
+            if resp.status in (200, 201, 202):
+                logger.info("Brevo OTP email dispatched successfully.")
+                return True, None
+            logger.error("Brevo returned HTTP %s", resp.status)
+            return False, f"Brevo returned status {resp.status}"
+    except urllib.error.HTTPError as e:
+        detail = _parse_http_error(e)
+        logger.error("Brevo HTTP error: %s", detail)
+        return False, f"Email provider error: {detail}"
+    except Exception as e:
+        logger.error("Brevo dispatch failure: %s", type(e).__name__)
+        return False, f"Email delivery failed ({type(e).__name__})."
+
+
+def _send_email_via_resend(to_email, subject, plain_text, html_content):
+    """Send OTP email over HTTPS via Resend Email API."""
+    api_key = (getattr(Config, 'RESEND_API_KEY', '') or '').strip()
+    sender_name, sender_email = _resolve_api_sender('RESEND_SENDER_EMAIL')
+    if not sender_email:
+        sender_email = 'onboarding@resend.dev'
+
+    payload = {
+        "from": f"{sender_name or 'EcoScrap'} <{sender_email}>",
+        "to": [to_email],
+        "subject": subject,
+        "html": html_content,
+        "text": plain_text,
+    }
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode('utf-8'),
+        method='POST',
+    )
+    req.add_header('Content-Type', 'application/json')
+    req.add_header('Accept', 'application/json')
+    req.add_header('Authorization', f"Bearer {api_key}")
+    req.add_header('User-Agent', 'EcoScrap/1.0')
+
+    try:
+        with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as resp:
+            if resp.status in (200, 201, 202):
+                logger.info("Resend OTP email dispatched successfully.")
+                return True, None
+            logger.error("Resend returned HTTP %s", resp.status)
+            return False, f"Resend returned status {resp.status}"
+    except urllib.error.HTTPError as e:
+        detail = _parse_http_error(e)
+        logger.error("Resend HTTP error: %s", detail)
+        return False, f"Email provider error: {detail}"
+    except Exception as e:
+        logger.error("Resend dispatch failure: %s", type(e).__name__)
+        return False, f"Email delivery failed ({type(e).__name__})."
+
+
 def send_otp_email(to_email, otp, user_name="User", lang='en'):
     """
-    Send OTP code via SMTP email to the registered address.
-    Never logs OTPs and never returns success unless SMTP server accepts the message.
+    Send OTP code via configured Email transport (HTTPS Webhook, Brevo, Resend, or SMTP).
+    Never logs OTPs and never returns success unless the provider accepts the message.
 
     Returns:
         tuple (success: bool, error_message: str | None)
     """
     if not is_email_configured():
-        logger.warning("SMTP email delivery aborted: MAIL_USERNAME or MAIL_PASSWORD is not configured.")
+        logger.warning("Email delivery aborted: no email provider credentials are configured.")
         return False, "SMTP_NOT_CONFIGURED"
 
-    smtp_user = Config.MAIL_USERNAME.strip()
-    # Google App Passwords often contain spaces (e.g. 'abcd efgh ijkl mnop')
-    smtp_pass = Config.MAIL_PASSWORD.replace(' ', '').strip()
+    provider = get_configured_email_provider()
+    if not provider:
+        smtp_user_check = (getattr(Config, 'MAIL_USERNAME', '') or '').strip()
+        smtp_pass_check = (getattr(Config, 'MAIL_PASSWORD', '') or '').replace(' ', '').strip()
+        if smtp_user_check and smtp_pass_check:
+            provider = 'smtp'
+        else:
+            logger.warning("Email delivery aborted: no valid email provider credentials configured.")
+            return False, "SMTP_NOT_CONFIGURED"
+
     masked_email = mask_identifier(to_email, 'email')
 
     subject, html_content = build_otp_email_html(
@@ -269,6 +468,22 @@ def send_otp_email(to_email, otp, user_name="User", lang='en'):
         f"This code expires in {Config.OTP_EXPIRY_MINUTES} minutes.\n"
         f"Security Warning: Never share this code with anyone.\n"
     )
+
+    if provider == 'webhook':
+        return _send_email_via_webhook(to_email, user_name, subject, plain_text, html_content)
+
+    if provider == 'brevo':
+        return _send_email_via_brevo(to_email, user_name, subject, html_content)
+
+    if provider == 'resend':
+        return _send_email_via_resend(to_email, subject, plain_text, html_content)
+
+    smtp_user = (Config.MAIL_USERNAME or '').strip()
+    # Google App Passwords often contain spaces (e.g. 'abcd efgh ijkl mnop')
+    smtp_pass = (Config.MAIL_PASSWORD or '').replace(' ', '').strip()
+    if not (smtp_user and smtp_pass):
+        logger.warning("SMTP email delivery aborted: MAIL_USERNAME or MAIL_PASSWORD is not configured.")
+        return False, "SMTP_NOT_CONFIGURED"
 
     # Determine sender — for Gmail SMTP, ensure envelope/header uses authenticated sender
     sender = (Config.MAIL_DEFAULT_SENDER or '').strip()
@@ -320,7 +535,10 @@ def send_otp_email(to_email, otp, user_name="User", lang='en'):
 
     except (smtplib.SMTPConnectError, socket.timeout, TimeoutError, ConnectionRefusedError, OSError):
         logger.error("SMTP connection failed on %s:%s", smtp_server, smtp_port)
-        return False, f"Could not connect to mail server ({smtp_server}:{smtp_port})."
+        return False, (
+            f"Could not connect to mail server ({smtp_server}:{smtp_port}). "
+            f"Free cloud hosts often block SMTP ports 465/587 — configure EMAIL_WEBHOOK_URL (Google Apps Script) or an HTTPS email API."
+        )
 
     except smtplib.SMTPRecipientsRefused:
         logger.error("SMTP recipient refused.")

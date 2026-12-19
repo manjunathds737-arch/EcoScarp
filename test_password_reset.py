@@ -33,7 +33,7 @@ from db import execute_query
 from config import Config
 from routes.auth import clear_rate_limits
 from utils.auth_helpers import verify_password, verify_otp_hash, validate_indian_mobile
-from utils.notifier import build_otp_email_html
+from utils.notifier import build_otp_email_html, get_configured_email_provider, send_otp_email
 
 
 def run_tests():
@@ -406,8 +406,98 @@ def run_tests():
         client.set_cookie('lang', 'en')
         print("[PASS] 15. Bilingual English and Kannada rendering verified across recovery pages.")
 
+        # ── Test 16: HTTPS Email Transports (Webhook, Brevo, Resend) & Provider Priority ──
+        import io as _io
+        import json as _json
+
+        class _FakeHTTPResp:
+            def __init__(self, body_str, status=200):
+                self._raw = body_str.encode('utf-8')
+                self.status = status
+            def read(self):
+                return self._raw
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        # Provider priority: auto prefers webhook > brevo > resend > smtp
+        with patch.object(Config, 'EMAIL_PROVIDER', 'auto'), \
+             patch.object(Config, 'EMAIL_WEBHOOK_URL', 'https://script.google.com/macros/s/demo/exec'), \
+             patch.object(Config, 'BREVO_API_KEY', 'xkeysib-demo'), \
+             patch.object(Config, 'RESEND_API_KEY', 're_demo'), \
+             patch.object(Config, 'MAIL_USERNAME', 'u@gmail.com'), \
+             patch.object(Config, 'MAIL_PASSWORD', 'apppass'):
+            assert get_configured_email_provider() == 'webhook'
+
+        # Webhook success + invalid non-HTTPS blocked + non-JSON HTML rejected
+        captured_req = {}
+        def _fake_urlopen_webhook(req, timeout=15):
+            captured_req['url'] = req.full_url
+            captured_req['body'] = _json.loads(req.data.decode('utf-8'))
+            return _FakeHTTPResp('{"ok": true}', status=200)
+
+        with patch.object(Config, 'EMAIL_PROVIDER', 'webhook'), \
+             patch.object(Config, 'EMAIL_WEBHOOK_URL', 'http://insecure.example.com/hook'):
+            ok_bad_scheme, err_bad_scheme = send_otp_email('user@example.com', '654321', 'TestUser')
+            assert not ok_bad_scheme and 'https://' in err_bad_scheme and '654321' not in err_bad_scheme
+
+        with patch.object(Config, 'EMAIL_PROVIDER', 'webhook'), \
+             patch.object(Config, 'EMAIL_WEBHOOK_URL', 'https://script.google.com/macros/s/demo/exec'), \
+             patch.object(Config, 'EMAIL_WEBHOOK_SECRET', 'my-top-secret'), \
+             patch('urllib.request.urlopen', side_effect=_fake_urlopen_webhook):
+            ok_wh, err_wh = send_otp_email('user@example.com', '654321', 'TestUser')
+            assert ok_wh and err_wh is None
+            assert captured_req['body']['secret'] == 'my-top-secret'
+            assert '654321' in captured_req['body']['html']
+
+        with patch.object(Config, 'EMAIL_PROVIDER', 'webhook'), \
+             patch.object(Config, 'EMAIL_WEBHOOK_URL', 'https://script.google.com/macros/s/demo/exec'), \
+             patch('urllib.request.urlopen', return_value=_FakeHTTPResp('<html>Sign in</html>', status=200)):
+            ok_html, err_html = send_otp_email('user@example.com', '654321', 'TestUser')
+            assert not ok_html and 'Anyone' in err_html and '654321' not in err_html
+
+        # Brevo HTTP API check (requires non-placeholder sender; sends api-key header)
+        with patch.object(Config, 'EMAIL_PROVIDER', 'brevo'), \
+             patch.object(Config, 'BREVO_API_KEY', 'xkeysib-test'), \
+             patch.object(Config, 'BREVO_SENDER_EMAIL', ''), \
+             patch.object(Config, 'MAIL_DEFAULT_SENDER', 'EcoScrap <noreply@ecoscrap.com>'), \
+             patch.object(Config, 'MAIL_USERNAME', ''):
+            ok_no_sender, err_no_sender = send_otp_email('user@example.com', '654321', 'TestUser')
+            assert not ok_no_sender and 'BREVO_SENDER_EMAIL' in err_no_sender
+
+        brevo_req = {}
+        def _fake_urlopen_brevo(req, timeout=15):
+            brevo_req['headers'] = dict(req.header_items())
+            brevo_req['body'] = _json.loads(req.data.decode('utf-8'))
+            return _FakeHTTPResp('{"messageId": "<abc>"}', status=201)
+
+        with patch.object(Config, 'EMAIL_PROVIDER', 'brevo'), \
+             patch.object(Config, 'BREVO_API_KEY', 'xkeysib-test'), \
+             patch.object(Config, 'BREVO_SENDER_EMAIL', 'verified@example.org'), \
+             patch('urllib.request.urlopen', side_effect=_fake_urlopen_brevo):
+            ok_br, err_br = send_otp_email('user@example.com', '654321', 'TestUser')
+            assert ok_br and err_br is None
+            assert brevo_req['body']['sender']['email'] == 'verified@example.org'
+
+        # Resend HTTP API check
+        resend_req = {}
+        def _fake_urlopen_resend(req, timeout=15):
+            resend_req['url'] = req.full_url
+            resend_req['body'] = _json.loads(req.data.decode('utf-8'))
+            return _FakeHTTPResp('{"id": "email_123"}', status=200)
+
+        with patch.object(Config, 'EMAIL_PROVIDER', 'resend'), \
+             patch.object(Config, 'RESEND_API_KEY', 're_test_123'), \
+             patch.object(Config, 'RESEND_SENDER_EMAIL', 'otp@mydomain.com'), \
+             patch('urllib.request.urlopen', side_effect=_fake_urlopen_resend):
+            ok_rs, err_rs = send_otp_email('user@example.com', '654321', 'TestUser')
+            assert ok_rs and err_rs is None
+            assert 'otp@mydomain.com' in resend_req['body']['from']
+        print("[PASS] 16. HTTPS Email APIs (Webhook, Brevo, Resend) & provider selection verified.")
+
         print("\n" + "=" * 72)
-        print("ALL 15 SECURITY & FUNCTIONAL TESTS PASSED (100% PASS)!")
+        print("ALL 16 SECURITY & FUNCTIONAL TESTS PASSED (100% PASS)!")
         print("=" * 72)
 
     finally:

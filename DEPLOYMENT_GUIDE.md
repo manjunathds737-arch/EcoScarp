@@ -68,12 +68,10 @@ Because Render's native PostgreSQL isn't MySQL, use one of these free managed cl
    - `FLASK_SECRET_KEY` = *(Click Generate for a secure 32-byte secret)*
    - `SESSION_COOKIE_SECURE` = `True`
    - `DATABASE_URL` = *(Paste your cloud MySQL Service URI from Step 2)*
-   - `MAIL_SERVER` = `smtp.gmail.com`
-   - `MAIL_PORT` = `587`
-   - `MAIL_USE_TLS` = `True`
-   - `MAIL_USERNAME` = `your_gmail_address@gmail.com`
-   - `MAIL_PASSWORD` = `your_16_character_google_app_password`
-   - `MAIL_DEFAULT_SENDER` = `EcoScrap <your_gmail_address@gmail.com>`
+   - *(For Email OTP on Render Free Tier — Render blocks SMTP ports 465/587, so use HTTPS Webhook/API below):*
+     - `EMAIL_WEBHOOK_URL` = *(Google Apps Script Web App `/exec` URL — see Free Email OTP Setup below)*
+     - `EMAIL_WEBHOOK_SECRET` = *(Any secret passphrase matching your Apps Script)*
+   - *(Or on paid Render instances using Gmail SMTP):* `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER`
 6. Click **Create Web Service**.
 7. Render will install dependencies, run `db_init.py` to automatically create all 13 MySQL tables, views, and seed data, and launch Gunicorn.
 8. Your permanent public URL will be ready at:
@@ -101,9 +99,52 @@ Railway provides 1-click deployment with built-in MySQL support:
 
 ---
 
-## 🔒 Setting Up Google Gmail SMTP App Password for Live Email OTP
+## 🔒 Setting Up Live Email OTP (HTTPS for Render Free Tier & SMTP for Local/Paid Hosts)
 
-To allow EcoScrap to send real 6-digit OTPs via your Gmail account:
+> **Important for Render Free Tier:** Render blocks outbound SMTP ports **25, 465, and 587** on Free web services. Traditional Gmail SMTP (`MAIL_USERNAME` / `MAIL_PASSWORD`) works locally and on paid plans, whereas **HTTPS port 443** relays work on Render Free Tier.
+
+### Option A: 100% Free Gmail via Google Apps Script Webhook (Recommended for Render Free Tier)
+Sends OTP emails directly from your own Gmail account over HTTPS with no custom domain required:
+1. Open [script.google.com](https://script.google.com) signed into your Gmail account and click **New project**.
+2. Replace the code with:
+   ```javascript
+   function doPost(e) {
+     try {
+       var payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+       var expectedSecret = 'CHANGE_THIS_TO_SAME_SECRET_AS_RENDER';
+       if (expectedSecret && payload.secret !== expectedSecret) {
+         return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Unauthorized' }))
+           .setMimeType(ContentService.MimeType.JSON);
+       }
+       MailApp.sendEmail({
+         to: String(payload.to),
+         subject: String(payload.subject),
+         body: String(payload.text || ''),
+         htmlBody: String(payload.html || ''),
+         name: String(payload.sender_name || 'EcoScrap')
+       });
+       return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+         .setMimeType(ContentService.MimeType.JSON);
+     } catch (err) {
+       return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+         .setMimeType(ContentService.MimeType.JSON);
+     }
+   }
+   ```
+3. Click **Deploy** -> **New deployment** -> gear icon **Select type** -> **Web app**.
+4. Set **Execute as**: `Me`, **Who has access**: `Anyone` -> click **Deploy** -> authorize Gmail permission -> copy the Web app URL ending in `/exec`.
+5. In Render **Environment Variables**, add:
+   - `EMAIL_WEBHOOK_URL` = `https://script.google.com/macros/s/.../exec`
+   - `EMAIL_WEBHOOK_SECRET` = *(exact same secret string you put in `expectedSecret`)*
+
+### Option B: Transactional Email API (Brevo / Resend over HTTPS)
+If you own a verified sender domain, you can set:
+- **Brevo:** `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` (or `MAIL_DEFAULT_SENDER`)
+- **Resend:** `RESEND_API_KEY` and `RESEND_SENDER_EMAIL`
+
+### Option C: Google Gmail SMTP App Password (Local PC / Paid Render / Railway / VPS)
+
+To allow EcoScrap to send real 6-digit OTPs via your Gmail account where SMTP port 587 is allowed:
 
 1. Go to your Google Account: [https://myaccount.google.com/security](https://myaccount.google.com/security)
 2. Ensure **2-Step Verification** is turned **ON**.

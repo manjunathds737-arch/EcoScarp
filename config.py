@@ -82,7 +82,26 @@ class Config:
         os.getenv('ALLOWED_EXTENSIONS', 'png,jpg,jpeg,gif,webp').split(',')
     )
 
-    # Mail / SMTP Configuration
+    # Email Delivery Configuration
+    # Provider selection: 'auto', 'webhook', 'brevo', 'resend', or 'smtp'
+    # Free cloud tiers (like Render Free) block outbound SMTP ports 25/465/587,
+    # so HTTPS email options ('webhook' / 'brevo' / 'resend') work reliably over port 443.
+    EMAIL_PROVIDER = os.getenv('EMAIL_PROVIDER', 'auto').strip().lower()
+
+    # Option A: HTTPS Email Webhook / Google Apps Script Relay (Free Gmail sending over port 443)
+    EMAIL_WEBHOOK_URL = os.getenv('EMAIL_WEBHOOK_URL', '').strip()
+    EMAIL_WEBHOOK_SECRET = os.getenv('EMAIL_WEBHOOK_SECRET', '').strip()
+
+    # Option B: Brevo Transactional Email API (HTTPS port 443)
+    BREVO_API_KEY = os.getenv('BREVO_API_KEY', '').strip()
+    BREVO_SENDER_EMAIL = os.getenv('BREVO_SENDER_EMAIL', '').strip()
+    BREVO_SENDER_NAME = os.getenv('BREVO_SENDER_NAME', 'EcoScrap').strip()
+
+    # Option C: Resend Transactional Email API (HTTPS port 443)
+    RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
+    RESEND_SENDER_EMAIL = os.getenv('RESEND_SENDER_EMAIL', '').strip()
+
+    # Option D: Mail / SMTP Configuration (Gmail SMTP / Paid hosts / Local development)
     MAIL_SERVER = os.getenv('MAIL_SERVER', 'smtp.gmail.com').strip()
     MAIL_PORT = int(os.getenv('MAIL_PORT', 587))
     MAIL_USE_TLS = os.getenv('MAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
@@ -99,7 +118,11 @@ class Config:
     # Google App Passwords often contain spaces (e.g. 'abcd efgh ijkl mnop')
     MAIL_PASSWORD = os.getenv('MAIL_PASSWORD', '').strip()
     MAIL_DEFAULT_SENDER = os.getenv('MAIL_DEFAULT_SENDER', '').strip()
-    if not MAIL_DEFAULT_SENDER and MAIL_USERNAME:
+    if not MAIL_DEFAULT_SENDER and BREVO_SENDER_EMAIL:
+        MAIL_DEFAULT_SENDER = f"{BREVO_SENDER_NAME or 'EcoScrap'} <{BREVO_SENDER_EMAIL}>"
+    elif not MAIL_DEFAULT_SENDER and RESEND_SENDER_EMAIL:
+        MAIL_DEFAULT_SENDER = f"EcoScrap <{RESEND_SENDER_EMAIL}>"
+    elif not MAIL_DEFAULT_SENDER and MAIL_USERNAME:
         MAIL_DEFAULT_SENDER = f"EcoScrap <{MAIL_USERNAME}>"
     elif not MAIL_DEFAULT_SENDER:
         MAIL_DEFAULT_SENDER = 'EcoScrap <noreply@ecoscrap.com>'

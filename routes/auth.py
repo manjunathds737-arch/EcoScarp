@@ -332,7 +332,9 @@ def forgot_password():
                 return render_template('auth/forgot_password.html', recovery_type=recovery_type, identifier=identifier)
             # 2. Check SMTP provider availability BEFORE looking up user (prevents enumeration)
             if not is_email_configured():
-                current_app.logger.warning("Email OTP requested, but MAIL_USERNAME / MAIL_PASSWORD are not set in .env.")
+                current_app.logger.warning(
+                    "Email OTP requested, but no email provider (EMAIL_WEBHOOK_URL / BREVO_API_KEY / RESEND_API_KEY / MAIL_USERNAME+MAIL_PASSWORD) is configured."
+                )
                 flash(_('Email delivery is temporarily unavailable because the mail service is not configured. Please contact the administrator.'), 'danger')
                 return render_template('auth/forgot_password.html', recovery_type=recovery_type, identifier=identifier)
 
@@ -414,8 +416,8 @@ def forgot_password():
                 "UPDATE password_reset_otps SET is_used = 1 WHERE id = %s",
                 (otp_row_id,), commit=True
             )
-            if send_status == "SMTP_NOT_CONFIGURED":
-                current_app.logger.warning("Email OTP failed: MAIL_USERNAME / MAIL_PASSWORD not set in .env.")
+            if send_status in ("SMTP_NOT_CONFIGURED", "EMAIL_NOT_CONFIGURED"):
+                current_app.logger.warning("Email OTP failed: no email provider configured.")
                 flash(_('Email delivery is temporarily unavailable because the mail service is not configured. Please contact the administrator.'), 'danger')
             elif send_status == "SMS_NOT_CONFIGURED":
                 flash(_('Mobile SMS delivery is currently not configured on this server. Please use Email recovery or contact support.'), 'warning')
@@ -602,7 +604,7 @@ def resend_otp():
 
     recovery_type = session.get('reset_method', 'email')
     if recovery_type == 'email' and not is_email_configured():
-        current_app.logger.warning("Resend Email OTP blocked: MAIL_USERNAME / MAIL_PASSWORD not set in .env.")
+        current_app.logger.warning("Resend Email OTP blocked: no email provider configured.")
         flash(_('Email delivery is temporarily unavailable because the mail service is not configured. Please contact the administrator.'), 'danger')
         return redirect(url_for('auth.verify_otp'))
     if recovery_type == 'phone' and not is_sms_configured():
@@ -660,8 +662,8 @@ def resend_otp():
             "UPDATE password_reset_otps SET is_used = 1 WHERE id = %s",
             (otp_row_id,), commit=True
         )
-        if send_status == "SMTP_NOT_CONFIGURED":
-            current_app.logger.warning("Resend Email OTP failed: MAIL_USERNAME / MAIL_PASSWORD not set in .env.")
+        if send_status in ("SMTP_NOT_CONFIGURED", "EMAIL_NOT_CONFIGURED"):
+            current_app.logger.warning("Resend Email OTP failed: no email provider configured.")
             flash(_('Email delivery is temporarily unavailable because the mail service is not configured. Please contact the administrator.'), 'danger')
         elif send_status == "SMS_NOT_CONFIGURED":
             flash(_('Mobile SMS delivery is currently not configured on this server. Please use Email recovery.'), 'warning')
