@@ -376,7 +376,7 @@ def add_item_type():
 @login_required
 @role_required('admin')
 def price_rates():
-    """Price rates management page showing all rates with inline edit and add forms."""
+    """Price rates management page showing market-based Good/Fair/Poor rates with inline edit and add forms."""
     rates_list = get_all_rates()
 
     item_types_list = execute_query(
@@ -387,10 +387,69 @@ def price_rates():
         fetchall=True
     ) or []
 
+    # Build item -> {good, fair, poor} matrix from active rates
+    matrix_map = {
+        it['item_type_id']: {
+            'item_type_id': it['item_type_id'],
+            'item_name': it['item_name'],
+            'category_name': it['category_name'],
+            'good': None,
+            'fair': None,
+            'poor': None,
+        }
+        for it in item_types_list
+    }
+    grade_buckets = {'good': [], 'fair': [], 'poor': []}
+    for r in rates_list:
+        grade = (r.get('condition_grade') or '').lower()
+        if grade not in grade_buckets:
+            continue
+        is_active = bool(r.get('is_active', 1))
+        if is_active:
+            grade_buckets[grade].append(r)
+        item_entry = matrix_map.get(r['item_type_id'])
+        if item_entry is not None and (item_entry[grade] is None or is_active):
+            item_entry[grade] = r
+
+    for grade in grade_buckets:
+        grade_buckets[grade].sort(key=lambda x: (x.get('category_name', ''), x.get('item_name', '').lower()))
+
+    grade_sections = [
+        {
+            'num': 1,
+            'grade': 'good',
+            'title': '1. Good',
+            'badge': 'success',
+            'icon': 'bi-award-fill',
+            'description': 'High-grade or clean working scrap — highest market value',
+            'rates': grade_buckets['good'],
+        },
+        {
+            'num': 2,
+            'grade': 'fair',
+            'title': '2. Fair',
+            'badge': 'warning',
+            'icon': 'bi-check-circle-fill',
+            'description': 'Average or mixed scrap — standard market rate',
+            'rates': grade_buckets['fair'],
+        },
+        {
+            'num': 3,
+            'grade': 'poor',
+            'title': '3. Poor',
+            'badge': 'danger',
+            'icon': 'bi-tools',
+            'description': 'Damaged or low-recovery scrap — base salvage rate',
+            'rates': grade_buckets['poor'],
+        },
+    ]
+
     return render_template(
         'admin/price_rates.html',
         rates=rates_list,
-        item_types=item_types_list
+        item_types=item_types_list,
+        item_matrix=list(matrix_map.values()),
+        grade_sections=grade_sections,
     )
 
 

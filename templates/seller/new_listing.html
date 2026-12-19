@@ -971,5 +971,56 @@ document.getElementById('listingForm').addEventListener('submit', function() {
     imageInput.removeAttribute('required');
   }
 });
+
+// Hydrate direct camera capture redirected from Seller Dashboard or Center Camera FAB
+(function hydrateFromCameraScan() {
+  try {
+    const raw = sessionStorage.getItem('ecoscrap_camera_scan');
+    if (!raw) return;
+    sessionStorage.removeItem('ecoscrap_camera_scan');
+
+    const payload = JSON.parse(raw);
+    const dataUrl = payload.imageDataUrl;
+    const aiResult = payload.aiResult;
+
+    if (dataUrl) {
+      imagePreview.src = dataUrl;
+      uploadPrompt.classList.add('d-none');
+      previewContainer.classList.remove('d-none');
+
+      // Rehydrate File object for form submission / re-analysis
+      try {
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const binStr = atob(parts[1]);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const fileObj = new File([bytes], payload.fileName || 'camera_scan.jpg', { type: mime });
+        selectedImageFile = fileObj;
+        const dt = new DataTransfer();
+        dt.items.add(fileObj);
+        imageInput.files = dt.files;
+      } catch (_) {}
+    } else if (aiResult && aiResult.temp_image_path) {
+      imagePreview.src = '/static/' + aiResult.temp_image_path;
+      uploadPrompt.classList.add('d-none');
+      previewContainer.classList.remove('d-none');
+    }
+
+    if (aiResult && aiResult.success) {
+      renderAIResult(aiResult);
+      const weightEl = document.getElementById('weightKg');
+      if (weightEl) {
+        setTimeout(function () {
+          weightEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          weightEl.focus();
+        }, 250);
+      }
+    } else if (selectedImageFile) {
+      runAIAnalysis();
+    }
+  } catch (_) {}
+})();
 </script>
 {% endblock %}

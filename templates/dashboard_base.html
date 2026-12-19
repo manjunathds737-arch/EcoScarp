@@ -114,9 +114,6 @@
         </nav>
 
         <div class="sidebar-footer">
-            <a href="#" class="sidebar-link text-success d-none app-install-trigger">
-                <i class="bi bi-download"></i><span>{{ _('Install App') }}</span>
-            </a>
             <a href="{{ url_for('main.index') }}" class="sidebar-link">
                 <i class="bi bi-house"></i><span>{{ _('Back to Home') }}</span>
             </a>
@@ -139,9 +136,6 @@
                 {% endblock %}
             </div>
             <div class="topbar-right">
-                <button type="button" class="btn btn-success btn-sm rounded-pill px-2 px-sm-3 fw-semibold d-none app-install-trigger" style="font-size: 0.78rem;">
-                    <i class="bi bi-download me-1"></i><span class="d-none d-sm-inline">{{ _('Install App') }}</span><span class="d-sm-none">{{ _('Install') }}</span>
-                </button>
                 {% if session.get('role') in ('seller', 'buyer') %}
                 <a href="{{ url_for('seller.notifications' if session.get('role') == 'seller' else 'buyer.notifications') }}"
                    class="topbar-bell-btn d-lg-none position-relative" aria-label="{{ _('Notifications') }}">
@@ -226,6 +220,112 @@
         if (close) close.addEventListener('click', closeSidebar);
         if (overlay) overlay.addEventListener('click', closeSidebar);
     </script>
+    {% if session.get('role') == 'seller' %}
+    <!-- Direct Rear Camera Capture for Instant AI Scrap Scanning -->
+    <input type="file" id="globalSellerCameraInput" accept="image/*" capture="environment" class="d-none">
+    <div id="sellerCameraScanOverlay" class="seller-scan-overlay" aria-live="polite">
+        <div class="bg-white rounded-4 p-4 text-center shadow-lg" style="max-width: 340px; width: 100%;">
+            <div class="spinner-border text-success mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+            <h5 class="fw-bold text-dark mb-1">{{ _('Analysing with AI') }}...</h5>
+            <p class="text-muted small mb-0">{{ _('Scanning scrap item & estimating market price') }}</p>
+        </div>
+    </div>
+    <script>
+        (function () {
+            const camInput = document.getElementById('globalSellerCameraInput');
+            const overlay = document.getElementById('sellerCameraScanOverlay');
+            if (!camInput) return;
+
+            function readAsDataUrl(blob) {
+                return new Promise(function (resolve, reject) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) { resolve(e.target.result); };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+            }
+
+            async function compressImageForAI(file) {
+                const rawUrl = await readAsDataUrl(file);
+                if (file.size <= 450 * 1024) {
+                    return { blob: file, dataUrl: rawUrl };
+                }
+                return await new Promise(function (resolve) {
+                    const img = new Image();
+                    img.onload = function () {
+                        const maxDim = 1024;
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+                            else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const compressedUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        canvas.toBlob(function (b) {
+                            resolve({ blob: b || file, dataUrl: compressedUrl });
+                        }, 'image/jpeg', 0.85);
+                    };
+                    img.onerror = function () { resolve({ blob: file, dataUrl: rawUrl }); };
+                    img.src = rawUrl;
+                });
+            }
+
+            camInput.addEventListener('change', async function () {
+                if (!camInput.files || !camInput.files.length) return;
+                const origFile = camInput.files[0];
+                if (overlay) overlay.classList.add('active');
+
+                try {
+                    const processed = await compressImageForAI(origFile);
+                    const formData = new FormData();
+                    formData.append('image', processed.blob, 'camera_scan.jpg');
+
+                    const resp = await fetch('{{ url_for("api_ai_analyse") }}', {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin'
+                    });
+                    const aiData = await resp.json().catch(function () { return { success: false }; });
+
+                    try {
+                        sessionStorage.setItem('ecoscrap_camera_scan', JSON.stringify({
+                            aiResult: aiData,
+                            imageDataUrl: processed.dataUrl,
+                            fileName: 'camera_scan.jpg'
+                        }));
+                    } catch (_) {
+                        // Fallback if DataURL exceeds browser quota: preserve server temp_filename & AI JSON
+                        try {
+                            sessionStorage.setItem('ecoscrap_camera_scan', JSON.stringify({
+                                aiResult: aiData,
+                                imageDataUrl: '',
+                                fileName: 'camera_scan.jpg'
+                            }));
+                        } catch (__) {}
+                    }
+
+                    window.location.href = '{{ url_for("seller.new_listing") }}?from_camera=1';
+                } catch (err) {
+                    if (overlay) overlay.classList.remove('active');
+                    window.location.href = '{{ url_for("seller.new_listing") }}';
+                }
+            });
+
+            // Keyboard activation for accessible camera labels
+            document.addEventListener('keydown', function (e) {
+                if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('for') === 'globalSellerCameraInput') {
+                    e.preventDefault();
+                    camInput.click();
+                }
+            });
+        })();
+    </script>
+    {% endif %}
+
     {% include '_mobile_bottom_nav.html' %}
     {% include '_pwa_scripts.html' %}
     {% block extra_js %}{% endblock %}

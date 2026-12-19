@@ -107,12 +107,74 @@ with app.test_client() as client:
     client.post('/auth/login', data={'email': 'test_seller@ecoscrap.com', 'password': 'seller123'})
 
     # Test Laptop (item_type_id=1), Good condition, 2.5 kg
-    # Good Laptop rate is 100/kg -> expected 250.00
+    # Good Laptop market rate is 250.00/kg -> expected 625.00
     res = client.get('/api/estimate-price?item_type_id=1&condition=good&weight=2.5')
     check(res.status_code == 200, "GET /api/estimate-price returns 200")
     data = res.get_json()
-    check(data.get('rate_per_kg') == 100.0, f"Laptop rate per kg correct (100.0): {data.get('rate_per_kg')}")
-    check(data.get('estimated_price') == 250.0, f"Laptop total estimated price correct (250.0): {data.get('estimated_price')}")
+    check(data.get('rate_per_kg') == 250.0, f"Laptop rate per kg correct (250.0): {data.get('rate_per_kg')}")
+    check(data.get('estimated_price') == 625.0, f"Laptop total estimated price correct (625.0): {data.get('estimated_price')}")
+
+    # Verify Bug 3: All 12 item types have distinct Good > Fair > Poor current market prices (36 active rows)
+    active_items = execute_query("SELECT item_type_id, item_name FROM item_types ORDER BY item_type_id", fetchall=True) or []
+    check(len(active_items) >= 12, f"At least 12 item types including Silicon exist ({len(active_items)})")
+    for it in active_items:
+        grades_res = {}
+        for gr in ('good', 'fair', 'poor'):
+            r_est = client.get(f"/api/estimate-price?item_type_id={it['item_type_id']}&condition={gr}&weight=1.0")
+            if r_est.status_code == 200:
+                grades_res[gr] = r_est.get_json().get('rate_per_kg', 0)
+            else:
+                grades_res[gr] = 0
+        check(
+            grades_res['good'] > grades_res['fair'] > grades_res['poor'] > 0,
+            f"Market tier Good > Fair > Poor holds for {it['item_name']}: {grades_res}"
+        )
+
+    # Verify Bug 1: Exactly one Install App button on Home Page only
+    import re
+    install_btn_re = re.compile(r'class=["\'][^"\']*\bapp-install-trigger\b')
+    with app.test_client() as anon_client:
+        home_res = anon_client.get('/')
+        home_html = home_res.get_data(as_text=True)
+        check(home_res.status_code == 200, "GET / returns 200")
+        check(len(install_btn_re.findall(home_html)) == 1,
+              f"Home page renders exactly 1 Install App button ({len(install_btn_re.findall(home_html))})")
+        for pub_path in ('/about', '/auth/login', '/auth/register'):
+            pub_res = anon_client.get(pub_path)
+            pub_html = pub_res.get_data(as_text=True)
+            check(pub_res.status_code == 200 and not install_btn_re.search(pub_html),
+                  f"{pub_path} (200) does not render Install App button")
+            check('pwaInstallBanner' not in pub_html, f"{pub_path} does not render bottom Install banner")
+
+    # Verify Bug 2: Seller Dashboard centered camera button triggers AI scan & prefills New Listing
+    seller_dash_res = client.get('/seller/dashboard')
+    seller_dash_html = seller_dash_res.get_data(as_text=True)
+    check(seller_dash_res.status_code == 200 and not install_btn_re.search(seller_dash_html),
+          "/seller/dashboard (200) does not render Install App button")
+    check('pwaInstallBanner' not in seller_dash_html, "/seller/dashboard does not render bottom Install banner")
+    check('seller-center-camera-btn' in seller_dash_html, "Seller Dashboard has centered camera button")
+    check('id="globalSellerCameraInput"' in seller_dash_html, "Seller Dashboard renders global camera capture input")
+    check('id="sellerCameraScanOverlay"' in seller_dash_html, "Seller Dashboard renders AI scan overlay")
+    new_listing_res = client.get('/seller/listings/new?from_camera=1')
+    new_listing_html = new_listing_res.get_data(as_text=True)
+    check(new_listing_res.status_code == 200 and not install_btn_re.search(new_listing_html),
+          "/seller/listings/new (200) does not render Install App button")
+    check('hydrateFromCameraScan' in new_listing_html and 'ecoscrap_camera_scan' in new_listing_html,
+          "New Listing supports camera scan prefill hydration")
+
+    # Verify Admin Price Rates page renders 1. Good, 2. Fair, 3. Poor sections + Silicon
+    admin_row = execute_query("SELECT user_id, full_name FROM users WHERE role = 'admin' LIMIT 1", fetchone=True)
+    if admin_row:
+        with app.test_client() as admin_client:
+            with admin_client.session_transaction() as sess:
+                sess['user_id'] = admin_row['user_id']
+                sess['role'] = 'admin'
+                sess['full_name'] = admin_row['full_name']
+            rates_page_html = admin_client.get('/admin/price-rates').get_data(as_text=True)
+            check(
+                all(tok in rates_page_html for tok in ('1. Good', '2. Fair', '3. Poor', 'Current Market Price (India 2026)', 'Silicon')),
+                "Admin Price Rates renders 1. Good / 2. Fair / 3. Poor sections and Silicon market rates"
+            )
 print()
 
 
@@ -162,7 +224,7 @@ with app.test_client() as client:
     if listing:
         created_listing_id = listing['listing_id']
         check(listing['listing_status'] == 'available', f"Listing status is 'available': {listing['listing_status']}")
-        check(float(listing['estimated_price']) == 250.0, f"Persisted price matches calculation: {listing['estimated_price']}")
+        check(float(listing['estimated_price']) == 625.0, f"Persisted price matches calculation: {listing['estimated_price']}")
         actual_disk_path = os.path.join(app.root_path, 'static', listing['image_path'])
         check(os.path.exists(actual_disk_path), f"Uploaded image exists on disk: {actual_disk_path}")
 print()

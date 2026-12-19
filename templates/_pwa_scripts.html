@@ -1,28 +1,7 @@
     <!-- Slim Top Navigation Progress Bar (instant tap feedback) -->
     <div id="appProgressBar" class="app-progress-bar" aria-hidden="true"></div>
 
-    <!-- PWA Install Banner (positioned cleanly above bottom nav on mobile) -->
-    <div id="pwaInstallBanner" class="position-fixed start-50 translate-middle-x px-3 w-100 d-none" style="bottom: calc(78px + env(safe-area-inset-bottom)); max-width: 440px; z-index: 1080;">
-        <div class="bg-dark text-white rounded-4 shadow-lg p-3 d-flex align-items-center justify-content-between gap-2 border border-secondary">
-            <div class="d-flex align-items-center gap-2 min-w-0">
-                <img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="EcoScrap" width="38" height="38" class="rounded-3 flex-shrink-0">
-                <div class="min-w-0">
-                    <div class="fw-bold small text-truncate">{{ _('Install EcoScrap App') }}</div>
-                    <div class="text-white-50" style="font-size: 0.72rem;">{{ _('Quick phone access & camera AI scan') }}</div>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                <button type="button" class="btn btn-sm btn-success fw-semibold px-3 rounded-pill" id="pwaInstallBtn">
-                    {{ _('Install') }}
-                </button>
-                <button type="button" class="btn btn-sm btn-link text-white-50 p-1" id="pwaDismissBtn" aria-label="Close">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Install Guide Fallback Modal (shown when clicking Install App before native prompt fires or on iOS) -->
+    <!-- Install Guide Fallback Modal (used when clicking Home Page Install App button before native prompt fires) -->
     <div class="modal fade" id="pwaInstallGuideModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content rounded-4 border-0 shadow-lg">
@@ -49,7 +28,7 @@
         </div>
     </div>
 
-    <!-- PWA Registration, Visible Install Triggers & Instant Tap Progress -->
+    <!-- PWA Registration, Single Home-Page Install Handler & Instant Tap Progress -->
     <script>
         (function () {
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -66,14 +45,9 @@
             }
 
             let deferredPrompt = null;
-            const banner = document.getElementById('pwaInstallBanner');
-            const installBtn = document.getElementById('pwaInstallBtn');
-            const dismissBtn = document.getElementById('pwaDismissBtn');
             const installTriggers = Array.from(document.querySelectorAll('.app-install-trigger'));
-            const dismissedAt = parseInt(localStorage.getItem('ecoscrap_pwa_dismissed') || '0', 10);
-            const recentlyDismissed = dismissedAt && (Date.now() - dismissedAt < 24 * 60 * 60 * 1000);
 
-            // Show visible Install App buttons whenever running inside browser (not yet standalone)
+            // Show the single Home Page Install App button when in browser (not yet installed)
             if (!isStandalone) {
                 installTriggers.forEach(function (el) { el.classList.remove('d-none'); });
             }
@@ -84,7 +58,6 @@
                     deferredPrompt.prompt();
                     try { await deferredPrompt.userChoice; } catch (_) {}
                     deferredPrompt = null;
-                    if (banner) banner.classList.add('d-none');
                     return;
                 }
                 const modalEl = document.getElementById('pwaInstallGuideModal');
@@ -98,23 +71,11 @@
             window.addEventListener('beforeinstallprompt', function (e) {
                 e.preventDefault();
                 deferredPrompt = e;
-                if (!isStandalone && !recentlyDismissed && banner) {
-                    banner.classList.remove('d-none');
-                }
             });
 
-            if (installBtn) installBtn.addEventListener('click', triggerInstall);
             installTriggers.forEach(function (el) { el.addEventListener('click', triggerInstall); });
 
-            if (dismissBtn) {
-                dismissBtn.addEventListener('click', function () {
-                    localStorage.setItem('ecoscrap_pwa_dismissed', String(Date.now()));
-                    if (banner) banner.classList.add('d-none');
-                });
-            }
-
             window.addEventListener('appinstalled', function () {
-                if (banner) banner.classList.add('d-none');
                 installTriggers.forEach(function (el) { el.classList.add('d-none'); });
                 document.body.classList.add('pwa-standalone');
                 deferredPrompt = null;
@@ -132,7 +93,6 @@
             document.addEventListener('click', function (e) {
                 const a = e.target.closest('a[href]');
                 if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
-                if (a.classList.contains('app-install-trigger')) return;
                 const href = a.getAttribute('href') || '';
                 if (!href || href === '#' || href.startsWith('#') || a.dataset.bsToggle) return;
                 if (a.target === '_blank' || a.hasAttribute('download')) return;

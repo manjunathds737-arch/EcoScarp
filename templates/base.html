@@ -27,14 +27,9 @@
             <a class="navbar-brand" href="{{ url_for('main.index') }}">
                 <i class="bi bi-recycle"></i> EcoScrap
             </a>
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-semibold d-lg-none d-none app-install-trigger">
-                    <i class="bi bi-download me-1"></i>{{ _('Install') }}
-                </button>
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-            </div>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-center gap-1">
                     <li class="nav-item">
@@ -104,13 +99,6 @@
                             </a>
                         </li>
                     {% endif %}
-
-                    <!-- Install App Button (hidden once installed) -->
-                    <li class="nav-item d-none d-lg-block">
-                        <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold d-none app-install-trigger">
-                            <i class="bi bi-download me-1"></i>{{ _('Install App') }}
-                        </button>
-                    </li>
 
                     <!-- Language Switcher: EN | ಕನ್ನಡ -->
                     <li class="nav-item ms-lg-2 my-2 my-lg-0">

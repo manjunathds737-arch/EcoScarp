@@ -15,7 +15,7 @@ from pathlib import Path
 os.environ.setdefault('DB_POOL_SIZE', '1')
 
 from config import Config
-from db import execute_query, get_db
+from db import execute_query, get_db, cache_delete_prefix
 from utils.auth_helpers import hash_password
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -104,39 +104,126 @@ def init_database():
                 )
             log("Categories seeded.")
 
-    # 3. Seed item types if empty
-    item_count = execute_query("SELECT COUNT(*) AS c FROM item_types", fetchone=True)['c']
-    if item_count == 0:
-        log("Seeding item_types...")
-        seed_path = BASE_DIR / 'seed_data.json'
-        if seed_path.exists():
-            with open(seed_path, 'r', encoding='utf-8') as f:
-                seed = json.load(f)
-            for it in seed.get('item_types', []):
-                execute_query(
-                    "INSERT INTO item_types (item_type_id, category_id, item_name, description) VALUES (%s, %s, %s, %s)",
-                    (it['item_type_id'], it['category_id'], it['item_name'], it.get('description')),
-                    commit=True
-                )
-            log("Item types seeded.")
+    # 3. Sync seed item types idempotently (supports fresh DBs & existing deployments)
+    seed_path = BASE_DIR / 'seed_data.json'
+    seed = {}
+    if seed_path.exists():
+        with open(seed_path, 'r', encoding='utf-8') as f:
+            seed = json.load(f)
 
-    # 4. Seed price rates if empty
-    rate_count = execute_query("SELECT COUNT(*) AS c FROM price_rates", fetchone=True)['c']
-    if rate_count == 0:
-        log("Seeding price_rates...")
-        seed_path = BASE_DIR / 'seed_data.json'
-        if seed_path.exists():
-            with open(seed_path, 'r', encoding='utf-8') as f:
-                seed = json.load(f)
-            for r in seed.get('price_rates', []):
+    existing_items = execute_query(
+        "SELECT item_type_id, item_name FROM item_types",
+        fetchall=True
+    ) or []
+    items_by_id = {row['item_type_id']: row['item_name'] for row in existing_items}
+    items_by_name = {row['item_name'].strip().lower(): row['item_type_id'] for row in existing_items}
+    seed_id_to_db_id = {}
+
+    for it in seed.get('item_types', []):
+        seed_id = it['item_type_id']
+        name_key = it['item_name'].strip().lower()
+        if name_key in items_by_name:
+            seed_id_to_db_id[seed_id] = items_by_name[name_key]
+        elif seed_id not in items_by_id:
+            execute_query(
+                "INSERT INTO item_types (item_type_id, category_id, item_name, description) VALUES (%s, %s, %s, %s)",
+                (seed_id, it['category_id'], it['item_name'], it.get('description')),
+                commit=True
+            )
+            seed_id_to_db_id[seed_id] = seed_id
+            items_by_id[seed_id] = it['item_name']
+            items_by_name[name_key] = seed_id
+            log(f"Inserted missing item_type: {it['item_name']} (id={seed_id})")
+        else:
+            execute_query(
+                "INSERT INTO item_types (category_id, item_name, description) VALUES (%s, %s, %s)",
+                (it['category_id'], it['item_name'], it.get('description')),
+                commit=True
+            )
+            inserted = execute_query(
+                "SELECT item_type_id FROM item_types WHERE LOWER(item_name) = %s LIMIT 1",
+                (name_key,),
+                fetchone=True
+            )
+            db_id = inserted['item_type_id'] if inserted else seed_id
+            seed_id_to_db_id[seed_id] = db_id
+            items_by_name[name_key] = db_id
+            log(f"Inserted item_type: {it['item_name']} (id={db_id})")
+
+    # 4. Sync 2026 Indian market price rates (Good > Fair > Poor) idempotently
+    # Inserts missing item/grade rates (e.g., Silicon) and upgrades legacy/flat seed rates
+    # (valid_from <= '2026-11-07' or broken Charger 900.00 test rate) while preserving newer admin edits.
+    rates_synced = 0
+    for r in seed.get('price_rates', []):
+        db_item_id = seed_id_to_db_id.get(r['item_type_id'], r['item_type_id'])
+        grade = r['condition_grade']
+        target_rate = r['rate_per_kg']
+        target_valid_from = r['valid_from']
+        target_active = r.get('is_active', 1)
+
+        existing_rows = execute_query(
+            """SELECT rate_id, rate_per_kg, valid_from, is_active
+               FROM price_rates
+               WHERE item_type_id = %s AND condition_grade = %s
+               ORDER BY is_active DESC, valid_from DESC, rate_id DESC""",
+            (db_item_id, grade),
+            fetchall=True
+        ) or []
+
+        if not existing_rows:
+            execute_query(
+                """INSERT INTO price_rates
+                   (item_type_id, condition_grade, rate_per_kg, valid_from, is_active)
+                   VALUES (%s, %s, %s, %s, %s)""",
+                (db_item_id, grade, target_rate, target_valid_from, target_active),
+                commit=True
+            )
+            rates_synced += 1
+            continue
+
+        # Already has an active row from target market date or newer (unless broken 900.00 Charger test row)
+        item_label = items_by_id.get(db_item_id, '').strip().lower()
+        active_row = next((row for row in existing_rows if row['is_active']), existing_rows[0])
+        active_date_str = str(active_row['valid_from'])
+        is_legacy_seed = active_date_str <= '2026-11-07'
+        is_broken_charger = (
+            item_label == 'charger' and grade == 'good' and abs(float(active_row['rate_per_kg']) - 900.0) < 0.01
+        )
+
+        if is_legacy_seed or is_broken_charger or not active_row['is_active']:
+            same_date_row = next(
+                (row for row in existing_rows if str(row['valid_from']) == target_valid_from),
+                None
+            )
+            if same_date_row and same_date_row['rate_id'] != active_row['rate_id']:
                 execute_query(
-                    """INSERT INTO price_rates 
-                       (rate_id, item_type_id, condition_grade, rate_per_kg, valid_from, is_active) 
-                       VALUES (%s, %s, %s, %s, %s, %s)""",
-                    (r['rate_id'], r['item_type_id'], r['condition_grade'], r['rate_per_kg'], r['valid_from'], r.get('is_active', 1)),
+                    "UPDATE price_rates SET is_active = 0 WHERE item_type_id = %s AND condition_grade = %s AND rate_id != %s",
+                    (db_item_id, grade, same_date_row['rate_id']),
                     commit=True
                 )
-            log("Price rates seeded.")
+                execute_query(
+                    "UPDATE price_rates SET rate_per_kg = %s, is_active = 1 WHERE rate_id = %s",
+                    (target_rate, same_date_row['rate_id']),
+                    commit=True
+                )
+            else:
+                execute_query(
+                    "UPDATE price_rates SET is_active = 0 WHERE item_type_id = %s AND condition_grade = %s AND rate_id != %s",
+                    (db_item_id, grade, active_row['rate_id']),
+                    commit=True
+                )
+                execute_query(
+                    "UPDATE price_rates SET rate_per_kg = %s, valid_from = %s, is_active = 1 WHERE rate_id = %s",
+                    (target_rate, target_valid_from, active_row['rate_id']),
+                    commit=True
+                )
+            rates_synced += 1
+
+    if rates_synced:
+        cache_delete_prefix('rate:')
+        log(f"Synced {rates_synced} market price rate record(s).")
+    else:
+        log("Market price rates are already up to date.")
 
     # 5. Ensure Admin User exists
     admin_user = execute_query("SELECT user_id FROM users WHERE role = 'admin' LIMIT 1", fetchone=True)
