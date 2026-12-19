@@ -804,5 +804,17 @@
   "4. Pickup Address": "4. ಪಿಕಪ್ ವಿಳಾಸ",
   "Codes are sent only to active registered accounts. Check your Spam/Junk folder if it does not arrive within 1 minute.": "ಕೋಡ್‌ಗಳನ್ನು ಸಕ್ರಿಯ ನೋಂದಾಯಿತ ಖಾತೆಗಳಿಗೆ ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. 1 ನಿಮಿಷದಲ್ಲಿ ಬರದಿದ್ದರೆ ನಿಮ್ಮ Spam/Junk ಫೋಲ್ಡರ್ ಪರಿಶೀಲಿಸಿ.",
   "Check your Spam/Junk folder if it does not arrive within 1 minute, and confirm this email is registered.": "1 ನಿಮಿಷದಲ್ಲಿ ಬರದಿದ್ದರೆ ನಿಮ್ಮ Spam/Junk ಫೋಲ್ಡರ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಈ ಇಮೇಲ್ ನೋಂದಾಯಿತವಾಗಿದೆ ಎಂದು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
-  "Install Now": "ಈಗ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ"
+  "Install Now": "ಈಗ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+  "Mobile Number (10-digit Indian)": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (10-ಅಂಕಿಯ ಭಾರತೀಯ ಸಂಖ್ಯೆ)",
+  "Enter your mobile number for Seller/Buyer pickup calls and OTP password recovery.": "ಮಾರಾಟಗಾರ/ಖರೀದಿದಾರ ಪಿಕಪ್ ಕರೆಗಳು ಮತ್ತು OTP ಪಾಸ್‌ವರ್ಡ್ ಮರುಪಡೆಯುವಿಕೆಗಾಗಿ ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.",
+  "Seller Mobile Number (10-digit Indian)": "ಮಾರಾಟಗಾರರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (10-ಅಂಕಿಯ ಭಾರತೀಯ)",
+  "Buyer Mobile Number (10-digit Indian)": "ಖರೀದಿದಾರರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (10-ಅಂಕಿಯ ಭಾರತೀಯ)",
+  "Used for pickup calls and OTP password recovery.": "ಪಿಕಪ್ ಕರೆಗಳು ಮತ್ತು OTP ಪಾಸ್‌ವರ್ಡ್ ಮರುಪಡೆಯುವಿಕೆಗಾಗಿ ಬಳಸಲಾಗುತ್ತದೆ.",
+  "Save Mobile Number": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಉಳಿಸಿ",
+  "Something went wrong": "ಏನೋ ತಪ್ಪಾಗಿದೆ",
+  "Page Temporarily Unavailable": "ಪುಟ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲ",
+  "We hit a brief connection issue while loading this page. Please tap Retry or go back home.": "ಈ ಪುಟವನ್ನು ಲೋಡ್ ಮಾಡುವಾಗ ಸಣ್ಣ ಸಂಪರ್ಕ ಸಮಸ್ಯೆ ಉಂಟಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ.",
+  "Retry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "Your mobile number has been updated successfully.": "ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ನವೀಕರಿಸಲಾಗಿದೆ.",
+  "Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).": "ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (ಉದಾ. 9876543210)."
 }

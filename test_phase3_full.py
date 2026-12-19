@@ -168,6 +168,24 @@ with app.test_client() as client:
     check(0 < idx_cat < idx_photo < idx_details < idx_addr,
           f"New Listing order is Category -> Photograph -> Details -> Address ({idx_cat}, {idx_photo}, {idx_details}, {idx_addr})")
 
+    # Verify unwanted purple AI header / Deep Vision Engine / verbose blocks removed cleanly
+    for banned in ('aiPanelHeader', 'Deep Vision Engine', 'AI Item Detection', 'Model Confidence Score', 'propertyPills', 'recyclingBlock', 'updatePropertyPill'):
+        check(banned not in new_listing_html, f"New Listing removed unwanted element/reference: {banned}")
+
+    # Verify Seller & Buyer spaced Mobile Number fields and Registration role/phone labels
+    check('sellerPhoneInput' in seller_dash_html and '/seller/update-phone' in seller_dash_html,
+          "Seller Dashboard renders spaced Mobile Number update form")
+    with app.test_client() as reg_client:
+        reg_html = reg_client.get('/auth/register').get_data(as_text=True)
+        check('Mobile Number (10-digit Indian)' in reg_html and '+91' in reg_html and 'Seller' in reg_html and 'Buyer' in reg_html,
+              "Register page labels Seller/Buyer roles and +91 Mobile Number with spacing")
+        nf_res = reg_client.get('/nonexistent-route-check')
+        check(nf_res.status_code == 404 and 'Page Not Found' in nf_res.get_data(as_text=True),
+              "Friendly 404 error page renders cleanly for missing routes")
+        api_nf = reg_client.get('/api/nonexistent-check')
+        check(api_nf.status_code == 404 and api_nf.is_json,
+              "Missing /api/* route returns clean JSON 404")
+
     # Verify Home Page mobile Install App button layout has no negative-margin overlap
     with app.test_client() as anon_check:
         idx_html = anon_check.get('/').get_data(as_text=True)

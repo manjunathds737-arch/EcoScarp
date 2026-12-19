@@ -44,31 +44,19 @@
                                        required maxlength="150">
                             </div>
 
-                            <!-- Phone -->
-                            <div class="mb-3">
-                                <label for="phone" class="form-label fw-semibold">
-                                    <i class="bi bi-telephone me-1"></i>{{ _('Phone Number') }}
-                                    <span class="text-muted fw-normal">({{ _('Optional') }})</span>
-                                </label>
-                                <input type="tel" class="form-control form-control-lg"
-                                       id="phone" name="phone"
-                                       placeholder="9876543210"
-                                       value="{{ phone|default('') }}"
-                                       maxlength="15">
-                            </div>
-
                             <!-- Role Selection -->
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold mb-2">
                                     <i class="bi bi-people me-1"></i>{{ _('Select Role') }}
                                 </label>
-                                <div class="row g-2">
+                                <div class="row g-3">
                                     <div class="col-6">
                                         <input type="radio" class="btn-check" name="role" id="role_seller"
                                                value="seller" {{ 'checked' if role|default('') == 'seller' else '' }} required>
                                         <label class="btn btn-outline-custom w-100 py-3" for="role_seller">
                                             <i class="bi bi-box-arrow-up-right d-block mb-1" style="font-size: 1.5rem;"></i>
-                                            <span class="fw-semibold">{{ _('Sell Scrap') }}</span>
+                                            <span class="fw-semibold d-block">{{ _('Seller') }}</span>
+                                            <small class="opacity-75">{{ _('Sell Scrap') }}</small>
                                         </label>
                                     </div>
                                     <div class="col-6">
@@ -76,9 +64,30 @@
                                                value="buyer" {{ 'checked' if role|default('') == 'buyer' else '' }}>
                                         <label class="btn btn-outline-custom w-100 py-3" for="role_buyer">
                                             <i class="bi bi-cart d-block mb-1" style="font-size: 1.5rem;"></i>
-                                            <span class="fw-semibold">{{ _('Buy Scrap') }}</span>
+                                            <span class="fw-semibold d-block">{{ _('Buyer') }}</span>
+                                            <small class="opacity-75">{{ _('Buy Scrap') }}</small>
                                         </label>
                                     </div>
+                                </div>
+                            </div>
+
+                            <!-- Mobile Number (Seller & Buyer) -->
+                            <div class="mb-4 pt-1">
+                                <label for="phone" class="form-label fw-semibold mb-2">
+                                    <i class="bi bi-phone me-1 text-success"></i>{{ _('Mobile Number (10-digit Indian)') }}
+                                    <span class="text-muted fw-normal small">({{ _('Optional') }})</span>
+                                </label>
+                                <div class="input-group input-group-lg">
+                                    <span class="input-group-text bg-light fw-semibold text-secondary">+91</span>
+                                    <input type="tel" class="form-control form-control-lg"
+                                           id="phone" name="phone"
+                                           inputmode="numeric"
+                                           placeholder="9876543210"
+                                           value="{{ phone|default('') }}"
+                                           maxlength="15">
+                                </div>
+                                <div class="form-text mt-2">
+                                    {{ _('Enter your mobile number for Seller/Buyer pickup calls and OTP password recovery.') }}
                                 </div>
                             </div>
 

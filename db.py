@@ -1,11 +1,14 @@
 import time
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import mysql.connector
 from mysql.connector import pooling, Error
+from mysql.connector.errors import PoolError
 from config import Config
 
-# Connection pool — created once, reused across requests
+# Connection pool — created once, protected for thread-safe init/reset
 _pool = None
+_POOL_LOCK = threading.RLock()
 
 # Lightweight thread-safe TTL cache to eliminate redundant cross-region DB round-trips
 _CACHE = {}
@@ -47,33 +50,41 @@ def cache_delete_prefix(prefix):
 
 
 def _get_pool():
-    """Lazily initialise the connection pool."""
+    """Lazily initialise the connection pool in a thread-safe manner."""
     global _pool
-    if _pool is None:
-        pool_kwargs = {
-            "pool_name": "ewaste_pool",
-            "pool_size": Config.DB_POOL_SIZE,
-            "pool_reset_session": False,
-            "host": Config.DB_HOST,
-            "port": Config.DB_PORT,
-            "user": Config.DB_USER,
-            "password": Config.DB_PASSWORD,
-            "database": Config.DB_NAME,
-            "autocommit": True,
-            "connection_timeout": 5,
-            "read_timeout": 10,
-            "write_timeout": 10,
-        }
-        if getattr(Config, 'DB_SSL_DISABLED', None) is not None:
-            pool_kwargs["ssl_disabled"] = Config.DB_SSL_DISABLED
-        if getattr(Config, 'DB_SSL_CA', None):
-            pool_kwargs["ssl_ca"] = Config.DB_SSL_CA
-        if getattr(Config, 'DB_SSL_VERIFY_CERT', None) is not None:
-            pool_kwargs["ssl_verify_cert"] = Config.DB_SSL_VERIFY_CERT
-        if getattr(Config, 'DB_SSL_VERIFY_IDENTITY', None) is not None:
-            pool_kwargs["ssl_verify_identity"] = Config.DB_SSL_VERIFY_IDENTITY
-        _pool = pooling.MySQLConnectionPool(**pool_kwargs)
-    return _pool
+    with _POOL_LOCK:
+        if _pool is None:
+            pool_kwargs = {
+                "pool_name": "ewaste_pool",
+                "pool_size": Config.DB_POOL_SIZE,
+                "pool_reset_session": False,
+                "host": Config.DB_HOST,
+                "port": Config.DB_PORT,
+                "user": Config.DB_USER,
+                "password": Config.DB_PASSWORD,
+                "database": Config.DB_NAME,
+                "autocommit": True,
+                "connection_timeout": 8,
+                "read_timeout": 12,
+                "write_timeout": 12,
+            }
+            if getattr(Config, 'DB_SSL_DISABLED', None) is not None:
+                pool_kwargs["ssl_disabled"] = Config.DB_SSL_DISABLED
+            if getattr(Config, 'DB_SSL_CA', None):
+                pool_kwargs["ssl_ca"] = Config.DB_SSL_CA
+            if getattr(Config, 'DB_SSL_VERIFY_CERT', None) is not None:
+                pool_kwargs["ssl_verify_cert"] = Config.DB_SSL_VERIFY_CERT
+            if getattr(Config, 'DB_SSL_VERIFY_IDENTITY', None) is not None:
+                pool_kwargs["ssl_verify_identity"] = Config.DB_SSL_VERIFY_IDENTITY
+            _pool = pooling.MySQLConnectionPool(**pool_kwargs)
+        return _pool
+
+
+def _reset_pool():
+    """Drop the current pool reference so the next call builds fresh sockets."""
+    global _pool
+    with _POOL_LOCK:
+        _pool = None
 
 
 def get_db():
@@ -81,39 +92,38 @@ def get_db():
     return _get_pool().get_connection()
 
 
-def _is_transient_disconnect(err: Error) -> bool:
-    """Return True when a MySQL error indicates a dropped/stale idle socket."""
-    errno = getattr(err, 'errno', None)
-    if errno in (2006, 2013, 2055):  # CR_SERVER_GONE_ERROR, CR_SERVER_LOST, CR_SERVER_LOST_EXTENDED
+def _is_transient_disconnect(err) -> bool:
+    """Return True when an error indicates a dropped/stale idle socket or pool hiccup."""
+    if isinstance(err, (PoolError, OSError, EOFError, TimeoutError)):
         return True
-    return isinstance(err, (mysql.connector.InterfaceError, mysql.connector.OperationalError)) and 'gone away' in str(err).lower()
+    errno = getattr(err, 'errno', None)
+    if errno in (2003, 2006, 2013, 2055):  # CONN_HOST_ERROR, GONE_ERROR, LOST, LOST_EXTENDED
+        return True
+    msg = str(err).lower()
+    if any(tok in msg for tok in ('gone away', 'lost connection', 'broken pipe', 'eof', 'timed out', 'ssl', 'not connected')):
+        return True
+    return isinstance(err, (mysql.connector.InterfaceError, mysql.connector.OperationalError))
 
 
 def execute_query(query, params=None, fetchone=False, fetchall=False, commit=False):
     """
     Execute a SQL query and return the result.
-    Automatically retries once if a pooled socket went stale after server idle timeout.
-
-    Args:
-        query:    SQL string with %s placeholders.
-        params:   Tuple of parameters.
-        fetchone: Return a single row as dict.
-        fetchall: Return all rows as list of dicts.
-        commit:   Commit the transaction after execute.
-
-    Returns:
-        dict | list[dict] | lastrowid (on INSERT) | rowcount (on UPDATE/DELETE)
+    Safely discards dead sockets and retries up to 2 times on transient disconnects/SSL/pool errors.
     """
-    for attempt in range(2):
+    last_err = None
+    for attempt in range(3):
         conn = None
         cursor = None
+        discard_conn = False
         try:
             conn = get_db()
-            if attempt == 1:
+            if attempt > 0:
                 try:
-                    conn.ping(reconnect=True, attempts=2, delay=0)
+                    if not conn.is_connected():
+                        conn.ping(reconnect=True, attempts=2, delay=0)
                 except Exception:
-                    pass
+                    discard_conn = True
+                    raise
             cursor = conn.cursor(dictionary=True)
             cursor.execute(query, params)
 
@@ -130,14 +140,20 @@ def execute_query(query, params=None, fetchone=False, fetchall=False, commit=Fal
 
             return result
 
-        except Error as e:
+        except (Error, PoolError, OSError, EOFError, TimeoutError) as e:
+            last_err = e
             if conn and not getattr(conn, 'autocommit', False):
                 try:
                     conn.rollback()
                 except Exception:
                     pass
-            if attempt == 0 and _is_transient_disconnect(e):
-                continue
+            if _is_transient_disconnect(e):
+                discard_conn = True
+                if attempt < 2:
+                    if isinstance(e, PoolError) or attempt == 1:
+                        _reset_pool()
+                    time.sleep(0.15 if attempt == 0 else 0.35)
+                    continue
             raise e
 
         finally:
@@ -147,7 +163,29 @@ def execute_query(query, params=None, fetchone=False, fetchall=False, commit=Fal
                 except Exception:
                     pass
             if conn:
+                if discard_conn:
+                    try:
+                        conn.disconnect()
+                    except Exception:
+                        pass
                 try:
-                    conn.close()  # returns to pool
+                    conn.close()  # returns healthy conn to pool (or drops disconnected one)
                 except Exception:
                     pass
+
+    raise last_err
+
+
+def run_parallel(callables):
+    """
+    Run independent read-only DB callables concurrently to minimize cross-region latency.
+    Returns results in the exact same order as `callables`.
+    """
+    if not callables:
+        return []
+    if len(callables) == 1:
+        return [callables[0]()]
+    max_workers = min(len(callables), max(1, Config.DB_POOL_SIZE))
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = [pool.submit(fn) for fn in callables]
+        return [f.result() for f in futures]

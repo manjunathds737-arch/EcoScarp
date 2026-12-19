@@ -29,7 +29,7 @@ def index():
             stats['transactions'] = int(row.get('transactions_count') or 0)
             stats['categories'] = int(row.get('categories_count') or 0)
         if use_cache:
-            cache_set('landing_stats', stats, ttl=60)
+            cache_set('landing_stats', stats, ttl=180)
     except Exception:
         pass
 

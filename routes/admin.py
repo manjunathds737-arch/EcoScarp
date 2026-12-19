@@ -4,7 +4,7 @@ Admin routes — Dashboard, Users, Categories, Item Types, Price Rates, Listings
 
 from decimal import Decimal
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, g
-from db import execute_query, cache_delete, cache_delete_prefix
+from db import execute_query, cache_delete, cache_delete_prefix, run_parallel
 from utils.auth_helpers import login_required, role_required
 from utils.notifications import create_notification, get_unread_count
 from utils.price_estimator import get_all_rates
@@ -33,20 +33,41 @@ def admin_context():
 def dashboard():
     """Admin dashboard with comprehensive system statistics and recent activity."""
 
-    # Combined stats query (1 round-trip instead of 4 sequential round-trips)
-    agg = execute_query(
-        """SELECT
-            (SELECT COUNT(*) FROM users) AS total_users,
-            (SELECT SUM(CASE WHEN role = 'seller' THEN 1 ELSE 0 END) FROM users) AS sellers_count,
-            (SELECT SUM(CASE WHEN role = 'buyer' THEN 1 ELSE 0 END) FROM users) AS buyers_count,
-            (SELECT COUNT(*) FROM listings) AS total_listings,
-            (SELECT SUM(CASE WHEN listing_status = 'available' THEN 1 ELSE 0 END) FROM listings) AS available_listings,
-            (SELECT SUM(CASE WHEN listing_status = 'completed' THEN 1 ELSE 0 END) FROM listings) AS completed_listings,
-            (SELECT COUNT(*) FROM bids) AS total_bids,
-            (SELECT SUM(CASE WHEN bid_status = 'accepted' THEN 1 ELSE 0 END) FROM bids) AS accepted_bids,
-            (SELECT COUNT(*) FROM transactions) AS total_transactions""",
-        fetchone=True
-    ) or {}
+    # Run 3 independent read queries concurrently (~3x faster over cross-region MySQL)
+    agg, recent_users, recent_listings = run_parallel([
+        lambda: execute_query(
+            """SELECT
+                (SELECT COUNT(*) FROM users) AS total_users,
+                (SELECT SUM(CASE WHEN role = 'seller' THEN 1 ELSE 0 END) FROM users) AS sellers_count,
+                (SELECT SUM(CASE WHEN role = 'buyer' THEN 1 ELSE 0 END) FROM users) AS buyers_count,
+                (SELECT COUNT(*) FROM listings) AS total_listings,
+                (SELECT SUM(CASE WHEN listing_status = 'available' THEN 1 ELSE 0 END) FROM listings) AS available_listings,
+                (SELECT SUM(CASE WHEN listing_status = 'completed' THEN 1 ELSE 0 END) FROM listings) AS completed_listings,
+                (SELECT COUNT(*) FROM bids) AS total_bids,
+                (SELECT SUM(CASE WHEN bid_status = 'accepted' THEN 1 ELSE 0 END) FROM bids) AS accepted_bids,
+                (SELECT COUNT(*) FROM transactions) AS total_transactions""",
+            fetchone=True
+        ) or {},
+        lambda: execute_query(
+            """SELECT user_id, full_name, email, phone, role, account_status, created_at
+               FROM users
+               ORDER BY created_at DESC
+               LIMIT 5""",
+            fetchall=True
+        ) or [],
+        lambda: execute_query(
+            """SELECT l.listing_id, l.weight_kg, l.condition_grade, l.estimated_price,
+                      l.listing_status, l.created_at,
+                      it.item_name, c.category_name, u.full_name AS seller_name
+               FROM listings l
+               JOIN item_types it ON l.item_type_id = it.item_type_id
+               JOIN categories c ON it.category_id = c.category_id
+               JOIN users u ON l.seller_id = u.user_id
+               ORDER BY l.created_at DESC
+               LIMIT 5""",
+            fetchall=True
+        ) or [],
+    ])
 
     stats = {
         'total_users': int(agg.get('total_users') or 0),
@@ -59,29 +80,6 @@ def dashboard():
         'accepted_bids': int(agg.get('accepted_bids') or 0),
         'total_transactions': int(agg.get('total_transactions') or 0),
     }
-
-    # Recent users (last 5)
-    recent_users = execute_query(
-        """SELECT user_id, full_name, email, phone, role, account_status, created_at
-           FROM users
-           ORDER BY created_at DESC
-           LIMIT 5""",
-        fetchall=True
-    ) or []
-
-    # Recent listings (last 5)
-    recent_listings = execute_query(
-        """SELECT l.listing_id, l.weight_kg, l.condition_grade, l.estimated_price,
-                  l.listing_status, l.created_at,
-                  it.item_name, c.category_name, u.full_name AS seller_name
-           FROM listings l
-           JOIN item_types it ON l.item_type_id = it.item_type_id
-           JOIN categories c ON it.category_id = c.category_id
-           JOIN users u ON l.seller_id = u.user_id
-           ORDER BY l.created_at DESC
-           LIMIT 5""",
-        fetchall=True
-    ) or []
 
     return render_template(
         'admin/dashboard.html',

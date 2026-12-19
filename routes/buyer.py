@@ -5,7 +5,7 @@ All routes are protected by @login_required and @role_required('buyer').
 
 import math
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, g, current_app
-from db import execute_query, cache_get, cache_set
+from db import execute_query, cache_get, cache_set, run_parallel
 from utils.auth_helpers import login_required, role_required, validate_indian_mobile
 from utils.notifications import (
     create_notification,
@@ -50,54 +50,51 @@ def dashboard():
 
     buyer_phone = ''
     try:
-        # Aggregate dashboard metrics + buyer phone cleanly in 1 DB query
-        summary_row = execute_query(
-            """SELECT
-                (SELECT COUNT(*) FROM listings WHERE listing_status = 'available') AS available_listings,
-                (SELECT COUNT(*) FROM bids WHERE buyer_id = %s) AS total_bids,
-                (SELECT COUNT(*) FROM bids WHERE buyer_id = %s AND bid_status = 'accepted') AS accepted_bids,
-                (SELECT COUNT(*) FROM transactions WHERE buyer_id = %s AND transaction_status IN ('confirmed', 'pickup_pending', 'in_progress')) AS active_transactions,
-                (SELECT phone FROM users WHERE user_id = %s) AS buyer_phone""",
-            (user_id, user_id, user_id, user_id),
-            fetchone=True
-        ) or {}
+        # Run 3 independent read queries concurrently (~3x faster over cross-region MySQL)
+        summary_row, recent_listings, recent_bids = run_parallel([
+            lambda: execute_query(
+                """SELECT
+                    (SELECT COUNT(*) FROM listings WHERE listing_status = 'available') AS available_listings,
+                    (SELECT COUNT(*) FROM bids WHERE buyer_id = %s) AS total_bids,
+                    (SELECT COUNT(*) FROM bids WHERE buyer_id = %s AND bid_status = 'accepted') AS accepted_bids,
+                    (SELECT COUNT(*) FROM transactions WHERE buyer_id = %s AND transaction_status IN ('confirmed', 'pickup_pending', 'in_progress')) AS active_transactions,
+                    (SELECT phone FROM users WHERE user_id = %s) AS buyer_phone""",
+                (user_id, user_id, user_id, user_id),
+                fetchone=True
+            ) or {},
+            lambda: execute_query(
+                """SELECT l.listing_id, l.seller_id, l.image_path, l.weight_kg, l.condition_grade,
+                          l.estimated_rate_per_kg, l.estimated_price, l.created_at, l.city, l.state,
+                          it.item_name, c.category_name, u.full_name AS seller_name
+                   FROM listings l
+                   JOIN item_types it ON l.item_type_id = it.item_type_id
+                   JOIN categories c ON it.category_id = c.category_id
+                   JOIN users u ON l.seller_id = u.user_id
+                   WHERE l.listing_status = 'available'
+                   ORDER BY l.created_at DESC
+                   LIMIT 5""",
+                fetchall=True
+            ) or [],
+            lambda: execute_query(
+                """SELECT b.bid_id, b.listing_id, b.bid_amount, b.bid_status, b.created_at,
+                          l.estimated_price, l.weight_kg, l.condition_grade, l.listing_status,
+                          it.item_name, c.category_name
+                   FROM bids b
+                   JOIN listings l ON b.listing_id = l.listing_id
+                   JOIN item_types it ON l.item_type_id = it.item_type_id
+                   JOIN categories c ON it.category_id = c.category_id
+                   WHERE b.buyer_id = %s
+                   ORDER BY b.created_at DESC
+                   LIMIT 5""",
+                (user_id,),
+                fetchall=True
+            ) or [],
+        ])
         stats['available_listings'] = int(summary_row.get('available_listings') or 0)
         stats['total_bids'] = int(summary_row.get('total_bids') or 0)
         stats['accepted_bids'] = int(summary_row.get('accepted_bids') or 0)
         stats['active_transactions'] = int(summary_row.get('active_transactions') or 0)
         buyer_phone = summary_row.get('buyer_phone') or ''
-
-        # Recent 5 available listings
-        recent_listings = execute_query(
-            """SELECT l.listing_id, l.seller_id, l.image_path, l.weight_kg, l.condition_grade,
-                      l.estimated_rate_per_kg, l.estimated_price, l.created_at, l.city, l.state,
-                      it.item_name, c.category_name, u.full_name AS seller_name
-               FROM listings l
-               JOIN item_types it ON l.item_type_id = it.item_type_id
-               JOIN categories c ON it.category_id = c.category_id
-               JOIN users u ON l.seller_id = u.user_id
-               WHERE l.listing_status = 'available'
-               ORDER BY l.created_at DESC
-               LIMIT 5""",
-            fetchall=True
-        ) or []
-
-        # Recent 5 bids by this buyer
-        recent_bids = execute_query(
-            """SELECT b.bid_id, b.listing_id, b.bid_amount, b.bid_status, b.created_at,
-                      l.estimated_price, l.weight_kg, l.condition_grade, l.listing_status,
-                      it.item_name, c.category_name
-               FROM bids b
-               JOIN listings l ON b.listing_id = l.listing_id
-               JOIN item_types it ON l.item_type_id = it.item_type_id
-               JOIN categories c ON it.category_id = c.category_id
-               WHERE b.buyer_id = %s
-               ORDER BY b.created_at DESC
-               LIMIT 5""",
-            (user_id,),
-            fetchall=True
-        ) or []
-
     except Exception:
         recent_listings = []
         recent_bids = []

@@ -14,7 +14,7 @@ from flask import (
 )
 from werkzeug.utils import secure_filename
 
-from db import execute_query, cache_get, cache_set, cache_delete
+from db import execute_query, cache_get, cache_set, cache_delete, run_parallel
 
 
 def _get_item_types_cached():
@@ -34,7 +34,7 @@ def _get_item_types_cached():
     if use_cache:
         cache_set('item_types_list', rows, ttl=120)
     return rows
-from utils.auth_helpers import login_required, role_required
+from utils.auth_helpers import login_required, role_required, validate_indian_mobile
 from utils.notifications import (
     create_notification, get_notifications, get_unread_count,
     mark_as_read, mark_all_read
@@ -62,15 +62,44 @@ def dashboard():
     """Seller dashboard with statistics and recent activity."""
     seller_id = session['user_id']
 
-    # Aggregate listing & bid stats in a single DB round-trip
-    summary = execute_query(
-        """SELECT
-            (SELECT COUNT(*) FROM listings WHERE seller_id = %s) AS total_listings,
-            (SELECT COUNT(*) FROM listings WHERE seller_id = %s AND listing_status = 'available') AS active_listings,
-            (SELECT COUNT(*) FROM bids b JOIN listings l ON b.listing_id = l.listing_id WHERE l.seller_id = %s) AS total_bids,
-            (SELECT COUNT(*) FROM bids b JOIN listings l ON b.listing_id = l.listing_id WHERE l.seller_id = %s AND b.bid_status = 'pending') AS pending_bids""",
-        (seller_id, seller_id, seller_id, seller_id), fetchone=True
-    ) or {}
+    # Run independent read queries concurrently to cut cross-region DB latency (~3x faster)
+    summary, recent_listings, recent_bids = run_parallel([
+        lambda: execute_query(
+            """SELECT
+                (SELECT COUNT(*) FROM listings WHERE seller_id = %s) AS total_listings,
+                (SELECT COUNT(*) FROM listings WHERE seller_id = %s AND listing_status = 'available') AS active_listings,
+                (SELECT COUNT(*) FROM bids b JOIN listings l ON b.listing_id = l.listing_id WHERE l.seller_id = %s) AS total_bids,
+                (SELECT COUNT(*) FROM bids b JOIN listings l ON b.listing_id = l.listing_id WHERE l.seller_id = %s AND b.bid_status = 'pending') AS pending_bids,
+                (SELECT phone FROM users WHERE user_id = %s) AS seller_phone""",
+            (seller_id, seller_id, seller_id, seller_id, seller_id), fetchone=True
+        ) or {},
+        lambda: execute_query(
+            """SELECT l.listing_id, l.image_path, l.weight_kg, l.estimated_price, l.listing_status,
+                      it.item_name, c.category_name,
+                      (SELECT COUNT(*) FROM bids b WHERE b.listing_id = l.listing_id) AS bid_count
+               FROM listings l
+               JOIN item_types it ON l.item_type_id = it.item_type_id
+               JOIN categories c ON it.category_id = c.category_id
+               WHERE l.seller_id = %s
+               ORDER BY l.created_at DESC
+               LIMIT 5""",
+            (seller_id,), fetchall=True
+        ) or [],
+        lambda: execute_query(
+            """SELECT b.bid_id, b.bid_amount, b.bid_status, l.listing_id, it.item_name,
+                      c.category_name, u.full_name AS buyer_name
+               FROM bids b
+               JOIN listings l ON b.listing_id = l.listing_id
+               JOIN item_types it ON l.item_type_id = it.item_type_id
+               JOIN categories c ON it.category_id = c.category_id
+               JOIN users u ON b.buyer_id = u.user_id
+               WHERE l.seller_id = %s
+               ORDER BY b.created_at DESC
+               LIMIT 5""",
+            (seller_id,), fetchall=True
+        ) or [],
+    ])
+    seller_phone = summary.get('seller_phone') or ''
 
     stats = {
         'total_listings': int(summary.get('total_listings') or 0),
@@ -79,40 +108,45 @@ def dashboard():
         'pending_bids': int(summary.get('pending_bids') or 0),
     }
 
-    # Recent listings (last 5)
-    recent_listings = execute_query(
-        """SELECT l.*, it.item_name, c.category_name,
-                  (SELECT COUNT(*) FROM bids b WHERE b.listing_id = l.listing_id) AS bid_count
-           FROM listings l
-           JOIN item_types it ON l.item_type_id = it.item_type_id
-           JOIN categories c ON it.category_id = c.category_id
-           WHERE l.seller_id = %s
-           ORDER BY l.created_at DESC
-           LIMIT 5""",
-        (seller_id,), fetchall=True
-    ) or []
-
-    # Recent bids (last 5)
-    recent_bids = execute_query(
-        """SELECT b.*, l.listing_id, it.item_name, c.category_name,
-                  u.full_name AS buyer_name, u.email AS buyer_email
-           FROM bids b
-           JOIN listings l ON b.listing_id = l.listing_id
-           JOIN item_types it ON l.item_type_id = it.item_type_id
-           JOIN categories c ON it.category_id = c.category_id
-           JOIN users u ON b.buyer_id = u.user_id
-           WHERE l.seller_id = %s
-           ORDER BY b.created_at DESC
-           LIMIT 5""",
-        (seller_id,), fetchall=True
-    ) or []
-
     return render_template(
         'seller/dashboard.html',
         stats=stats,
         recent_listings=recent_listings,
-        recent_bids=recent_bids
+        recent_bids=recent_bids,
+        seller_phone=seller_phone
     )
+
+
+@seller_bp.route('/update-phone', methods=['POST'])
+@login_required
+@role_required('seller')
+def update_phone():
+    """Allow seller to add or update their 10-digit Indian mobile number."""
+    user_id = session['user_id']
+    raw_phone = request.form.get('phone', '').strip()
+
+    is_valid, clean_10 = validate_indian_mobile(raw_phone)
+    if not is_valid or not clean_10:
+        flash('Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).', 'danger')
+        return redirect(url_for('seller.dashboard'))
+
+    candidates = (clean_10, f"0{clean_10}", f"+91{clean_10}", f"91{clean_10}")
+    conflict = execute_query(
+        "SELECT user_id FROM users WHERE user_id != %s AND phone IN (%s, %s, %s, %s)",
+        (user_id, *candidates),
+        fetchone=True
+    )
+    if conflict:
+        flash('An account with this phone number already exists.', 'danger')
+        return redirect(url_for('seller.dashboard'))
+
+    execute_query(
+        "UPDATE users SET phone = %s, updated_at = NOW() WHERE user_id = %s",
+        (clean_10, user_id),
+        commit=True
+    )
+    flash('Your mobile number has been updated successfully.', 'success')
+    return redirect(url_for('seller.dashboard'))
 
 
 # ── 2. Create Listing ──────────────────────────────────────────

@@ -7,6 +7,7 @@
     <title>{% block title %}{{ _('AI-Powered E-Waste & Scrap Management') }}{% endblock %} | EcoScrap</title>
 
     <!-- Bootstrap 5.3 CSS (locally hosted & cached for instant zero-CDN load) -->
+    <link rel="preload" as="style" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
     <link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
     <!-- Bootstrap Icons (locally hosted with cached woff2 fonts) -->
     <link href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}" rel="stylesheet">

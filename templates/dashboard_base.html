@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     {% include '_pwa_head.html' %}
     <title>{% block title %}{{ _('Dashboard') }}{% endblock %} | EcoScrap</title>
+    <link rel="preload" as="style" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
     <link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}" rel="stylesheet">
     <!-- Google Fonts: Inter & Noto Sans Kannada (non-blocking) -->

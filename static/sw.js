@@ -1,5 +1,5 @@
-/* EcoScrap Service Worker v5 — Mobile Install Fix, Local Vendor Assets & Offline Fallback */
-const CACHE_NAME = 'ecoscrap-shell-v5';
+/* EcoScrap Service Worker v6 — Fast Stale-While-Revalidate + Resilient Auto-Reconnect */
+const CACHE_NAME = 'ecoscrap-shell-v6';
 
 const CORE_ASSETS = [
   '/static/vendor/bootstrap.min.css',
@@ -42,13 +42,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-function isStaticSameOrigin(pathname) {
+function isImmutableVendor(pathname) {
+  return pathname.startsWith('/static/vendor/');
+}
+
+function isSwrAsset(pathname) {
   return (
-    pathname.startsWith('/static/vendor/') ||
     pathname.startsWith('/static/css/') ||
     pathname.startsWith('/static/icons/') ||
     pathname === '/static/manifest.json' ||
+    pathname === '/manifest.json' ||
     pathname.startsWith('/i18n/')
+  );
+}
+
+function fetchWithRetry(req) {
+  return fetch(req).catch(() =>
+    new Promise((resolve) => setTimeout(resolve, 1200)).then(() => fetch(req))
   );
 }
 
@@ -77,8 +87,8 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // 2. Cache-first + silent background refresh for local vendor CSS/JS/fonts, styles, icons, manifest & i18n
-  if (isStaticSameOrigin(url.pathname)) {
+  // 2. Cache-first for immutable local vendor assets (0ms instant load)
+  if (isImmutableVendor(url.pathname)) {
     event.respondWith(
       caches.match(req, { ignoreSearch: url.pathname.startsWith('/static/vendor/fonts/') }).then((cached) => {
         if (cached) return cached;
@@ -94,15 +104,35 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Network-first for live HTML navigation & APIs (keeps CSRF/session fresh) with clean offline card
+  // 3. Stale-while-revalidate for app CSS, icons, manifest & i18n bundles
+  if (isSwrAsset(url.pathname)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const networkPromise = fetch(req).then((res) => {
+            if (res && res.ok) {
+              cache.put(req, res.clone());
+            }
+            return res;
+          }).catch(() => cached);
+          return cached || networkPromise;
+        })
+      )
+    );
+    return;
+  }
+
+  // 4. Network-first with automatic retry + auto-reconnecting screen for live HTML navigation
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() =>
+      fetchWithRetry(req).catch(() =>
         new Response(
           '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
-          '<title>EcoScrap - Offline</title>' +
-          '<style>body{font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#1e293b;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center}.card{background:#fff;border-radius:18px;padding:28px;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.08)}button{background:#0d9668;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-weight:600;font-size:15px;margin-top:12px}</style>' +
-          '</head><body><div class="card"><h2>You are offline</h2><p>Check your internet connection and tap Retry to continue using EcoScrap.</p><button onclick="location.reload()">Retry</button></div></body></html>',
+          '<title>EcoScrap - Connecting</title>' +
+          '<style>body{font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#1e293b;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center}.card{background:#fff;border-radius:18px;padding:28px;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.08)}.spin{width:34px;height:34px;border:4px solid #d1fae5;border-top-color:#0d9668;border-radius:50%;animation:s .8s linear infinite;margin:0 auto 14px}@keyframes s{to{transform:rotate(360deg)}}button{background:#0d9668;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-weight:600;font-size:15px;margin-top:12px;cursor:pointer}</style>' +
+          '</head><body><div class="card"><div class="spin"></div><h2>Connecting to EcoScrap...</h2><p>The server is waking up or your network dropped briefly. Retrying automatically.</p><button onclick="location.reload()">Retry Now</button></div>' +
+          '<script>setInterval(function(){fetch("/health",{cache:"no-store"}).then(function(r){if(r.ok)location.reload();}).catch(function(){});},3000);</script>' +
+          '</body></html>',
           { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
         )
       )

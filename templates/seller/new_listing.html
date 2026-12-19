@@ -41,25 +41,12 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-  .ai-panel-header {
-    display: flex;
-    align-items: center;
-    gap: .7rem;
-    padding: .9rem 1.25rem;
-    border-radius: 12px 12px 0 0;
-    background: linear-gradient(135deg, #1e1b4b, #312e81);
-    color: #fff;
-    font-weight: 700;
-    font-size: 1.05rem;
-  }
-
   .primary-detect-card {
-    border: 2px solid #e0e7ff;
-    border-top: none;
-    border-radius: 0 0 14px 14px;
+    border: 1.5px solid #a7f3d0;
+    border-radius: 14px;
     background: #ffffff;
-    padding: 1.4rem;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+    padding: 1.15rem 1.25rem;
+    box-shadow: 0 6px 18px -4px rgba(16, 185, 129, 0.12);
   }
 
   /* ── Badges & Status Indicators ──────────────────────────── */
@@ -342,23 +329,12 @@
         </div>
       </div>
 
-      <!-- 2. AI Recognition Results Section (Clean Proper Detection Only) -->
+      <!-- Clean Compact Detection Result Card -->
       <div id="aiResultPanel" class="mb-4">
-
-        <!-- Top Header Bar -->
-        <div class="ai-panel-header" id="aiPanelHeader">
-          <i class="bi bi-stars fs-5"></i>
-          <span>{{ _('AI Item Detection') }}</span>
-          <span class="ms-auto engine-badge" id="engineBadge">
-            <i class="bi bi-cpu-fill"></i>
-            <span id="engineLabel">{{ _('Deep Vision Engine') }}</span>
-          </span>
-        </div>
-
         <div class="primary-detect-card">
 
-          <!-- Inline Error Notice (shown if analysis fails, preserves card DOM) -->
-          <div class="alert alert-warning mb-3 d-none" id="aiErrorAlert">
+          <!-- Inline Error Notice (shown if analysis fails) -->
+          <div class="alert alert-warning mb-0 d-none" id="aiErrorAlert">
             <i class="bi bi-info-circle me-2"></i><span id="aiErrorMsg"></span>
           </div>
 
@@ -382,71 +358,31 @@
               </div>
             </div>
 
-            <!-- Primary Object Showcase -->
-            <div class="row g-3 align-items-center mb-3 p-3 bg-light rounded-3 border">
+            <!-- Compact Detected Item Summary -->
+            <div class="row g-3 align-items-center p-2 bg-light rounded-3 border">
               <div class="col-sm-4 text-center">
-                <img id="primaryCropThumb" class="img-fluid rounded border shadow-sm" style="max-height: 140px; object-fit: cover;" alt="Cropped detection">
-                <div class="small text-muted mt-1" id="primaryRegionName">{{ _('Primary Detection') }}</div>
+                <img id="primaryCropThumb" class="img-fluid rounded border shadow-sm" style="max-height: 120px; object-fit: cover;" alt="Detected item">
               </div>
               <div class="col-sm-8">
                 <div class="d-flex align-items-center gap-2 mb-1">
                   <i class="bi fs-4" id="primaryIcon"></i>
-                  <h4 class="mb-0 fw-bold" id="primaryItemLabel">—</h4>
+                  <h5 class="mb-0 fw-bold" id="primaryItemLabel">—</h5>
                 </div>
-                <div class="mb-2">
+                <div class="mb-1">
                   <span class="detect-badge text-white" id="primaryCatBadge">—</span>
-                  <span class="badge bg-dark ms-1" id="primaryHandlingBadge">—</span>
                 </div>
-                <div class="small text-muted mb-2">
+                <div class="small text-muted">
                   <strong>{{ _('Material') }}:</strong> <span id="primaryMaterialText">—</span>
                 </div>
-                <!-- 4 Boolean Property Pills -->
-                <div class="d-flex flex-wrap gap-1" id="propertyPills">
-                  <span class="property-pill" id="pillEwaste"><i class="bi bi-cpu"></i> {{ _('E-Waste') }}</span>
-                  <span class="property-pill" id="pillRecyclable"><i class="bi bi-recycle"></i> {{ _('Recyclable') }}</span>
-                  <span class="property-pill" id="pillReusable"><i class="bi bi-arrow-repeat"></i> {{ _('Reusable') }}</span>
-                  <span class="property-pill" id="pillScrap"><i class="bi bi-box-seam"></i> {{ _('Scrap Material') }}</span>
-                </div>
               </div>
             </div>
 
-            <!-- Confidence Calibrated Meter -->
-            <div class="mb-3">
-              <div class="d-flex justify-content-between mb-1">
-                <span class="small text-muted fw-semibold">{{ _('Model Confidence Score') }}</span>
-                <span class="small fw-bold" id="confLabel">—%</span>
-              </div>
-              <div class="conf-bar-wrap">
-                <div class="conf-bar-fill bg-primary" id="confBar" style="width: 0%"></div>
-              </div>
-            </div>
-
-            <!-- Concise Handling & Recycling Guidance -->
-            <div class="recycling-block mb-3" id="recyclingBlock">
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="urgency-dot" id="urgencyDot"></span>
-                <strong class="fs-6" id="recyclingClassLabel">—</strong>
-              </div>
-              <div class="small mb-1" id="recommendedActionText"></div>
-              <div class="mb-1" id="doNotText"></div>
-              <div class="text-muted small mb-1" id="envNote"></div>
-              <div class="small"><strong>{{ _('Commercial Value Potential') }}:</strong> <span id="valuePotential">—</span></div>
-            </div>
-
-            <!-- Multiple Detected Objects Grid (when mixed waste is detected) -->
+            <!-- Multiple Detected Objects Grid (only when mixed waste is detected) -->
             <div id="multiObjectSection" style="display:none">
               <div class="ai-section-title mt-3">
                 <i class="bi bi-grid-fill me-1"></i>{{ _('All Detected Objects in Photograph (Click to Select)') }}
               </div>
               <div class="row g-2" id="altCardsRow"></div>
-            </div>
-
-            <!-- Manual Correction Notice -->
-            <div class="p-2 px-3 bg-light border rounded-3 mt-2 d-flex align-items-center gap-2 small text-muted">
-              <i class="bi bi-pencil-square text-primary fs-6"></i>
-              <div>
-                {{ _('AI predictions pre-fill the form below. You can manually adjust the category, weight, or grade at any time.') }}
-              </div>
             </div>
           </div>
         </div>
@@ -658,7 +594,6 @@ function showPreview(file) {
     document.getElementById('aiResultPanel').style.display = 'none';
     document.getElementById('aiErrorAlert').classList.add('d-none');
     document.getElementById('aiDetectionBody').style.display = 'block';
-    document.getElementById('aiPanelHeader').style.background = 'linear-gradient(135deg, #1e1b4b, #312e81)';
     document.getElementById('aiItemMatchNote').textContent = '';
     document.getElementById('aiPrefillBadge').style.display = 'none';
     runAIAnalysis();
@@ -781,10 +716,8 @@ function renderAIResult(data) {
 
   document.getElementById('aiErrorAlert').classList.add('d-none');
   document.getElementById('aiDetectionBody').style.display = 'block';
-  document.getElementById('aiPanelHeader').style.background = 'linear-gradient(135deg, #1e1b4b, #312e81)';
 
   if (data.temp_filename) document.getElementById('tempFilename').value = data.temp_filename;
-  document.getElementById('engineLabel').textContent = t(data.engine) || data.engine || 'AI Engine';
 
   // Mixed Waste Banner
   const mixedBanner = document.getElementById('mixedWasteBanner');
@@ -796,13 +729,6 @@ function renderAIResult(data) {
 
   // Populate primary detection card
   renderSelectedObject(primary);
-
-  // Confidence bar
-  const conf = Math.min(primary.confidence, 99.5);
-  document.getElementById('confLabel').textContent = `${conf.toFixed(1)}%`;
-  const bar = document.getElementById('confBar');
-  bar.style.width = `${conf}%`;
-  bar.className   = `conf-bar-fill ${conf >= 60 ? 'bg-success' : conf >= 30 ? 'bg-warning' : 'bg-danger'}`;
 
   // Low confidence warning check
   const lowAlert = document.getElementById('lowConfAlert');
@@ -874,14 +800,10 @@ function renderSelectedObject(obj) {
   } else {
     thumb.style.display = 'none';
   }
-  document.getElementById('primaryRegionName').textContent = t(obj.region_name) || obj.region_name || t('Primary Detection');
 
   const itemLabel = (isKn && obj.item_label_kn) ? obj.item_label_kn : (t(obj.item_label) || obj.item_label);
   const catLabel = (isKn && obj.category_label_kn) ? obj.category_label_kn : (t(obj.category_label) || obj.category_label);
   const material = (isKn && obj.material_kn) ? obj.material_kn : (t(obj.material) || obj.material);
-  const handling = (isKn && obj.handling_category_kn) ? obj.handling_category_kn : (t(obj.handling_category) || obj.handling_category);
-  const recClass = (isKn && obj.recycling_classification_kn) ? obj.recycling_classification_kn : (t(obj.level_5_recycling_class) || obj.level_5_recycling_class || obj.recycling_classification);
-  const action = (isKn && obj.recommended_action_kn) ? obj.recommended_action_kn : (t(obj.level_6_recommended_action) || obj.level_6_recommended_action || obj.recommended_action);
 
   // Primary labels
   document.getElementById('primaryIcon').className  = `bi ${obj.icon} fs-4`;
@@ -892,32 +814,6 @@ function renderSelectedObject(obj) {
   const catBadge = document.getElementById('primaryCatBadge');
   catBadge.textContent = catLabel;
   catBadge.className   = `detect-badge text-white ${obj.badge_class}`;
-
-  document.getElementById('primaryHandlingBadge').textContent = handling;
-
-  // 4 Boolean property pills
-  updatePropertyPill('pillEwaste', obj.is_ewaste, t('E-Waste'), t('Non-E-Waste'));
-  updatePropertyPill('pillRecyclable', obj.is_recyclable, t('Recyclable'), t('Non-Recyclable'));
-  updatePropertyPill('pillReusable', obj.is_reusable, t('Reusable'), t('Non-Reusable'));
-  updatePropertyPill('pillScrap', obj.is_scrap, t('Scrap Material'), t('Non-Scrap'));
-
-  // Concise handling advisory
-  const rBlock = document.getElementById('recyclingBlock');
-  rBlock.className = `recycling-block mb-3 urgency-${obj.urgency || 'low'}`;
-  document.getElementById('urgencyDot').className = `urgency-dot urgency-${obj.urgency || 'low'}`;
-  document.getElementById('recyclingClassLabel').textContent = `${handling} • ${recClass}`;
-  document.getElementById('recommendedActionText').textContent = action || '';
-  document.getElementById('doNotText').innerHTML = obj.do_not
-    ? `<i class="bi bi-slash-circle text-danger me-1"></i><strong>${t('Do not') || 'Do not'}:</strong> ${t(obj.do_not) || obj.do_not}` : '';
-  document.getElementById('envNote').innerHTML = obj.environmental_note
-    ? `<i class="bi bi-leaf me-1 text-success"></i>${t(obj.environmental_note) || obj.environmental_note}` : '';
-  document.getElementById('valuePotential').textContent = t(obj.value_potential) || obj.value_potential || 'Moderate';
-}
-
-function updatePropertyPill(id, isTrue, posLabel, negLabel) {
-  const el = document.getElementById(id);
-  el.className = `property-pill ${isTrue ? 'property-pill-yes' : 'property-pill-no'}`;
-  el.innerHTML = `<i class="bi bi-${isTrue ? 'check-circle-fill' : 'x-circle'}"></i> ${isTrue ? posLabel : (negLabel || 'Non-' + posLabel)}`;
 }
 
 function selectObjectAtIndex(idx) {
@@ -966,7 +862,6 @@ function prefillForm(primary) {
 function showAIError(msg) {
   const panel = document.getElementById('aiResultPanel');
   panel.style.display = 'block';
-  document.getElementById('aiPanelHeader').style.background = '#dc2626';
   document.getElementById('aiDetectionBody').style.display = 'none';
   document.getElementById('aiErrorMsg').textContent = msg;
   document.getElementById('aiErrorAlert').classList.remove('d-none');

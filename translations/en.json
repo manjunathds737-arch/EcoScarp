@@ -804,5 +804,17 @@
   "4. Pickup Address": "4. Pickup Address",
   "Codes are sent only to active registered accounts. Check your Spam/Junk folder if it does not arrive within 1 minute.": "Codes are sent only to active registered accounts. Check your Spam/Junk folder if it does not arrive within 1 minute.",
   "Check your Spam/Junk folder if it does not arrive within 1 minute, and confirm this email is registered.": "Check your Spam/Junk folder if it does not arrive within 1 minute, and confirm this email is registered.",
-  "Install Now": "Install Now"
+  "Install Now": "Install Now",
+  "Mobile Number (10-digit Indian)": "Mobile Number (10-digit Indian)",
+  "Enter your mobile number for Seller/Buyer pickup calls and OTP password recovery.": "Enter your mobile number for Seller/Buyer pickup calls and OTP password recovery.",
+  "Seller Mobile Number (10-digit Indian)": "Seller Mobile Number (10-digit Indian)",
+  "Buyer Mobile Number (10-digit Indian)": "Buyer Mobile Number (10-digit Indian)",
+  "Used for pickup calls and OTP password recovery.": "Used for pickup calls and OTP password recovery.",
+  "Save Mobile Number": "Save Mobile Number",
+  "Something went wrong": "Something went wrong",
+  "Page Temporarily Unavailable": "Page Temporarily Unavailable",
+  "We hit a brief connection issue while loading this page. Please tap Retry or go back home.": "We hit a brief connection issue while loading this page. Please tap Retry or go back home.",
+  "Retry": "Retry",
+  "Your mobile number has been updated successfully.": "Your mobile number has been updated successfully.",
+  "Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).": "Please enter a valid 10-digit Indian mobile number (e.g. 9876543210)."
 }

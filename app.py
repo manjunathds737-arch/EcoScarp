@@ -124,7 +124,7 @@ def create_app():
                         'unread_count': int(row.get('unread_count') or 0) if row else 0,
                     }
                     if use_cache:
-                        cache_set(cache_key, user_snap, ttl=20)
+                        cache_set(cache_key, user_snap, ttl=60)
 
                 if not user_snap.get('exists') or user_snap.get('status') != 'active':
                     session.clear()
@@ -307,6 +307,42 @@ def create_app():
             import logging
             logging.getLogger(__name__).exception("AI analysis API error: %s", e)
             return jsonify({'success': False, 'error': str(e)}), 500
+
+    # ── Friendly Global Error Handlers ─────────────────────────
+    @app.errorhandler(403)
+    def handle_403(e):
+        if request.path.startswith('/api/'):
+            return jsonify({'error': 'Forbidden'}), 403
+        return render_template(
+            'error.html',
+            icon='bi-shield-lock',
+            title='Access Restricted',
+            message='You do not have permission to view this page. Please login with the right account.'
+        ), 403
+
+    @app.errorhandler(404)
+    def handle_404(e):
+        if request.path.startswith('/api/'):
+            return jsonify({'error': 'Not found'}), 404
+        return render_template(
+            'error.html',
+            icon='bi-compass',
+            title='Page Not Found',
+            message='The page you opened does not exist or may have moved.'
+        ), 404
+
+    @app.errorhandler(500)
+    def handle_500(e):
+        import logging
+        logging.getLogger(__name__).exception("Unhandled server error on %s", request.path)
+        if request.path.startswith('/api/'):
+            return jsonify({'success': False, 'error': 'Temporary server issue. Please try again.'}), 500
+        return render_template(
+            'error.html',
+            icon='bi-arrow-repeat',
+            title='Temporary Connection Issue',
+            message='The server took a moment to respond. Please tap Retry to open the page properly.'
+        ), 500
 
     return app
 
