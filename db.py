@@ -19,7 +19,9 @@ def _get_pool():
             "password": Config.DB_PASSWORD,
             "database": Config.DB_NAME,
             "autocommit": False,
-            "connection_timeout": 15,
+            "connection_timeout": 10,
+            "read_timeout": 20,
+            "write_timeout": 20,
         }
         if getattr(Config, 'DB_SSL_DISABLED', None) is not None:
             pool_kwargs["ssl_disabled"] = Config.DB_SSL_DISABLED

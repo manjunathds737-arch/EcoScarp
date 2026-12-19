@@ -7,31 +7,62 @@ Usage:
 """
 
 import os
+import sys
 import json
 from pathlib import Path
+
+# Use a single connection during one-shot initialization
+os.environ.setdefault('DB_POOL_SIZE', '1')
+
+from config import Config
 from db import execute_query, get_db
 from utils.auth_helpers import hash_password
 
 BASE_DIR = Path(__file__).resolve().parent
 
+
+def log(msg):
+    """Print immediately with flush so cloud deploy logs update in real time."""
+    print(msg, flush=True)
+
+
 def init_database():
-    print("=" * 60)
-    print("🌱 EcoScrap Database Safe Initializer")
-    print("=" * 60)
+    log("=" * 60)
+    log("EcoScrap Database Safe Initializer")
+    log("=" * 60)
+
+    raw_url = (os.getenv('DATABASE_URL') or os.getenv('MYSQL_URL') or os.getenv('JAWSDB_URL') or '').strip()
+    if raw_url and not raw_url.startswith(('mysql://', 'mysql2://', 'mysql+pymysql://')):
+        log(
+            "ERROR: DATABASE_URL is not a valid MySQL URI (must start with mysql://). "
+            "Set it to your Aiven/TiDB Service URI in Render -> Environment."
+        )
+        sys.exit(1)
+
+    log(
+        f"Target MySQL: host={Config.DB_HOST} port={Config.DB_PORT} "
+        f"db={Config.DB_NAME} ssl_disabled={Config.DB_SSL_DISABLED}"
+    )
 
     # 1. Execute schema.sql
     schema_file = BASE_DIR / 'schema.sql'
     if not schema_file.exists():
-        print("❌ Error: schema.sql not found!")
+        log("ERROR: schema.sql not found!")
         return False
 
-    print("Executing schema.sql to ensure all tables and views exist...")
+    log("Connecting to database and verifying schema.sql...")
     with open(schema_file, 'r', encoding='utf-8') as f:
         sql_content = f.read()
 
     # Split statements by semicolon
     statements = [stmt.strip() for stmt in sql_content.split(';') if stmt.strip()]
-    conn = get_db()
+    try:
+        conn = get_db()
+    except Exception as e:
+        log(f"ERROR: Could not connect to MySQL: {e}")
+        log("Check DATABASE_URL, cloud MySQL status (Running/Active), and SSL settings.")
+        sys.exit(1)
+
     cursor = conn.cursor()
     try:
         # Tables in schema.sql are ordered alphabetically, so disable FK checks while creating tables
@@ -45,10 +76,10 @@ def init_database():
                 cursor.execute(stmt)
             except Exception as e:
                 # Ignore view warnings or minor non-fatal issues
-                print(f"  Notice during statement execution: {e}")
+                log(f"  Notice during statement execution: {e}")
         cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
         conn.commit()
-        print("✅ Schema and views verified successfully.")
+        log("Schema and views verified successfully.")
     finally:
         try:
             cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
@@ -60,7 +91,7 @@ def init_database():
     # 2. Seed default categories if empty
     cat_count = execute_query("SELECT COUNT(*) AS c FROM categories", fetchone=True)['c']
     if cat_count == 0:
-        print("Seeding categories...")
+        log("Seeding categories...")
         seed_path = BASE_DIR / 'seed_data.json'
         if seed_path.exists():
             with open(seed_path, 'r', encoding='utf-8') as f:
@@ -71,12 +102,12 @@ def init_database():
                     (c['category_id'], c['category_name'], c.get('description')),
                     commit=True
                 )
-            print("✅ Categories seeded.")
+            log("Categories seeded.")
 
     # 3. Seed item types if empty
     item_count = execute_query("SELECT COUNT(*) AS c FROM item_types", fetchone=True)['c']
     if item_count == 0:
-        print("Seeding item_types...")
+        log("Seeding item_types...")
         seed_path = BASE_DIR / 'seed_data.json'
         if seed_path.exists():
             with open(seed_path, 'r', encoding='utf-8') as f:
@@ -87,12 +118,12 @@ def init_database():
                     (it['item_type_id'], it['category_id'], it['item_name'], it.get('description')),
                     commit=True
                 )
-            print("✅ Item types seeded.")
+            log("Item types seeded.")
 
     # 4. Seed price rates if empty
     rate_count = execute_query("SELECT COUNT(*) AS c FROM price_rates", fetchone=True)['c']
     if rate_count == 0:
-        print("Seeding price_rates...")
+        log("Seeding price_rates...")
         seed_path = BASE_DIR / 'seed_data.json'
         if seed_path.exists():
             with open(seed_path, 'r', encoding='utf-8') as f:
@@ -105,12 +136,12 @@ def init_database():
                     (r['rate_id'], r['item_type_id'], r['condition_grade'], r['rate_per_kg'], r['valid_from'], r.get('is_active', 1)),
                     commit=True
                 )
-            print("✅ Price rates seeded.")
+            log("Price rates seeded.")
 
     # 5. Ensure Admin User exists
     admin_user = execute_query("SELECT user_id FROM users WHERE role = 'admin' LIMIT 1", fetchone=True)
     if not admin_user:
-        print("Creating default administrator account...")
+        log("Creating default administrator account...")
         admin_pass = "EcoScrap#2026Admin!"
         hashed_pass = hash_password(admin_pass)
         execute_query(
@@ -119,11 +150,11 @@ def init_database():
             (hashed_pass,),
             commit=True
         )
-        print("✅ Default admin created: admin@ecoscrap.com / EcoScrap#2026Admin!")
+        log("Default admin created: admin@ecoscrap.com")
     else:
-        print("✅ Administrator account already exists.")
+        log("Administrator account already exists.")
 
-    print("\n🎉 Database initialization complete!")
+    log("Database initialization complete!")
     return True
 
 if __name__ == '__main__':
