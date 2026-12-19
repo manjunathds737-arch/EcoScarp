@@ -13,7 +13,7 @@ import threading
 from collections import defaultdict
 from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, g, current_app
-from db import execute_query
+from db import execute_query, cache_delete
 from config import Config
 from utils.notifier import send_otp_email, send_otp_sms, is_email_configured, is_sms_configured
 from utils.i18n import _
@@ -272,6 +272,7 @@ def login():
         session['role'] = user['role']
         session['pw_ver'] = hashlib.sha256(user['password_hash'].encode('utf-8')).hexdigest()[:16]
         session.permanent = True
+        cache_delete(f"user_nav:{user['user_id']}")
         flash(_('Welcome back, {name}!').format(name=user["full_name"]), 'success')
 
         next_page = request.args.get('next')
@@ -738,6 +739,7 @@ def reset_password():
             "UPDATE users SET password_hash = %s, updated_at = NOW() WHERE user_id = %s",
             (hashed, record['user_id']), commit=True
         )
+        cache_delete(f"user_nav:{record['user_id']}")
 
         # Invalidate ALL reset tokens and OTPs for this user
         _invalidate_user_reset_state(record['user_id'])

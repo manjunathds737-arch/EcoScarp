@@ -4,7 +4,7 @@ Calculates estimated scrap prices using the price_rates table.
 """
 
 from decimal import Decimal
-from db import execute_query
+from db import execute_query, cache_get, cache_set
 
 
 def get_rate(item_type_id, condition_grade):
@@ -14,6 +14,11 @@ def get_rate(item_type_id, condition_grade):
     Returns:
         Decimal rate_per_kg or None if no matching rate exists.
     """
+    cache_key = f"rate:{item_type_id}:{condition_grade}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     result = execute_query(
         """SELECT rate_per_kg FROM price_rates
            WHERE item_type_id = %s
@@ -26,7 +31,10 @@ def get_rate(item_type_id, condition_grade):
         (item_type_id, condition_grade),
         fetchone=True
     )
-    return result['rate_per_kg'] if result else None
+    rate = result['rate_per_kg'] if result else None
+    if rate is not None:
+        cache_set(cache_key, rate, ttl=60)
+    return rate
 
 
 def estimate_price(item_type_id, condition_grade, weight_kg):

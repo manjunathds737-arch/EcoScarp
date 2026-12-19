@@ -95,32 +95,54 @@ def create_app():
     from utils.i18n import init_app as init_i18n
     init_i18n(app)
 
-    # ── Session Validation Hook ────────────────────────────────
+    # ── Session Validation & Unread Badge Hook ─────────────────
     @app.before_request
     def validate_session_state():
-        # Validate active session state (skip lightweight static/manifest/i18n/health requests)
+        # Consolidate session validation + unread count into 1 cached lookup (0 DB queries on fast taps)
         ep = request.endpoint or ''
         if 'user_id' in session and ep and ep not in _SKIP_SESSION_ENDPOINTS and not ep.startswith('static'):
             try:
-                from db import execute_query
-                user = execute_query(
-                    "SELECT password_hash, account_status FROM users WHERE user_id = %s",
-                    (session['user_id'],), fetchone=True
-                )
-                if not user or user.get('account_status') != 'active':
+                from db import execute_query, cache_get, cache_set
+                uid = session['user_id']
+                cache_key = f"user_nav:{uid}"
+                use_cache = not app.config.get('TESTING', False)
+                user_snap = cache_get(cache_key) if use_cache else None
+
+                if user_snap is None:
+                    row = execute_query(
+                        """SELECT u.password_hash, u.account_status,
+                                  (SELECT COUNT(*) FROM notifications n
+                                   WHERE n.user_id = u.user_id AND n.is_read = 0) AS unread_count
+                           FROM users u
+                           WHERE u.user_id = %s""",
+                        (uid,), fetchone=True
+                    )
+                    user_snap = {
+                        'exists': bool(row),
+                        'status': row.get('account_status') if row else None,
+                        'pw_ver': hashlib.sha256(row['password_hash'].encode('utf-8')).hexdigest()[:16] if row and row.get('password_hash') else '',
+                        'unread_count': int(row.get('unread_count') or 0) if row else 0,
+                    }
+                    if use_cache:
+                        cache_set(cache_key, user_snap, ttl=20)
+
+                if not user_snap.get('exists') or user_snap.get('status') != 'active':
                     session.clear()
                     flash('Your account is no longer active. Please contact support.', 'warning')
                     return redirect(url_for('auth.login'))
 
                 # Invalidate if password was changed elsewhere
-                if 'pw_ver' in session:
-                    cur_ver = hashlib.sha256(user['password_hash'].encode('utf-8')).hexdigest()[:16]
-                    if session['pw_ver'] != cur_ver:
-                        cur_lang = session.get('lang', 'en')
-                        session.clear()
-                        session['lang'] = cur_lang
-                        flash('Your session has expired because your password was changed. Please login again.', 'info')
-                        return redirect(url_for('auth.login'))
+                if 'pw_ver' in session and session['pw_ver'] != user_snap.get('pw_ver'):
+                    cur_lang = session.get('lang', 'en')
+                    session.clear()
+                    session['lang'] = cur_lang
+                    flash('Your session has expired because your password was changed. Please login again.', 'info')
+                    return redirect(url_for('auth.login'))
+
+                unread = user_snap.get('unread_count', 0)
+                from flask import g
+                g.unread_count = unread
+                session['unread_count'] = unread
             except Exception:
                 pass
 

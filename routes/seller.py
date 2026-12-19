@@ -14,7 +14,26 @@ from flask import (
 )
 from werkzeug.utils import secure_filename
 
-from db import execute_query
+from db import execute_query, cache_get, cache_set, cache_delete
+
+
+def _get_item_types_cached():
+    """Fetch and briefly cache item types + categories for Sell Scrap form."""
+    use_cache = not current_app.config.get('TESTING', False)
+    if use_cache:
+        cached = cache_get('item_types_list')
+        if cached is not None:
+            return cached
+    rows = execute_query(
+        """SELECT it.item_type_id, it.item_name, it.category_id, c.category_name
+           FROM item_types it
+           JOIN categories c ON it.category_id = c.category_id
+           ORDER BY c.category_name, it.item_name""",
+        fetchall=True
+    ) or []
+    if use_cache:
+        cache_set('item_types_list', rows, ttl=120)
+    return rows
 from utils.auth_helpers import login_required, role_required
 from utils.notifications import (
     create_notification, get_notifications, get_unread_count,
@@ -43,29 +62,21 @@ def dashboard():
     """Seller dashboard with statistics and recent activity."""
     seller_id = session['user_id']
 
-    # Aggregate listing & bid stats in 2 queries instead of 4 sequential round-trips
-    listing_stats = execute_query(
-        """SELECT COUNT(*) AS total_listings,
-                  SUM(CASE WHEN listing_status = 'available' THEN 1 ELSE 0 END) AS active_listings
-           FROM listings
-           WHERE seller_id = %s""",
-        (seller_id,), fetchone=True
-    ) or {}
-
-    bid_stats = execute_query(
-        """SELECT COUNT(*) AS total_bids,
-                  SUM(CASE WHEN b.bid_status = 'pending' THEN 1 ELSE 0 END) AS pending_bids
-           FROM bids b
-           JOIN listings l ON b.listing_id = l.listing_id
-           WHERE l.seller_id = %s""",
-        (seller_id,), fetchone=True
+    # Aggregate listing & bid stats in a single DB round-trip
+    summary = execute_query(
+        """SELECT
+            (SELECT COUNT(*) FROM listings WHERE seller_id = %s) AS total_listings,
+            (SELECT COUNT(*) FROM listings WHERE seller_id = %s AND listing_status = 'available') AS active_listings,
+            (SELECT COUNT(*) FROM bids b JOIN listings l ON b.listing_id = l.listing_id WHERE l.seller_id = %s) AS total_bids,
+            (SELECT COUNT(*) FROM bids b JOIN listings l ON b.listing_id = l.listing_id WHERE l.seller_id = %s AND b.bid_status = 'pending') AS pending_bids""",
+        (seller_id, seller_id, seller_id, seller_id), fetchone=True
     ) or {}
 
     stats = {
-        'total_listings': int(listing_stats.get('total_listings') or 0),
-        'active_listings': int(listing_stats.get('active_listings') or 0),
-        'total_bids': int(bid_stats.get('total_bids') or 0),
-        'pending_bids': int(bid_stats.get('pending_bids') or 0),
+        'total_listings': int(summary.get('total_listings') or 0),
+        'active_listings': int(summary.get('active_listings') or 0),
+        'total_bids': int(summary.get('total_bids') or 0),
+        'pending_bids': int(summary.get('pending_bids') or 0),
     }
 
     # Recent listings (last 5)
@@ -195,16 +206,9 @@ def new_listing():
         if errors:
             for err in errors:
                 flash(err, 'danger')
-            item_types = execute_query(
-                """SELECT it.item_type_id, it.item_name, it.category_id, c.category_name
-                   FROM item_types it
-                   JOIN categories c ON it.category_id = c.category_id
-                   ORDER BY c.category_name, it.item_name""",
-                fetchall=True
-            ) or []
             return render_template(
                 'seller/new_listing.html',
-                item_types=item_types,
+                item_types=_get_item_types_cached(),
                 model_ready=is_model_available(),
                 form_data=request.form
             )
@@ -259,21 +263,14 @@ def new_listing():
             commit=True
         )
 
+        cache_delete('landing_stats')
         flash('Listing published successfully! Buyers can now view and bid on your item.', 'success')
         return redirect(url_for('seller.my_listings'))
 
     # GET request
-    item_types = execute_query(
-        """SELECT it.item_type_id, it.item_name, it.category_id, c.category_name
-           FROM item_types it
-           JOIN categories c ON it.category_id = c.category_id
-           ORDER BY c.category_name, it.item_name""",
-        fetchall=True
-    ) or []
-
     return render_template(
         'seller/new_listing.html',
-        item_types=item_types,
+        item_types=_get_item_types_cached(),
         model_ready=is_model_available(),
         form_data={}
     )
@@ -760,8 +757,8 @@ def mark_single_notification_read(notification_id):
 
 @seller_bp.before_request
 def inject_unread():
-    """Inject unread notification count before each seller request."""
-    if 'user_id' in session:
+    """Reuse consolidated unread notification count from session hook if already loaded."""
+    if 'user_id' in session and getattr(g, 'unread_count', None) is None:
         g.unread_count = get_unread_count(session['user_id'])
 
 

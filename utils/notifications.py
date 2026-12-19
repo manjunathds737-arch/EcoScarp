@@ -3,7 +3,7 @@ Notification helper utilities.
 Create, fetch, and manage user notifications.
 """
 
-from db import execute_query
+from db import execute_query, cache_delete
 
 
 def create_notification(user_id, title, message, notification_type='general'):
@@ -20,12 +20,14 @@ def create_notification(user_id, title, message, notification_type='general'):
         The new notification_id or None on failure.
     """
     try:
-        return execute_query(
+        nid = execute_query(
             """INSERT INTO notifications (user_id, title, message, notification_type)
                VALUES (%s, %s, %s, %s)""",
             (user_id, title, message, notification_type),
             commit=True
         )
+        cache_delete(f"user_nav:{user_id}")
+        return nid
     except Exception:
         return None
 
@@ -59,6 +61,7 @@ def mark_as_read(notification_id, user_id):
         (notification_id, user_id),
         commit=True
     )
+    cache_delete(f"user_nav:{user_id}")
 
 
 def mark_all_read(user_id):
@@ -68,3 +71,4 @@ def mark_all_read(user_id):
         (user_id,),
         commit=True
     )
+    cache_delete(f"user_nav:{user_id}")

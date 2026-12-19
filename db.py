@@ -1,9 +1,49 @@
+import time
+import threading
 import mysql.connector
 from mysql.connector import pooling, Error
 from config import Config
 
 # Connection pool — created once, reused across requests
 _pool = None
+
+# Lightweight thread-safe TTL cache to eliminate redundant cross-region DB round-trips
+_CACHE = {}
+_CACHE_LOCK = threading.RLock()
+
+
+def cache_get(key):
+    """Return cached value if present and unexpired, else None."""
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        entry = _CACHE.get(key)
+        if not entry:
+            return None
+        expires_at, val = entry
+        if now >= expires_at:
+            _CACHE.pop(key, None)
+            return None
+        return val
+
+
+def cache_set(key, val, ttl=60):
+    """Store value in memory cache for `ttl` seconds."""
+    with _CACHE_LOCK:
+        _CACHE[key] = (time.monotonic() + ttl, val)
+    return val
+
+
+def cache_delete(key):
+    """Remove a specific cache key."""
+    with _CACHE_LOCK:
+        _CACHE.pop(key, None)
+
+
+def cache_delete_prefix(prefix):
+    """Remove all cache keys matching `prefix`."""
+    with _CACHE_LOCK:
+        for k in [k for k in _CACHE if k.startswith(prefix)]:
+            _CACHE.pop(k, None)
 
 
 def _get_pool():
@@ -13,15 +53,16 @@ def _get_pool():
         pool_kwargs = {
             "pool_name": "ewaste_pool",
             "pool_size": Config.DB_POOL_SIZE,
+            "pool_reset_session": False,
             "host": Config.DB_HOST,
             "port": Config.DB_PORT,
             "user": Config.DB_USER,
             "password": Config.DB_PASSWORD,
             "database": Config.DB_NAME,
-            "autocommit": False,
-            "connection_timeout": 10,
-            "read_timeout": 20,
-            "write_timeout": 20,
+            "autocommit": True,
+            "connection_timeout": 5,
+            "read_timeout": 10,
+            "write_timeout": 10,
         }
         if getattr(Config, 'DB_SSL_DISABLED', None) is not None:
             pool_kwargs["ssl_disabled"] = Config.DB_SSL_DISABLED
@@ -81,7 +122,8 @@ def execute_query(query, params=None, fetchone=False, fetchall=False, commit=Fal
             elif fetchall:
                 result = cursor.fetchall()
             elif commit:
-                conn.commit()
+                if not getattr(conn, 'autocommit', False):
+                    conn.commit()
                 result = cursor.lastrowid if cursor.lastrowid else cursor.rowcount
             else:
                 result = None
@@ -89,7 +131,7 @@ def execute_query(query, params=None, fetchone=False, fetchall=False, commit=Fal
             return result
 
         except Error as e:
-            if conn:
+            if conn and not getattr(conn, 'autocommit', False):
                 try:
                     conn.rollback()
                 except Exception:

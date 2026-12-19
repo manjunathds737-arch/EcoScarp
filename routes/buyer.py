@@ -4,8 +4,8 @@ All routes are protected by @login_required and @role_required('buyer').
 """
 
 import math
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session, g
-from db import execute_query
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, g, current_app
+from db import execute_query, cache_get, cache_set
 from utils.auth_helpers import login_required, role_required, validate_indian_mobile
 from utils.notifications import (
     create_notification,
@@ -22,8 +22,8 @@ buyer_bp = Blueprint('buyer', __name__, url_prefix='/buyer')
 
 @buyer_bp.before_request
 def inject_unread():
-    """Fetch unread notification count for authenticated user."""
-    if 'user_id' in session:
+    """Reuse consolidated unread notification count from session hook if already loaded."""
+    if 'user_id' in session and getattr(g, 'unread_count', None) is None:
         g.unread_count = get_unread_count(session['user_id'])
 
 
@@ -48,21 +48,24 @@ def dashboard():
         'active_transactions': 0
     }
 
+    buyer_phone = ''
     try:
-        # Aggregate dashboard metrics cleanly with fewer WAN round-trips
+        # Aggregate dashboard metrics + buyer phone cleanly in 1 DB query
         summary_row = execute_query(
             """SELECT
                 (SELECT COUNT(*) FROM listings WHERE listing_status = 'available') AS available_listings,
                 (SELECT COUNT(*) FROM bids WHERE buyer_id = %s) AS total_bids,
                 (SELECT COUNT(*) FROM bids WHERE buyer_id = %s AND bid_status = 'accepted') AS accepted_bids,
-                (SELECT COUNT(*) FROM transactions WHERE buyer_id = %s AND transaction_status IN ('confirmed', 'pickup_pending', 'in_progress')) AS active_transactions""",
-            (user_id, user_id, user_id),
+                (SELECT COUNT(*) FROM transactions WHERE buyer_id = %s AND transaction_status IN ('confirmed', 'pickup_pending', 'in_progress')) AS active_transactions,
+                (SELECT phone FROM users WHERE user_id = %s) AS buyer_phone""",
+            (user_id, user_id, user_id, user_id),
             fetchone=True
         ) or {}
         stats['available_listings'] = int(summary_row.get('available_listings') or 0)
         stats['total_bids'] = int(summary_row.get('total_bids') or 0)
         stats['accepted_bids'] = int(summary_row.get('accepted_bids') or 0)
         stats['active_transactions'] = int(summary_row.get('active_transactions') or 0)
+        buyer_phone = summary_row.get('buyer_phone') or ''
 
         # Recent 5 available listings
         recent_listings = execute_query(
@@ -95,16 +98,9 @@ def dashboard():
             fetchall=True
         ) or []
 
-    except Exception as e:
+    except Exception:
         recent_listings = []
         recent_bids = []
-
-    buyer_row = execute_query(
-        "SELECT phone FROM users WHERE user_id = %s",
-        (user_id,),
-        fetchone=True
-    )
-    buyer_phone = (buyer_row['phone'] if buyer_row and buyer_row.get('phone') else '')
 
     return render_template(
         'buyer/dashboard.html',
@@ -207,32 +203,25 @@ def marketplace():
     where_sql = " AND ".join(where_clauses)
 
     try:
-        # Fetch categories for filter dropdown
-        categories = execute_query(
-            "SELECT category_id, category_name FROM categories ORDER BY category_name",
-            fetchall=True
-        ) or []
-
-        # Count total matching records for pagination
-        count_sql = f"""SELECT COUNT(*) AS total
-                        FROM listings l
-                        JOIN item_types it ON l.item_type_id = it.item_type_id
-                        JOIN categories c ON it.category_id = c.category_id
-                        JOIN users u ON l.seller_id = u.user_id
-                        WHERE {where_sql}"""
-        count_res = execute_query(count_sql, tuple(params), fetchone=True)
-        total_items = count_res['total'] if count_res else 0
-        total_pages = max(1, math.ceil(total_items / per_page))
-        if page > total_pages:
-            page = total_pages
+        # Fetch categories from cache (avoids redundant round-trip on every filter/page tap)
+        use_cache = not current_app.config.get('TESTING', False)
+        categories = cache_get('categories_list') if use_cache else None
+        if categories is None:
+            categories = execute_query(
+                "SELECT category_id, category_name FROM categories ORDER BY category_name",
+                fetchall=True
+            ) or []
+            if use_cache:
+                cache_set('categories_list', categories, ttl=120)
 
         offset = (page - 1) * per_page
 
-        # Fetch page listings
+        # Fetch page listings + total count in ONE query using window function
         select_sql = f"""SELECT l.listing_id, l.seller_id, l.image_path, l.weight_kg, l.condition_grade,
                                l.estimated_rate_per_kg, l.estimated_price, l.city, l.state, l.pincode,
                                l.description, l.created_at,
-                               it.item_name, c.category_id, c.category_name, u.full_name AS seller_name
+                               it.item_name, c.category_id, c.category_name, u.full_name AS seller_name,
+                               COUNT(*) OVER() AS _total_count
                         FROM listings l
                         JOIN item_types it ON l.item_type_id = it.item_type_id
                         JOIN categories c ON it.category_id = c.category_id
@@ -242,6 +231,27 @@ def marketplace():
                         LIMIT %s OFFSET %s"""
         query_params = tuple(params + [per_page, offset])
         listings = execute_query(select_sql, query_params, fetchall=True) or []
+
+        if listings:
+            total_items = int(listings[0].get('_total_count') or len(listings))
+            total_pages = max(1, math.ceil(total_items / per_page))
+        elif page > 1:
+            count_sql = f"""SELECT COUNT(*) AS total
+                            FROM listings l
+                            JOIN item_types it ON l.item_type_id = it.item_type_id
+                            JOIN categories c ON it.category_id = c.category_id
+                            JOIN users u ON l.seller_id = u.user_id
+                            WHERE {where_sql}"""
+            count_res = execute_query(count_sql, tuple(params), fetchone=True)
+            total_items = int(count_res['total']) if count_res else 0
+            total_pages = max(1, math.ceil(total_items / per_page))
+            if page > total_pages:
+                page = total_pages
+                offset = (page - 1) * per_page
+                listings = execute_query(select_sql, tuple(params + [per_page, offset]), fetchall=True) or []
+        else:
+            total_items = 0
+            total_pages = 1
 
     except Exception:
         categories = []
@@ -281,13 +291,15 @@ def listing_detail(listing_id):
         listing = execute_query(
             """SELECT l.*, it.item_name, it.description AS item_description,
                       c.category_id, c.category_name,
-                      u.full_name AS seller_name, u.phone AS seller_phone
+                      u.full_name AS seller_name, u.phone AS seller_phone,
+                      (SELECT phone FROM users WHERE user_id = %s) AS _buyer_phone,
+                      (SELECT COUNT(*) FROM bids WHERE listing_id = l.listing_id AND bid_status != 'withdrawn') AS _bid_count
                FROM listings l
                JOIN item_types it ON l.item_type_id = it.item_type_id
                JOIN categories c ON it.category_id = c.category_id
                JOIN users u ON l.seller_id = u.user_id
                WHERE l.listing_id = %s""",
-            (listing_id,),
+            (user_id, listing_id),
             fetchone=True
         )
 
@@ -295,21 +307,8 @@ def listing_detail(listing_id):
             flash('Listing not found.', 'danger')
             return redirect(url_for('buyer.marketplace'))
 
-        # Fetch buyer's saved contact phone
-        buyer_row = execute_query(
-            "SELECT phone FROM users WHERE user_id = %s",
-            (user_id,),
-            fetchone=True
-        )
-        buyer_phone = (buyer_row['phone'] if buyer_row and buyer_row.get('phone') else '')
-
-        # Fetch active bid count on this listing
-        bid_count_res = execute_query(
-            "SELECT COUNT(*) AS cnt FROM bids WHERE listing_id = %s AND bid_status != 'withdrawn'",
-            (listing_id,),
-            fetchone=True
-        )
-        bid_count = bid_count_res['cnt'] if bid_count_res else 0
+        buyer_phone = listing.get('_buyer_phone') or ''
+        bid_count = int(listing.get('_bid_count') or 0)
 
         # Check if this buyer has already bid
         existing_bid = execute_query(

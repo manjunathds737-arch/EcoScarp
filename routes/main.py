@@ -1,6 +1,6 @@
 import os
 from flask import Blueprint, render_template, session, current_app, send_from_directory
-from db import execute_query
+from db import execute_query, cache_get, cache_set
 
 main_bp = Blueprint('main', __name__)
 
@@ -8,6 +8,11 @@ main_bp = Blueprint('main', __name__)
 @main_bp.route('/')
 def index():
     """Landing page with platform statistics."""
+    use_cache = not current_app.config.get('TESTING', False)
+    cached_stats = cache_get('landing_stats') if use_cache else None
+    if cached_stats is not None:
+        return render_template('index.html', stats=cached_stats)
+
     stats = {'users': 0, 'listings': 0, 'transactions': 0, 'categories': 0}
     try:
         row = execute_query(
@@ -23,6 +28,8 @@ def index():
             stats['listings'] = int(row.get('listings_count') or 0)
             stats['transactions'] = int(row.get('transactions_count') or 0)
             stats['categories'] = int(row.get('categories_count') or 0)
+        if use_cache:
+            cache_set('landing_stats', stats, ttl=60)
     except Exception:
         pass
 

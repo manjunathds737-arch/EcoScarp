@@ -4,7 +4,7 @@ Admin routes — Dashboard, Users, Categories, Item Types, Price Rates, Listings
 
 from decimal import Decimal
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, g
-from db import execute_query
+from db import execute_query, cache_delete, cache_delete_prefix
 from utils.auth_helpers import login_required, role_required
 from utils.notifications import create_notification, get_unread_count
 from utils.price_estimator import get_all_rates
@@ -14,8 +14,8 @@ admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 @admin_bp.before_request
 def inject_unread():
-    """Inject unread notifications count for the current admin user."""
-    if 'user_id' in session:
+    """Reuse consolidated unread notification count from session hook if already loaded."""
+    if 'user_id' in session and getattr(g, 'unread_count', None) is None:
         g.unread_count = get_unread_count(session['user_id'])
 
 
@@ -33,48 +33,31 @@ def admin_context():
 def dashboard():
     """Admin dashboard with comprehensive system statistics and recent activity."""
 
-    # Stats queries
-    users_stat = execute_query(
+    # Combined stats query (1 round-trip instead of 4 sequential round-trips)
+    agg = execute_query(
         """SELECT
-            COUNT(*) AS total_users,
-            SUM(CASE WHEN role = 'seller' THEN 1 ELSE 0 END) AS sellers_count,
-            SUM(CASE WHEN role = 'buyer' THEN 1 ELSE 0 END) AS buyers_count
-           FROM users""",
-        fetchone=True
-    ) or {}
-
-    listings_stat = execute_query(
-        """SELECT
-            COUNT(*) AS total_listings,
-            SUM(CASE WHEN listing_status = 'available' THEN 1 ELSE 0 END) AS available_listings,
-            SUM(CASE WHEN listing_status = 'completed' THEN 1 ELSE 0 END) AS completed_listings
-           FROM listings""",
-        fetchone=True
-    ) or {}
-
-    bids_stat = execute_query(
-        """SELECT
-            COUNT(*) AS total_bids,
-            SUM(CASE WHEN bid_status = 'accepted' THEN 1 ELSE 0 END) AS accepted_bids
-           FROM bids""",
-        fetchone=True
-    ) or {}
-
-    transactions_stat = execute_query(
-        "SELECT COUNT(*) AS total_transactions FROM transactions",
+            (SELECT COUNT(*) FROM users) AS total_users,
+            (SELECT SUM(CASE WHEN role = 'seller' THEN 1 ELSE 0 END) FROM users) AS sellers_count,
+            (SELECT SUM(CASE WHEN role = 'buyer' THEN 1 ELSE 0 END) FROM users) AS buyers_count,
+            (SELECT COUNT(*) FROM listings) AS total_listings,
+            (SELECT SUM(CASE WHEN listing_status = 'available' THEN 1 ELSE 0 END) FROM listings) AS available_listings,
+            (SELECT SUM(CASE WHEN listing_status = 'completed' THEN 1 ELSE 0 END) FROM listings) AS completed_listings,
+            (SELECT COUNT(*) FROM bids) AS total_bids,
+            (SELECT SUM(CASE WHEN bid_status = 'accepted' THEN 1 ELSE 0 END) FROM bids) AS accepted_bids,
+            (SELECT COUNT(*) FROM transactions) AS total_transactions""",
         fetchone=True
     ) or {}
 
     stats = {
-        'total_users': users_stat.get('total_users') or 0,
-        'sellers_count': users_stat.get('sellers_count') or 0,
-        'buyers_count': users_stat.get('buyers_count') or 0,
-        'total_listings': listings_stat.get('total_listings') or 0,
-        'available_listings': listings_stat.get('available_listings') or 0,
-        'completed_listings': listings_stat.get('completed_listings') or 0,
-        'total_bids': bids_stat.get('total_bids') or 0,
-        'accepted_bids': bids_stat.get('accepted_bids') or 0,
-        'total_transactions': transactions_stat.get('total_transactions') or 0,
+        'total_users': int(agg.get('total_users') or 0),
+        'sellers_count': int(agg.get('sellers_count') or 0),
+        'buyers_count': int(agg.get('buyers_count') or 0),
+        'total_listings': int(agg.get('total_listings') or 0),
+        'available_listings': int(agg.get('available_listings') or 0),
+        'completed_listings': int(agg.get('completed_listings') or 0),
+        'total_bids': int(agg.get('total_bids') or 0),
+        'accepted_bids': int(agg.get('accepted_bids') or 0),
+        'total_transactions': int(agg.get('total_transactions') or 0),
     }
 
     # Recent users (last 5)
@@ -186,6 +169,8 @@ def toggle_user_status(user_id):
         (new_status, user_id),
         commit=True
     )
+    cache_delete(f"user_nav:{user_id}")
+    cache_delete('landing_stats')
 
     action_text = 'blocked' if new_status == 'blocked' else 'activated'
     flash(f"User '{user['full_name']}' has been {action_text}.", 'success')
@@ -246,6 +231,9 @@ def add_category():
             (category_name, description if description else None),
             commit=True
         )
+        cache_delete('categories_list')
+        cache_delete('item_types_list')
+        cache_delete('landing_stats')
         flash(f"Category '{category_name}' created successfully.", 'success')
     except Exception as e:
         flash(f'Failed to add category: {str(e)}', 'danger')
@@ -286,6 +274,9 @@ def delete_category(category_id):
             (category_id,),
             commit=True
         )
+        cache_delete('categories_list')
+        cache_delete('item_types_list')
+        cache_delete('landing_stats')
         flash(f"Category '{category['category_name']}' deleted successfully.", 'success')
     except Exception as e:
         flash(f'Failed to delete category: {str(e)}', 'danger')
@@ -371,6 +362,7 @@ def add_item_type():
             (int(category_id), item_name, description if description else None),
             commit=True
         )
+        cache_delete('item_types_list')
         flash(f"Item type '{item_name}' added successfully.", 'success')
     except Exception as e:
         flash(f'Failed to add item type: {str(e)}', 'danger')
@@ -438,6 +430,7 @@ def update_price_rate(rate_id):
             (rate_val, rate_id),
             commit=True
         )
+        cache_delete_prefix('rate:')
         flash(f"Rate for {rate_row['item_name']} ({rate_row['condition_grade']}) updated to ₹{rate_val:.2f}/kg.", 'success')
     except Exception as e:
         flash(f'Failed to update price rate: {str(e)}', 'danger')
@@ -492,6 +485,7 @@ def add_price_rate():
             (item_type_id, condition_grade, rate_val),
             commit=True
         )
+        cache_delete_prefix('rate:')
         flash('New price rate added successfully.', 'success')
     except Exception as e:
         flash(f'Failed to add price rate: {str(e)}', 'danger')
