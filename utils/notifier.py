@@ -69,14 +69,23 @@ def is_email_configured() -> bool:
 def get_configured_sms_provider() -> str | None:
     """
     Determine which SMS provider is configured based on SMS_PROVIDER setting and available credentials.
-    Returns: 'msg91' | 'fast2sms' | 'twilio' | None
+    Returns: 'webhook' | 'smsgate' | 'msg91' | 'fast2sms' | 'twilio' | None
     """
     preferred = (getattr(Config, 'SMS_PROVIDER', 'auto') or 'auto').strip().lower()
 
+    has_webhook = bool((getattr(Config, 'SMS_WEBHOOK_URL', '') or '').strip())
+    has_smsgate = bool(
+        (getattr(Config, 'ANDROID_SMS_GATEWAY_USER', '') or '').strip()
+        and (getattr(Config, 'ANDROID_SMS_GATEWAY_PASS', '') or '').strip()
+    )
     has_msg91 = bool(Config.MSG91_AUTH_KEY and (Config.MSG91_TEMPLATE_ID or Config.DLT_TEMPLATE_ID))
     has_fast2sms = bool(Config.FAST2SMS_API_KEY)
     has_twilio = bool(Config.TWILIO_ACCOUNT_SID and Config.TWILIO_AUTH_TOKEN and Config.TWILIO_PHONE_NUMBER)
 
+    if preferred == 'webhook':
+        return 'webhook' if has_webhook else None
+    if preferred == 'smsgate':
+        return 'smsgate' if has_smsgate else None
     if preferred == 'msg91':
         return 'msg91' if has_msg91 else None
     if preferred == 'fast2sms':
@@ -84,13 +93,17 @@ def get_configured_sms_provider() -> str | None:
     if preferred == 'twilio':
         return 'twilio' if has_twilio else None
 
-    # 'auto' priority: Indian gateways first (MSG91, Fast2SMS), then Twilio
+    # 'auto' priority: Indian gateways first (MSG91, Fast2SMS), then Twilio, then Android SMS Gateway & SMS Webhook
     if has_msg91:
         return 'msg91'
     if has_fast2sms:
         return 'fast2sms'
     if has_twilio:
         return 'twilio'
+    if has_smsgate:
+        return 'smsgate'
+    if has_webhook:
+        return 'webhook'
     return None
 
 
@@ -319,7 +332,7 @@ def _send_email_via_webhook(to_email, user_name, subject, plain_text, html_conte
     )
     req.add_header('Content-Type', 'application/json')
     req.add_header('Accept', 'application/json')
-    req.add_header('User-Agent', 'EcoScrap/1.0')
+    req.add_header('User-Agent', 'Mozilla/5.0')
 
     try:
         with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as resp:
@@ -344,6 +357,12 @@ def _send_email_via_webhook(to_email, user_name, subject, plain_text, html_conte
     except urllib.error.HTTPError as e:
         detail = _parse_http_error(e)
         logger.error("Email webhook HTTP error: %s", detail)
+        if e.code == 403:
+            return False, (
+                "Email webhook denied access (HTTP 403). If using Google Apps Script, open "
+                "Deploy -> Manage deployments -> Edit -> set 'Execute as: Me', "
+                "'Who has access: Anyone', select 'New version', and click Deploy."
+            )
         return False, f"Email webhook error: {detail}"
     except Exception as e:
         logger.error("Email webhook dispatch failure: %s", type(e).__name__)
@@ -562,7 +581,7 @@ def _parse_http_error(err: urllib.error.HTTPError) -> str:
 def send_otp_sms(to_phone, otp, lang='en'):
     """
     Send OTP code via SMS to a validated registered Indian mobile number.
-    Supports MSG91 (Indian DLT), Fast2SMS (Indian OTP/DLT), and Twilio.
+    Supports MSG91, Fast2SMS, Twilio, Android SMS Gateway (sms-gate.app), and HTTPS SMS Webhook.
     Never logs OTPs and never pretends delivery succeeded when provider is absent or fails.
 
     Returns:
@@ -631,6 +650,7 @@ def send_otp_sms(to_phone, otp, lang='en'):
         try:
             url = "https://www.fast2sms.com/dev/bulkV2"
             dlt_template = Config.FAST2SMS_MESSAGE_ID or Config.DLT_TEMPLATE_ID
+            fast2sms_route = (getattr(Config, 'FAST2SMS_ROUTE', 'otp') or 'otp').strip().lower()
             if Config.FAST2SMS_SENDER_ID and dlt_template:
                 # DLT-compliant route
                 form_payload = {
@@ -638,6 +658,13 @@ def send_otp_sms(to_phone, otp, lang='en'):
                     'sender_id': Config.FAST2SMS_SENDER_ID,
                     'message': dlt_template,
                     'variables_values': f"{otp}|{Config.OTP_EXPIRY_MINUTES}",
+                    'numbers': clean_10_digit,
+                }
+            elif fast2sms_route == 'q':
+                # Fast2SMS Quick SMS route (no DLT template required)
+                form_payload = {
+                    'route': 'q',
+                    'message': sms_body,
                     'numbers': clean_10_digit,
                 }
             else:
@@ -705,6 +732,91 @@ def send_otp_sms(to_phone, otp, lang='en'):
             return False, f"SMS provider error: {detail}"
         except Exception as e:
             logger.error("Twilio SMS error: %s", type(e).__name__)
+            return False, f"SMS delivery failed ({type(e).__name__})."
+
+    # 4. Android SMS Gateway (sms-gate.app - sends real SMS from your Android phone SIM)
+    if provider == 'smsgate':
+        gateway_url = (getattr(Config, 'ANDROID_SMS_GATEWAY_URL', '') or '').strip()
+        parsed = urllib.parse.urlparse(gateway_url)
+        is_local_http = parsed.scheme == 'http' and parsed.hostname in ('localhost', '127.0.0.1')
+        if parsed.scheme != 'https' and not is_local_http:
+            return False, "Invalid ANDROID_SMS_GATEWAY_URL configuration. Must start with https://."
+
+        try:
+            payload = {
+                "textMessage": {"text": sms_body},
+                "phoneNumbers": [e164_phone],
+            }
+            auth_str = f"{Config.ANDROID_SMS_GATEWAY_USER}:{Config.ANDROID_SMS_GATEWAY_PASS}"
+            auth_header = "Basic " + base64.b64encode(auth_str.encode('utf-8')).decode('ascii')
+
+            req = urllib.request.Request(
+                gateway_url,
+                data=json.dumps(payload).encode('utf-8'),
+                method='POST',
+            )
+            req.add_header('Content-Type', 'application/json')
+            req.add_header('Accept', 'application/json')
+            req.add_header('Authorization', auth_header)
+            req.add_header('User-Agent', 'Mozilla/5.0')
+
+            with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as response:
+                if response.status in (200, 201, 202):
+                    logger.info("Android SMS Gateway OTP dispatched successfully.")
+                    return True, None
+                logger.error("Android SMS Gateway returned HTTP %s", response.status)
+                return False, f"SMS gateway returned status {response.status}"
+        except urllib.error.HTTPError as e:
+            detail = _parse_http_error(e)
+            logger.error("Android SMS Gateway HTTP error: %s", detail)
+            return False, f"SMS provider error: {detail}"
+        except Exception as e:
+            logger.error("Android SMS Gateway error: %s", type(e).__name__)
+            return False, f"SMS delivery failed ({type(e).__name__})."
+
+    # 5. Generic HTTPS SMS Webhook Relay
+    if provider == 'webhook':
+        webhook_url = (getattr(Config, 'SMS_WEBHOOK_URL', '') or '').strip()
+        parsed = urllib.parse.urlparse(webhook_url)
+        is_local_http = parsed.scheme == 'http' and parsed.hostname in ('localhost', '127.0.0.1')
+        if parsed.scheme != 'https' and not is_local_http:
+            return False, "Invalid SMS_WEBHOOK_URL configuration. Must start with https://."
+
+        try:
+            payload = {
+                "to": e164_phone,
+                "phone": clean_10_digit,
+                "message": sms_body,
+            }
+            secret = (getattr(Config, 'SMS_WEBHOOK_SECRET', '') or '').strip()
+            if secret:
+                payload["secret"] = secret
+
+            req = urllib.request.Request(
+                webhook_url,
+                data=json.dumps(payload).encode('utf-8'),
+                method='POST',
+            )
+            req.add_header('Content-Type', 'application/json')
+            req.add_header('Accept', 'application/json')
+            req.add_header('User-Agent', 'Mozilla/5.0')
+
+            with urllib.request.urlopen(req, timeout=Config.MAIL_TIMEOUT) as resp:
+                raw_body = resp.read().decode('utf-8', errors='ignore').strip()
+                resp_data = json.loads(raw_body) if raw_body else {"ok": True}
+                status_val = str(resp_data.get('status', '')).lower()
+                if resp_data.get('ok') is True or resp_data.get('success') is True or status_val in ('ok', 'success', 'sent'):
+                    logger.info("Webhook OTP SMS dispatched successfully.")
+                    return True, None
+                err_msg = str(resp_data.get('error') or resp_data.get('message') or 'SMS webhook rejected delivery.')
+                logger.error("SMS webhook rejection: %s", err_msg)
+                return False, f"SMS webhook error: {err_msg}"
+        except urllib.error.HTTPError as e:
+            detail = _parse_http_error(e)
+            logger.error("SMS webhook HTTP error: %s", detail)
+            return False, f"SMS provider error: {detail}"
+        except Exception as e:
+            logger.error("SMS webhook error: %s", type(e).__name__)
             return False, f"SMS delivery failed ({type(e).__name__})."
 
     return False, "SMS_NOT_CONFIGURED"

@@ -48,6 +48,16 @@ services:
         value: "EcoScrap Support <support@ecoscrap.com>"
       - key: SMS_PROVIDER
         value: "auto"
+      - key: ANDROID_SMS_GATEWAY_URL
+        value: "https://api.sms-gate.app/3rdparty/v1/messages"
+      - key: ANDROID_SMS_GATEWAY_USER
+        sync: false
+      - key: ANDROID_SMS_GATEWAY_PASS
+        sync: false
+      - key: SMS_WEBHOOK_URL
+        sync: false
+      - key: SMS_WEBHOOK_SECRET
+        sync: false
       - key: MSG91_AUTH_KEY
         sync: false
       - key: MSG91_TEMPLATE_ID
@@ -56,6 +66,8 @@ services:
         value: "ECOSRP"
       - key: FAST2SMS_API_KEY
         sync: false
+      - key: FAST2SMS_ROUTE
+        value: "otp"
       - key: TWILIO_ACCOUNT_SID
         sync: false
       - key: TWILIO_AUTH_TOKEN

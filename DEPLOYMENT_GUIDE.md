@@ -166,17 +166,27 @@ To allow EcoScrap to send real 6-digit OTPs via your Gmail account where SMTP po
 
 ## 📱 Setting Up Mobile SMS OTP Gateways (Optional)
 
-EcoScrap supports three SMS providers out of the box:
+EcoScrap supports five SMS options out of the box (working in both web browser and the installed Phone App):
 
-### Fast2SMS (Indian Gateway):
+### 1. Free via Your Own Android Phone SIM (`sms-gate.app`):
+1. Install the open-source **SMS Gateway for Android** app from [sms-gate.app](https://sms-gate.app).
+2. Enable **Cloud Server** inside the app to get your username and password.
+3. Add on Render / `.env`:
+   - `ANDROID_SMS_GATEWAY_USER` = *(username from app)*
+   - `ANDROID_SMS_GATEWAY_PASS` = *(password from app)*
+
+### 2. Fast2SMS (Indian Gateway):
 - Get API key at [fast2sms.com](https://www.fast2sms.com)
-- Set `FAST2SMS_API_KEY=your_key` in `.env`
+- Set `FAST2SMS_API_KEY=your_key` in `.env` (optional `FAST2SMS_ROUTE=q` for non-DLT Quick SMS)
 
-### Twilio:
+### 3. Twilio:
 - Set `TWILIO_ACCOUNT_SID=...`, `TWILIO_AUTH_TOKEN=...`, `TWILIO_PHONE_NUMBER=...`
 
-### MSG91:
-- Set `MSG91_AUTH_KEY=...`, `MSG91_TEMPLATE_ID=...`, `MSG91_SENDER_ID=ECORAP`
+### 4. MSG91:
+- Set `MSG91_AUTH_KEY=...`, `MSG91_TEMPLATE_ID=...`, `MSG91_SENDER_ID=ECOSRP`
+
+### 5. Custom HTTPS SMS Webhook:
+- Set `SMS_WEBHOOK_URL=https://...` and optional `SMS_WEBHOOK_SECRET=...`
 
 If no provider is configured, EcoScrap will clearly notify the user:
 *"Mobile SMS delivery is currently not configured on this server. Please use Email recovery."*

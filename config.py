@@ -130,20 +130,33 @@ class Config:
     MAIL_TIMEOUT = int(os.getenv('MAIL_TIMEOUT', 15))
 
     # Mobile SMS Gateways
-    # Provider selection: 'auto', 'msg91', 'fast2sms', or 'twilio'
+    # Provider selection: 'auto', 'webhook', 'smsgate', 'msg91', 'fast2sms', or 'twilio'
     SMS_PROVIDER = os.getenv('SMS_PROVIDER', 'auto').strip().lower()
 
-    # 1. Twilio
+    # Option 1: Generic HTTPS SMS Webhook Relay
+    SMS_WEBHOOK_URL = os.getenv('SMS_WEBHOOK_URL', '').strip()
+    SMS_WEBHOOK_SECRET = os.getenv('SMS_WEBHOOK_SECRET', '').strip()
+
+    # Option 2: Android SMS Gateway (sms-gate.app - sends real SMS using your Android SIM)
+    ANDROID_SMS_GATEWAY_URL = os.getenv(
+        'ANDROID_SMS_GATEWAY_URL',
+        'https://api.sms-gate.app/3rdparty/v1/messages'
+    ).strip()
+    ANDROID_SMS_GATEWAY_USER = os.getenv('ANDROID_SMS_GATEWAY_USER', '').strip()
+    ANDROID_SMS_GATEWAY_PASS = os.getenv('ANDROID_SMS_GATEWAY_PASS', '').strip()
+
+    # Option 3: Twilio
     TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID', '').strip()
     TWILIO_AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN', '').strip()
     TWILIO_PHONE_NUMBER = os.getenv('TWILIO_PHONE_NUMBER', '').strip()
 
-    # 2. Fast2SMS (Indian SMS Gateway + DLT support)
+    # Option 4: Fast2SMS (Indian SMS Gateway: 'otp', 'dlt', or 'q' Quick SMS)
     FAST2SMS_API_KEY = os.getenv('FAST2SMS_API_KEY', '').strip()
+    FAST2SMS_ROUTE = os.getenv('FAST2SMS_ROUTE', 'otp').strip().lower()
     FAST2SMS_SENDER_ID = os.getenv('FAST2SMS_SENDER_ID', '').strip()
     FAST2SMS_MESSAGE_ID = os.getenv('FAST2SMS_MESSAGE_ID', '').strip()
 
-    # 3. MSG91 (Indian SMS Gateway + DLT support)
+    # Option 5: MSG91 (Indian SMS Gateway + DLT support)
     MSG91_AUTH_KEY = os.getenv('MSG91_AUTH_KEY', '').strip()
     MSG91_TEMPLATE_ID = os.getenv('MSG91_TEMPLATE_ID', '').strip()
     MSG91_SENDER_ID = os.getenv('MSG91_SENDER_ID', 'ECOSRP').strip()

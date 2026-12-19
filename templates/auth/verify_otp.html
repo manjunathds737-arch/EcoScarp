@@ -106,7 +106,7 @@
                                        class="otp-box"
                                        id="digit_{{ i }}"
                                        name="digit_{{ i }}"
-                                       maxlength="1"
+                                       maxlength="6"
                                        pattern="[0-9]"
                                        inputmode="numeric"
                                        autocomplete="one-time-code"
@@ -162,11 +162,31 @@
         // Auto-focus first box
         if (boxes[0]) boxes[0].focus();
 
-        // Handle OTP input, navigation, and auto-jump
+        // Handle OTP input, mobile SMS one-time-code autofill, navigation, and auto-jump
         boxes.forEach((box, idx) => {
             box.addEventListener('input', function(e) {
-                const val = this.value.replace(/[^0-9]/g, '');
-                this.value = val ? val.slice(-1) : '';
+                const digits = this.value.replace(/[^0-9]/g, '');
+
+                // Handle mobile OS SMS autofill or multi-digit insertion into a single box
+                if (digits.length > 1) {
+                    const startIdx = digits.length >= 6 ? 0 : idx;
+                    digits.slice(0, boxes.length - startIdx).split('').forEach((digit, offset) => {
+                        const target = boxes[startIdx + offset];
+                        if (target) {
+                            target.value = digit;
+                            target.classList.add('filled');
+                        }
+                    });
+                    updateHiddenOtp();
+                    const nextIdx = Math.min(startIdx + digits.length, boxes.length - 1);
+                    boxes[nextIdx].focus();
+                    if (getCombinedOtp().length === 6) {
+                        verifyBtn.focus();
+                    }
+                    return;
+                }
+
+                this.value = digits;
 
                 if (this.value) {
                     this.classList.add('filled');
@@ -179,7 +199,7 @@
                 }
                 updateHiddenOtp();
 
-                // Auto submit when all 6 filled
+                // Auto submit readiness check when all 6 filled
                 if (getCombinedOtp().length === 6) {
                     verifyBtn.focus();
                 }

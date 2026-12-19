@@ -33,7 +33,7 @@ from db import execute_query
 from config import Config
 from routes.auth import clear_rate_limits
 from utils.auth_helpers import verify_password, verify_otp_hash, validate_indian_mobile
-from utils.notifier import build_otp_email_html, get_configured_email_provider, send_otp_email
+from utils.notifier import build_otp_email_html, get_configured_email_provider, get_configured_sms_provider, send_otp_email, send_otp_sms
 
 
 def run_tests():
@@ -496,8 +496,62 @@ def run_tests():
             assert 'otp@mydomain.com' in resend_req['body']['from']
         print("[PASS] 16. HTTPS Email APIs (Webhook, Brevo, Resend) & provider selection verified.")
 
+        # ── Test 17: Webhook HTTP 403 Hint, Mobile SMS Gateways & Mobile Autofill UI ──
+        import urllib.error as _uerr
+        with patch.object(Config, 'EMAIL_PROVIDER', 'webhook'), \
+             patch.object(Config, 'EMAIL_WEBHOOK_URL', 'https://script.google.com/macros/s/demo/exec'), \
+             patch('urllib.request.urlopen', side_effect=_uerr.HTTPError('https://script.google.com/macros/s/demo/exec', 403, 'Forbidden', {}, None)):
+            ok_403, err_403 = send_otp_email('user@example.com', '654321', 'TestUser')
+            assert not ok_403 and 'Who has access: Anyone' in err_403 and '654321' not in err_403
+
+        # Android SMS Gateway (sms-gate.app)
+        sg_req = {}
+        def _fake_urlopen_smsgate(req, timeout=15):
+            sg_req['url'] = req.full_url
+            sg_req['body'] = _json.loads(req.data.decode('utf-8'))
+            return _FakeHTTPResp('{"id": "msg_1"}', status=202)
+
+        with patch.object(Config, 'SMS_PROVIDER', 'auto'), \
+             patch.object(Config, 'MSG91_AUTH_KEY', ''), \
+             patch.object(Config, 'FAST2SMS_API_KEY', ''), \
+             patch.object(Config, 'TWILIO_ACCOUNT_SID', ''), \
+             patch.object(Config, 'ANDROID_SMS_GATEWAY_USER', 'demo_user'), \
+             patch.object(Config, 'ANDROID_SMS_GATEWAY_PASS', 'demo_pass'), \
+             patch('urllib.request.urlopen', side_effect=_fake_urlopen_smsgate):
+            assert get_configured_sms_provider() == 'smsgate'
+            ok_sg, err_sg = send_otp_sms('9876543210', '778899')
+            assert ok_sg and err_sg is None
+            assert sg_req['body']['phoneNumbers'] == ['+919876543210']
+            assert '778899' in sg_req['body']['textMessage']['text']
+
+        # Generic SMS Webhook
+        sms_wh_req = {}
+        def _fake_urlopen_sms_wh(req, timeout=15):
+            sms_wh_req['body'] = _json.loads(req.data.decode('utf-8'))
+            return _FakeHTTPResp('{"ok": true}', status=200)
+
+        with patch.object(Config, 'SMS_PROVIDER', 'webhook'), \
+             patch.object(Config, 'SMS_WEBHOOK_URL', 'https://example.com/sms-hook'), \
+             patch.object(Config, 'SMS_WEBHOOK_SECRET', 'sms-sec'), \
+             patch('urllib.request.urlopen', side_effect=_fake_urlopen_sms_wh):
+            ok_swh, err_swh = send_otp_sms('9876543210', '112233')
+            assert ok_swh and err_swh is None
+            assert sms_wh_req['body']['secret'] == 'sms-sec'
+            assert sms_wh_req['body']['phone'] == '9876543210'
+
+        # Mobile SMS one-time-code autofill attribute & maxlength check on verify-otp UI
+        with client.session_transaction() as sess:
+            sess['reset_user_id'] = 0
+            sess['reset_masked'] = '******3210'
+            sess['reset_method'] = 'phone'
+            sess['reset_expires_ts'] = time.time() + 300
+        res_vpage = client.get('/auth/verify-otp')
+        assert b'autocomplete="one-time-code"' in res_vpage.data
+        assert b'maxlength="6"' in res_vpage.data
+        print("[PASS] 17. Webhook 403 diagnostics, Android SMS Gateway, SMS Webhook & mobile autofill verified.")
+
         print("\n" + "=" * 72)
-        print("ALL 16 SECURITY & FUNCTIONAL TESTS PASSED (100% PASS)!")
+        print("ALL 17 SECURITY & FUNCTIONAL TESTS PASSED (100% PASS)!")
         print("=" * 72)
 
     finally:
