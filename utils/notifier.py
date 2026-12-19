@@ -123,165 +123,59 @@ def build_otp_email_html(user_name, otp, masked_email="", expiry_minutes=5, lang
     safe_otp = html_lib.escape(str(otp))
 
     if lang == 'kn':
-        subject_line = "ಇಕೋಸ್ಕ್ರಾಪ್ – ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ OTP ಪರಿಶೀಲನಾ ಕೋಡ್"
+        subject_line = "ನಿಮ್ಮ ಇಕೋಸ್ಕ್ರಾಪ್ ಪರಿಶೀಲನಾ ಕೋಡ್"
         greeting = f"ನಮಸ್ಕಾರ {safe_name},"
-        account_line = f"ಖಾತೆ: <strong>{safe_masked}</strong>" if safe_masked else ""
-        intro_text = "ನಿಮ್ಮ ಇಕೋಸ್ಕ್ರಾಪ್ ಖಾತೆಯ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ವಿನಂತಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ. ಪರಿಶೀಲನೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಕೆಳಗಿನ 6-ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್ (OTP) ಅನ್ನು ಬಳಸಿ:"
-        otp_label = "ನಿಮ್ಮ 6-ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್ (OTP)"
-        validity_text = f"ಈ OTPಯು <strong>{expiry_minutes} ನಿಮಿಷಗಳ ಕಾಲ</strong> ಮಾತ್ರ ಮಾನ್ಯವಾಗಿರುತ್ತದೆ."
-        warning_text = "ಭದ್ರತಾ ಸೂಚನೆ: ಈ ಕೋಡ್ ಅನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ನೀವು ಈ ವಿನಂತಿಯನ್ನು ಮಾಡದಿದ್ದರೆ, ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ ಅಥವಾ ಈ ಇಮೇಲ್ ನಿರ್ಲಕ್ಷಿಸಿ."
-        footer_text = "ಇಕೋಸ್ಕ್ರಾಪ್ – ಎಐ ಆಧಾರಿತ ಇ-ತ್ಯಾಜ್ಯ ಮತ್ತು ಸ್ಕ್ರ್ಯಾಪ್ ನಿರ್ವಹಣಾ ವ್ಯವಸ್ಥೆ"
+        account_line = f"ಖಾತೆ: {safe_masked}" if safe_masked else ""
+        intro_text = "ನಿಮ್ಮ EcoScrap ಖಾತೆಯ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ಈ 6-ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್ ಅನ್ನು ಬಳಸಿ:"
+        otp_label = "ಪರಿಶೀಲನಾ ಕೋಡ್"
+        validity_text = f"ಈ ಕೋಡ್ {expiry_minutes} ನಿಮಿಷಗಳವರೆಗೆ ಮಾತ್ರ ಮಾನ್ಯವಾಗಿರುತ್ತದೆ."
+        warning_text = "ಭದ್ರತಾ ಸೂಚನೆ: Never share this OTP with anyone. ಈ ಕೋಡ್ ಅನ್ನು ಯಾರೊಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ನೀವು ವಿನಂತಿಸದಿದ್ದರೆ ಈ ಇಮೇಲ್ ನಿರ್ಲಕ್ಷಿಸಿ."
+        footer_text = "EcoScrap ತಂಡ"
     else:
-        subject_line = "EcoScrap – Password Reset Verification Code"
+        subject_line = "Your EcoScrap verification code"
         greeting = f"Hello {safe_name},"
-        account_line = f"Account: <strong>{safe_masked}</strong>" if safe_masked else ""
-        intro_text = "We received a request to reset the password for your EcoScrap account. Use the 6-digit verification code below to complete your password reset:"
-        otp_label = "YOUR ONE-TIME PASSWORD"
-        validity_text = f"This OTP is valid for <strong>{expiry_minutes} minutes</strong> only."
-        warning_text = "Security Notice: Never share this OTP with anyone, including EcoScrap staff. If you did not make this request, please ignore this email and secure your account."
-        footer_text = "EcoScrap – AI-Based E-Waste and Scrap Management System"
+        account_line = f"Account: {safe_masked}" if safe_masked else ""
+        intro_text = "Use the 6-digit verification code below to reset your EcoScrap account password:"
+        otp_label = "Verification code"
+        validity_text = f"This code expires in {expiry_minutes} minutes."
+        warning_text = "Never share this OTP with anyone. If you did not request a password reset, you can safely ignore this email."
+        footer_text = "EcoScrap Team"
 
-    account_badge = (
-        f'<div style="font-size: 13px; color: #047857; background: #ecfdf5; '
-        f'display: inline-block; padding: 4px 12px; border-radius: 999px; '
-        f'margin-bottom: 14px; border: 1px solid #a7f3d0;">{account_line}</div>'
+    account_row = (
+        f'<p style="margin:0 0 12px;font-size:13px;color:#475569;">{account_line}</p>'
         if account_line else ''
     )
 
+    # Lightweight inline-styled HTML (no <style> block, emojis, gradients, or dashed boxes)
+    # for cleaner transactional rendering and lower spam-filter scores.
     html = f"""<!DOCTYPE html>
-<html>
+<html lang="{html_lib.escape(str(lang or 'en'))}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
   <title>{subject_line}</title>
-  <style>
-    body {{
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background-color: #f1f5f9;
-      color: #1e293b;
-    }}
-    .email-container {{
-      max-width: 580px;
-      margin: 30px auto;
-      background: #ffffff;
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
-      border: 1px solid #e2e8f0;
-    }}
-    .header {{
-      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-      padding: 32px 24px;
-      text-align: center;
-      color: #ffffff;
-    }}
-    .brand-title {{
-      font-size: 26px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      margin: 0;
-      text-transform: uppercase;
-    }}
-    .brand-subtitle {{
-      font-size: 13px;
-      opacity: 0.9;
-      margin-top: 4px;
-      font-weight: 500;
-    }}
-    .content {{
-      padding: 36px 32px;
-    }}
-    .greeting {{
-      font-size: 18px;
-      font-weight: 700;
-      color: #0f172a;
-      margin-bottom: 10px;
-    }}
-    .intro {{
-      font-size: 15px;
-      line-height: 1.6;
-      color: #475569;
-      margin-bottom: 24px;
-    }}
-    .otp-card {{
-      background: #f0fdf4;
-      border: 2px dashed #10b981;
-      border-radius: 12px;
-      padding: 24px;
-      text-align: center;
-      margin: 24px 0;
-    }}
-    .otp-label {{
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: #047857;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }}
-    .otp-digits {{
-      font-family: 'Consolas', 'Courier New', monospace;
-      font-size: 38px;
-      font-weight: 800;
-      letter-spacing: 12px;
-      color: #065f46;
-      display: inline-block;
-      padding: 6px 0 6px 12px;
-    }}
-    .validity {{
-      font-size: 14px;
-      color: #047857;
-      margin-top: 8px;
-    }}
-    .warning-box {{
-      background: #fffbeb;
-      border-left: 4px solid #f59e0b;
-      padding: 12px 16px;
-      border-radius: 6px;
-      font-size: 13px;
-      color: #b45309;
-      line-height: 1.5;
-      margin-bottom: 24px;
-    }}
-    .footer {{
-      background-color: #f8fafc;
-      padding: 24px;
-      text-align: center;
-      font-size: 12px;
-      color: #94a3b8;
-      border-top: 1px solid #e2e8f0;
-    }}
-  </style>
 </head>
-<body>
-  <div class="email-container">
-    <div class="header">
-      <div class="brand-title">&#127793; EcoScrap</div>
-      <div class="brand-subtitle">AI E-Waste &amp; Scrap Management System</div>
-    </div>
-    <div class="content">
-      <div class="greeting">{greeting}</div>
-      {account_badge}
-      <div class="intro">{intro_text}</div>
-      <div class="otp-card">
-        <div class="otp-label">{otp_label}</div>
-        <div class="otp-digits">{safe_otp}</div>
-        <div class="validity">{validity_text}</div>
-      </div>
-      <div class="warning-box">
-        {warning_text}
-      </div>
-    </div>
-    <div class="footer">
-      <div>{footer_text}</div>
-      <div style="margin-top: 6px;">&copy; 2026 EcoScrap. All rights reserved.</div>
-    </div>
-  </div>
+<body style="margin:0;padding:24px 12px;background-color:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#1e293b;line-height:1.5;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-top:4px solid #0d9668;border-radius:8px;">
+    <tr>
+      <td style="padding:28px 28px 24px;">
+        <p style="margin:0 0 18px;font-size:18px;font-weight:700;color:#0d9668;">EcoScrap</p>
+        <p style="margin:0 0 8px;font-size:15px;color:#0f172a;">{greeting}</p>
+        {account_row}
+        <p style="margin:0 0 18px;font-size:14px;color:#334155;">{intro_text}</p>
+        <div style="margin:0 0 18px;padding:16px;background-color:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;text-align:center;">
+          <div style="font-size:12px;color:#047857;margin-bottom:6px;">{otp_label}</div>
+          <div style="font-family:'Courier New',Courier,monospace;font-size:28px;font-weight:700;letter-spacing:6px;color:#065f46;">{safe_otp}</div>
+        </div>
+        <p style="margin:0 0 12px;font-size:13px;color:#334155;">{validity_text}</p>
+        <p style="margin:0 0 20px;font-size:13px;color:#64748b;">{warning_text}</p>
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:0 0 14px;">
+        <p style="margin:0;font-size:12px;color:#94a3b8;">{footer_text}</p>
+      </td>
+    </tr>
+  </table>
 </body>
-</html>
-"""
+</html>"""
     return subject_line, html
 
 
@@ -314,7 +208,7 @@ def _send_email_via_webhook(to_email, user_name, subject, plain_text, html_conte
 
     to_email = str(to_email or '').strip().lower()
     masked_target = mask_identifier(to_email, 'email')
-    sender_name, _ = _resolve_api_sender()
+    sender_name, sender_email = _resolve_api_sender()
     payload = {
         "to": to_email,
         "to_name": str(user_name or 'User'),
@@ -323,6 +217,8 @@ def _send_email_via_webhook(to_email, user_name, subject, plain_text, html_conte
         "html": html_content,
         "sender_name": sender_name or "EcoScrap",
     }
+    if sender_email:
+        payload["replyTo"] = sender_email
     secret = (getattr(Config, 'EMAIL_WEBHOOK_SECRET', '') or '').strip()
     if secret:
         payload["secret"] = secret
@@ -371,7 +267,7 @@ def _send_email_via_webhook(to_email, user_name, subject, plain_text, html_conte
         return False, f"Email delivery failed ({type(e).__name__})."
 
 
-def _send_email_via_brevo(to_email, user_name, subject, html_content):
+def _send_email_via_brevo(to_email, user_name, subject, html_content, plain_text=""):
     """Send OTP email over HTTPS via Brevo Transactional Email API v3."""
     api_key = (getattr(Config, 'BREVO_API_KEY', '') or '').strip()
     sender_name, sender_email = _resolve_api_sender('BREVO_SENDER_EMAIL')
@@ -381,10 +277,13 @@ def _send_email_via_brevo(to_email, user_name, subject, html_content):
 
     payload = {
         "sender": {"name": sender_name or "EcoScrap", "email": sender_email},
+        "replyTo": {"name": sender_name or "EcoScrap", "email": sender_email},
         "to": [{"email": to_email, "name": str(user_name or 'User')}],
         "subject": subject,
         "htmlContent": html_content,
     }
+    if plain_text:
+        payload["textContent"] = plain_text
     req = urllib.request.Request(
         "https://api.brevo.com/v3/smtp/email",
         data=json.dumps(payload).encode('utf-8'),
@@ -493,18 +392,19 @@ def send_otp_email(to_email, otp, user_name="User", lang='en'):
         lang=lang
     )
     plain_text = (
-        f"EcoScrap - Password Reset Verification Code\n"
+        f"Hello {user_name or 'User'},\n\n"
         f"Account: {masked_email}\n"
-        f"Verification Code (OTP): {otp}\n"
+        f"Your EcoScrap verification code is: {otp}\n\n"
         f"This code expires in {Config.OTP_EXPIRY_MINUTES} minutes.\n"
-        f"Security Warning: Never share this code with anyone.\n"
+        f"Never share this OTP with anyone. If you did not request a password reset, you can ignore this email.\n\n"
+        f"EcoScrap Team\n"
     )
 
     if provider == 'webhook':
         return _send_email_via_webhook(to_email, user_name, subject, plain_text, html_content)
 
     if provider == 'brevo':
-        return _send_email_via_brevo(to_email, user_name, subject, html_content)
+        return _send_email_via_brevo(to_email, user_name, subject, html_content, plain_text)
 
     if provider == 'resend':
         return _send_email_via_resend(to_email, subject, plain_text, html_content)
@@ -526,9 +426,14 @@ def send_otp_email(to_email, otp, user_name="User", lang='en'):
     msg = MIMEMultipart('alternative')
     msg['Subject'] = subject
     msg['From'] = sender
+    msg['Reply-To'] = smtp_user
     msg['To'] = to_email
     msg['Date'] = formatdate(localtime=True)
-    msg['Message-ID'] = make_msgid(domain='ecoscrap.com')
+    # Match Message-ID domain to the authenticated sender domain to pass DMARC/spam alignment checks
+    sender_domain = smtp_user.split('@', 1)[1].strip() if '@' in smtp_user else None
+    msg['Message-ID'] = make_msgid(domain=sender_domain)
+    msg['Auto-Submitted'] = 'auto-generated'
+    msg['X-Auto-Response-Suppress'] = 'All'
 
     msg.attach(MIMEText(plain_text, 'plain', 'utf-8'))
     msg.attach(MIMEText(html_content, 'html', 'utf-8'))

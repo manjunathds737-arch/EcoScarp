@@ -374,6 +374,10 @@
                 <div class="small text-muted">
                   <strong>{{ _('Material') }}:</strong> <span id="primaryMaterialText">—</span>
                 </div>
+                <div class="d-flex flex-wrap gap-2 mt-2" id="detectionStatusBadges">
+                  <span class="detect-badge border" id="statusEwaste">—</span>
+                  <span class="detect-badge border" id="statusRecyclable">—</span>
+                </div>
               </div>
             </div>
 
@@ -814,6 +818,28 @@ function renderSelectedObject(obj) {
   const catBadge = document.getElementById('primaryCatBadge');
   catBadge.textContent = catLabel;
   catBadge.className   = `detect-badge text-white ${obj.badge_class}`;
+
+  const ewasteBadge = document.getElementById('statusEwaste');
+  if (ewasteBadge) {
+    if (obj.is_ewaste) {
+      ewasteBadge.className = 'detect-badge bg-success-subtle text-success border border-success-subtle';
+      ewasteBadge.innerHTML = `<i class="bi bi-cpu-fill me-1"></i>${t('E-Waste') || 'E-Waste'}`;
+    } else {
+      ewasteBadge.className = 'detect-badge bg-light text-secondary border';
+      ewasteBadge.innerHTML = `<i class="bi bi-slash-circle me-1"></i>${t('Non-E-Waste') || 'Non-E-Waste'}`;
+    }
+  }
+
+  const recyclableBadge = document.getElementById('statusRecyclable');
+  if (recyclableBadge) {
+    if (obj.is_recyclable) {
+      recyclableBadge.className = 'detect-badge bg-success-subtle text-success border border-success-subtle';
+      recyclableBadge.innerHTML = `<i class="bi bi-recycle me-1"></i>${t('Recyclable') || 'Recyclable'}`;
+    } else {
+      recyclableBadge.className = 'detect-badge bg-danger-subtle text-danger border border-danger-subtle';
+      recyclableBadge.innerHTML = `<i class="bi bi-x-circle me-1"></i>${t('Non-Recyclable') || 'Non-Recyclable'}`;
+    }
+  }
 }
 
 function selectObjectAtIndex(idx) {

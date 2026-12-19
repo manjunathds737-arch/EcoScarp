@@ -165,7 +165,7 @@ def create_app():
         ):
             raw = response.get_data()
             if len(raw) >= 1024:
-                compressed = gzip.compress(raw, compresslevel=5)
+                compressed = gzip.compress(raw, compresslevel=1)
                 if len(compressed) < len(raw):
                     response.set_data(compressed)
                     response.headers['Content-Encoding'] = 'gzip'
@@ -177,7 +177,9 @@ def create_app():
     # ── Health Check Endpoint ──────────────────────────────────
     @app.route('/health')
     def health_check():
-        """Health check endpoint for Render / Railway uptime monitoring."""
+        """Health check endpoint for Render / Railway uptime monitoring (supports ?ping=1 fast wake ping)."""
+        if request.args.get('ping') == '1':
+            return jsonify({'status': 'ok', 'service': 'EcoScrap'}), 200
         db_status = "connected"
         try:
             from db import execute_query

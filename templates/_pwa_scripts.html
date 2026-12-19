@@ -129,13 +129,29 @@
                 }
             });
 
-            // Gently keep backend warm while actively browsing without triggering full-page DB prefetches
+            // Lightweight single-link prefetch on touch/hover for instant tab navigation (never saturates server)
+            const prefetchedUrls = new Set();
+            function maybePrefetch(target) {
+                const a = target && target.closest ? target.closest('a.app-tab[href], a.sidebar-link[href]') : null;
+                if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+                const href = a.getAttribute('href') || '';
+                if (!href || href.startsWith('#') || href.startsWith('http') || href.includes('/logout') || prefetchedUrls.has(href)) return;
+                prefetchedUrls.add(href);
+                const link = document.createElement('link');
+                link.rel = 'prefetch';
+                link.href = href;
+                document.head.appendChild(link);
+            }
+            document.addEventListener('pointerenter', function (e) { maybePrefetch(e.target); }, { capture: true, passive: true });
+            document.addEventListener('touchstart', function (e) { maybePrefetch(e.target); }, { capture: true, passive: true });
+
+            // Gently keep web process warm with fast zero-DB ping while actively browsing
             let lastWarmPing = Date.now();
             function pingWarmIfNeeded() {
                 const now = Date.now();
-                if (now - lastWarmPing > 5 * 60 * 1000) {
+                if (now - lastWarmPing > 4 * 60 * 1000) {
                     lastWarmPing = now;
-                    fetch('/health', { method: 'GET', cache: 'no-store' }).catch(function () {});
+                    fetch('/health?ping=1', { method: 'GET', cache: 'no-store' }).catch(function () {});
                 }
             }
             document.addEventListener('visibilitychange', function () {
@@ -143,6 +159,6 @@
             });
             setInterval(function () {
                 if (document.visibilityState === 'visible') pingWarmIfNeeded();
-            }, 6 * 60 * 1000);
+            }, 5 * 60 * 1000);
         })();
     </script>

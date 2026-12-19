@@ -171,6 +171,19 @@ with app.test_client() as client:
     # Verify unwanted purple AI header / Deep Vision Engine / verbose blocks removed cleanly
     for banned in ('aiPanelHeader', 'Deep Vision Engine', 'AI Item Detection', 'Model Confidence Score', 'propertyPills', 'recyclingBlock', 'updatePropertyPill'):
         check(banned not in new_listing_html, f"New Listing removed unwanted element/reference: {banned}")
+    check('id="detectionStatusBadges"' in new_listing_html and 'id="statusEwaste"' in new_listing_html and 'id="statusRecyclable"' in new_listing_html,
+          "New Listing renders E-Waste / Non-E-Waste and Recyclable / Non-Recyclable status badges below detection")
+    check(new_listing_html.find('id="primaryMaterialText"') < new_listing_html.find('id="detectionStatusBadges"'),
+          "E-Waste & Recyclable badges sit directly below detected item summary")
+
+    # Verify fast keep-warm /health?ping=1 and clean inbox-friendly email template
+    ping_res = client.get('/health?ping=1')
+    check(ping_res.status_code == 200 and ping_res.get_json().get('status') == 'ok',
+          "/health?ping=1 fast keep-warm endpoint returns 200 ok")
+    import utils.notifier as _notif_tpl
+    _subj, _html = _notif_tpl.build_otp_email_html("User", "123456", "u***@gmail.com", 5, 'en')
+    check('<style>' not in _html and 'linear-gradient' not in _html and '&#127793;' not in _html,
+          "OTP email template uses clean inline HTML without spam-triggering styles or emoji")
 
     # Verify Seller & Buyer spaced Mobile Number fields and Registration role/phone labels
     check('sellerPhoneInput' in seller_dash_html and '/seller/update-phone' in seller_dash_html,

@@ -73,7 +73,7 @@ class Config:
                 DB_SSL_CA = _ca_candidate
                 break
 
-    DB_POOL_SIZE = int(os.getenv('DB_POOL_SIZE', 5))
+    DB_POOL_SIZE = int(os.getenv('DB_POOL_SIZE', 8))
 
     # File Uploads
     UPLOAD_FOLDER = os.getenv('UPLOAD_FOLDER', 'static/uploads')
