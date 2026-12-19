@@ -116,9 +116,11 @@ def run_tests():
             assert 'class="lang-btn active" title="ಕನ್ನಡ (Kannada)">ಕನ್ನಡ</a>' in html
             if sp == '/seller/listings/new':
                 assert 'ಹೊಸ ಸ್ಕ್ರ್ಯಾಪ್ ಪಟ್ಟಿಯನ್ನು ರಚಿಸಿ' in html, "New listing header translation missing in Kannada"
-                assert '1. ವಸ್ತುವಿನ ಛಾಯಾಚಿತ್ರ' in html, "Photo section translation missing in Kannada"
-                assert '2. ವಸ್ತುವಿನ ಮಾಹಿತಿ' in html, "Item info section translation missing in Kannada"
-                assert '3. ಪಿಕಪ್ ವಿಳಾಸ' in html, "Pickup address section translation missing in Kannada"
+                assert '1. ವಸ್ತು ವರ್ಗ ಮತ್ತು ಪ್ರಕಾರ' in html, "Category section translation missing in Kannada"
+                assert '2. ವಸ್ತುವಿನ ಛಾಯಾಚಿತ್ರ' in html, "Photo section translation missing in Kannada"
+                assert '3. ವಸ್ತು ವಿವರಗಳು' in html, "Item details section translation missing in Kannada"
+                assert '4. ಪಿಕಪ್ ವಿಳಾಸ' in html, "Pickup address section translation missing in Kannada"
+                assert html.find('1. ವಸ್ತು ವರ್ಗ ಮತ್ತು ಪ್ರಕಾರ') < html.find('2. ವಸ್ತುವಿನ ಛಾಯಾಚಿತ್ರ') < html.find('3. ವಸ್ತು ವಿವರಗಳು') < html.find('4. ಪಿಕಪ್ ವಿಳಾಸ'), "New listing section order incorrect in Kannada"
                 assert 'ಅಂದಾಜು ಸ್ಕ್ರ್ಯಾಪ್ ಮೌಲ್ಯ' in html, "Estimated scrap value translation missing in Kannada"
         print(f"✔ [4/7] Seller Portal (6 views tested including new_listing) verified in Kannada.")
     else:

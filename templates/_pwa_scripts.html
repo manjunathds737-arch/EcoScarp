@@ -21,7 +21,10 @@
                         <div class="text-muted">Tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.</div>
                     </div>
                 </div>
-                <div class="modal-footer border-0 pt-0">
+                <div class="modal-footer border-0 pt-0 flex-column gap-2">
+                    <button type="button" id="pwaModalNativeInstallBtn" class="btn btn-warning fw-semibold w-100 d-none">
+                        <i class="bi bi-download me-2"></i>{{ _('Install Now') }}
+                    </button>
                     <button type="button" class="btn btn-primary-custom w-100" data-bs-dismiss="modal">OK</button>
                 </div>
             </div>
@@ -37,15 +40,14 @@
             }
 
             if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-                window.addEventListener('load', function () {
-                    navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (reg) {
-                        reg.update().catch(function () {});
-                    }).catch(function () {});
-                });
+                navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (reg) {
+                    reg.update().catch(function () {});
+                }).catch(function () {});
             }
 
             let deferredPrompt = null;
             const installTriggers = Array.from(document.querySelectorAll('.app-install-trigger'));
+            const modalNativeBtn = document.getElementById('pwaModalNativeInstallBtn');
 
             // Show the single Home Page Install App button when in browser (not yet installed)
             if (!isStandalone) {
@@ -55,14 +57,18 @@
             async function triggerInstall(e) {
                 if (e) e.preventDefault();
                 if (deferredPrompt) {
-                    deferredPrompt.prompt();
-                    try { await deferredPrompt.userChoice; } catch (_) {}
+                    const promptEvent = deferredPrompt;
                     deferredPrompt = null;
-                    return;
+                    if (modalNativeBtn) modalNativeBtn.classList.add('d-none');
+                    try {
+                        promptEvent.prompt();
+                        await promptEvent.userChoice;
+                        return;
+                    } catch (_) {}
                 }
                 const modalEl = document.getElementById('pwaInstallGuideModal');
                 if (modalEl && window.bootstrap && window.bootstrap.Modal) {
-                    new window.bootstrap.Modal(modalEl).show();
+                    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
                 } else {
                     alert("{{ _('Open browser menu and tap Install app or Add to Home screen to add EcoScrap to your phone.') }}");
                 }
@@ -71,12 +77,21 @@
             window.addEventListener('beforeinstallprompt', function (e) {
                 e.preventDefault();
                 deferredPrompt = e;
+                if (!isStandalone) {
+                    installTriggers.forEach(function (el) { el.classList.remove('d-none'); });
+                    if (modalNativeBtn) modalNativeBtn.classList.remove('d-none');
+                }
             });
+
+            if (modalNativeBtn) {
+                modalNativeBtn.addEventListener('click', triggerInstall);
+            }
 
             installTriggers.forEach(function (el) { el.addEventListener('click', triggerInstall); });
 
             window.addEventListener('appinstalled', function () {
                 installTriggers.forEach(function (el) { el.classList.add('d-none'); });
+                if (modalNativeBtn) modalNativeBtn.classList.add('d-none');
                 document.body.classList.add('pwa-standalone');
                 deferredPrompt = null;
             });

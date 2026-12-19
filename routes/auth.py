@@ -339,9 +339,9 @@ def forgot_password():
                 flash(_('Email delivery is temporarily unavailable because the mail service is not configured. Please contact the administrator.'), 'danger')
                 return render_template('auth/forgot_password.html', recovery_type=recovery_type, identifier=identifier)
 
-            clean_email = identifier.lower()
+            clean_email = identifier.strip().lower()
             user = execute_query(
-                "SELECT user_id, full_name, email, phone, account_status FROM users WHERE LOWER(email) = %s",
+                "SELECT user_id, full_name, email, phone, account_status FROM users WHERE LOWER(TRIM(email)) = %s",
                 (clean_email,), fetchone=True
             )
             masked_input = mask_identifier(clean_email, 'email')
@@ -394,7 +394,7 @@ def forgot_password():
         otp = generate_otp()
         otp_hash = hash_otp(otp)
         expires_at = (datetime.now() + timedelta(minutes=Config.OTP_EXPIRY_MINUTES)).strftime('%Y-%m-%d %H:%M:%S')
-        destination = user['email'] if recovery_type == 'email' else user['phone']
+        destination = (user['email'] or '').strip() if recovery_type == 'email' else (user['phone'] or '').strip()
 
         otp_row_id = execute_query(
             """INSERT INTO password_reset_otps
@@ -407,7 +407,7 @@ def forgot_password():
         # 7. Real delivery dispatch — never fake success if provider fails
         current_lang = getattr(g, 'lang', session.get('lang', 'en'))
         if recovery_type == 'email':
-            sent_ok, send_status = send_otp_email(user['email'], otp, user['full_name'], lang=current_lang)
+            sent_ok, send_status = send_otp_email((user['email'] or '').strip(), otp, user['full_name'], lang=current_lang)
         else:
             sent_ok, send_status = send_otp_sms(user['phone'], otp, lang=current_lang)
 
@@ -639,7 +639,7 @@ def resend_otp():
     # Invalidate previous unused OTPs & tokens
     _invalidate_user_reset_state(user_id)
 
-    destination = user['email'] if recovery_type == 'email' else user['phone']
+    destination = (user['email'] or '').strip() if recovery_type == 'email' else (user['phone'] or '').strip()
     otp = generate_otp()
     otp_hash = hash_otp(otp)
     expires_at = (datetime.now() + timedelta(minutes=Config.OTP_EXPIRY_MINUTES)).strftime('%Y-%m-%d %H:%M:%S')
@@ -654,7 +654,7 @@ def resend_otp():
 
     current_lang = getattr(g, 'lang', session.get('lang', 'en'))
     if recovery_type == 'email':
-        sent_ok, send_status = send_otp_email(user['email'], otp, user['full_name'], lang=current_lang)
+        sent_ok, send_status = send_otp_email((user['email'] or '').strip(), otp, user['full_name'], lang=current_lang)
     else:
         sent_ok, send_status = send_otp_sms(user['phone'], otp, lang=current_lang)
 

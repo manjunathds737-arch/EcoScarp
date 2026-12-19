@@ -797,5 +797,12 @@
   "3. Poor (₹/kg)": "3. Poor (₹/kg)",
   "Item": "Item",
   "paper": "paper",
-  "Silicon": "Silicon"
+  "Silicon": "Silicon",
+  "1. Item Category & Type": "1. Item Category & Type",
+  "2. Item Photograph": "2. Item Photograph",
+  "3. Item Details": "3. Item Details",
+  "4. Pickup Address": "4. Pickup Address",
+  "Codes are sent only to active registered accounts. Check your Spam/Junk folder if it does not arrive within 1 minute.": "Codes are sent only to active registered accounts. Check your Spam/Junk folder if it does not arrive within 1 minute.",
+  "Check your Spam/Junk folder if it does not arrive within 1 minute, and confirm this email is registered.": "Check your Spam/Junk folder if it does not arrive within 1 minute, and confirm this email is registered.",
+  "Install Now": "Install Now"
 }

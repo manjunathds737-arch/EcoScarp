@@ -161,6 +161,45 @@ with app.test_client() as client:
           "/seller/listings/new (200) does not render Install App button")
     check('hydrateFromCameraScan' in new_listing_html and 'ecoscrap_camera_scan' in new_listing_html,
           "New Listing supports camera scan prefill hydration")
+    idx_cat = new_listing_html.find('1. Item Category &amp; Type')
+    idx_photo = new_listing_html.find('2. Item Photograph')
+    idx_details = new_listing_html.find('3. Item Details')
+    idx_addr = new_listing_html.find('4. Pickup Address')
+    check(0 < idx_cat < idx_photo < idx_details < idx_addr,
+          f"New Listing order is Category -> Photograph -> Details -> Address ({idx_cat}, {idx_photo}, {idx_details}, {idx_addr})")
+
+    # Verify Home Page mobile Install App button layout has no negative-margin overlap
+    with app.test_client() as anon_check:
+        idx_html = anon_check.get('/').get_data(as_text=True)
+        css_txt = anon_check.get('/static/css/style.css').get_data(as_text=True)
+        check('hero-cta-group' in idx_html and 'stats-overlap-section' in idx_html and 'margin-top: -3rem' not in idx_html,
+              "Home page uses responsive stats-overlap-section without mobile negative-margin overlap")
+        check('pwaModalNativeInstallBtn' in idx_html,
+              "Install guide modal includes native Install Now fallback button")
+        check('pointer-events: none;' in css_txt and 'z-index: 1040;' in css_txt,
+              "Hero decorative overlays ignore pointer events and bottom nav sits below Bootstrap modals")
+
+    # Verify Forgot Password webhook normalizes arbitrary recipient email addresses
+    import json as _json
+    from unittest.mock import patch as _patch, MagicMock as _MM
+    import utils.notifier as _notifier
+    from config import Config as _Cfg
+    captured_payloads = []
+    class _FakeResp:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b'{"ok": true}'
+    def _fake_urlopen(req, timeout=15):
+        captured_payloads.append(_json.loads(req.data.decode('utf-8')))
+        return _FakeResp()
+    with _patch.object(_Cfg, 'EMAIL_PROVIDER', 'webhook'), \
+         _patch.object(_Cfg, 'EMAIL_WEBHOOK_URL', 'https://script.google.com/macros/s/test/exec'), \
+         _patch.object(_Cfg, 'EMAIL_WEBHOOK_SECRET', 'sec'), \
+         _patch('urllib.request.urlopen', side_effect=_fake_urlopen):
+        ok_other, err_other = _notifier.send_otp_email('  Other.User@Example.COM  ', '123456', 'Other User')
+    check(ok_other and not err_other and len(captured_payloads) == 1 and captured_payloads[0]['to'] == 'other.user@example.com',
+          f"Webhook OTP email normalizes & dispatches to arbitrary recipient emails: {captured_payloads}")
 
     # Verify Admin Price Rates page renders 1. Good, 2. Fair, 3. Poor sections + Silicon
     admin_row = execute_query("SELECT user_id, full_name FROM users WHERE role = 'admin' LIMIT 1", fetchone=True)

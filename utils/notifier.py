@@ -312,6 +312,8 @@ def _send_email_via_webhook(to_email, user_name, subject, plain_text, html_conte
         logger.error("Email webhook aborted: URL must use HTTPS.")
         return False, "Invalid EMAIL_WEBHOOK_URL configuration. Must start with https://."
 
+    to_email = str(to_email or '').strip().lower()
+    masked_target = mask_identifier(to_email, 'email')
     sender_name, _ = _resolve_api_sender()
     payload = {
         "to": to_email,
@@ -348,11 +350,11 @@ def _send_email_via_webhook(to_email, user_name, subject, plain_text, html_conte
 
             status_val = str(resp_data.get('status', '')).lower()
             if resp_data.get('ok') is True or resp_data.get('success') is True or status_val in ('ok', 'success', 'sent'):
-                logger.info("Webhook OTP email dispatched successfully.")
+                logger.info("Webhook OTP email dispatched successfully to %s.", masked_target)
                 return True, None
 
             err_msg = str(resp_data.get('error') or resp_data.get('message') or 'Email webhook rejected delivery.')
-            logger.error("Email webhook rejection: %s", err_msg)
+            logger.error("Email webhook rejection for %s: %s", masked_target, err_msg)
             return False, f"Email webhook error: {err_msg}"
     except urllib.error.HTTPError as e:
         detail = _parse_http_error(e)
@@ -443,6 +445,11 @@ def _send_email_via_resend(to_email, subject, plain_text, html_content):
     except urllib.error.HTTPError as e:
         detail = _parse_http_error(e)
         logger.error("Resend HTTP error: %s", detail)
+        if e.code == 403 and sender_email.lower() == 'onboarding@resend.dev':
+            return False, (
+                "Resend test sender (onboarding@resend.dev) only delivers to your own Resend account email. "
+                "To send OTPs to any user email, use a Google Apps Script webhook with GmailApp.sendEmail or verify a domain."
+            )
         return False, f"Email provider error: {detail}"
     except Exception as e:
         logger.error("Resend dispatch failure: %s", type(e).__name__)
@@ -470,6 +477,11 @@ def send_otp_email(to_email, otp, user_name="User", lang='en'):
         else:
             logger.warning("Email delivery aborted: no valid email provider credentials configured.")
             return False, "SMTP_NOT_CONFIGURED"
+
+    to_email = str(to_email or '').strip().lower()
+    if not to_email or '@' not in to_email:
+        logger.error("Email delivery aborted: invalid recipient email format.")
+        return False, "Invalid recipient email address."
 
     masked_email = mask_identifier(to_email, 'email')
 

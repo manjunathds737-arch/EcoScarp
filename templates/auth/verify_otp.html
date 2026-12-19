@@ -83,6 +83,11 @@
                                 {% endif %}
                                 {{ masked_dest }}
                             </span>
+                            {% if recovery_method == 'email' %}
+                            <p class="small text-muted mt-2 mb-0">
+                                {{ _('Check your Spam/Junk folder if it does not arrive within 1 minute, and confirm this email is registered.') }}
+                            </p>
+                            {% endif %}
                         </div>
 
                         <!-- Countdown Timer -->

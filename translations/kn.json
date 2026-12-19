@@ -797,5 +797,12 @@
   "3. Poor (₹/kg)": "3. ಕಳಪೆ (₹/ಕೆಜಿ)",
   "Item": "ವಸ್ತು",
   "paper": "ಕಾಗದ",
-  "Silicon": "ಸಿಲಿಕಾನ್"
+  "Silicon": "ಸಿಲಿಕಾನ್",
+  "1. Item Category & Type": "1. ವಸ್ತು ವರ್ಗ ಮತ್ತು ಪ್ರಕಾರ",
+  "2. Item Photograph": "2. ವಸ್ತುವಿನ ಛಾಯಾಚಿತ್ರ",
+  "3. Item Details": "3. ವಸ್ತು ವಿವರಗಳು",
+  "4. Pickup Address": "4. ಪಿಕಪ್ ವಿಳಾಸ",
+  "Codes are sent only to active registered accounts. Check your Spam/Junk folder if it does not arrive within 1 minute.": "ಕೋಡ್‌ಗಳನ್ನು ಸಕ್ರಿಯ ನೋಂದಾಯಿತ ಖಾತೆಗಳಿಗೆ ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. 1 ನಿಮಿಷದಲ್ಲಿ ಬರದಿದ್ದರೆ ನಿಮ್ಮ Spam/Junk ಫೋಲ್ಡರ್ ಪರಿಶೀಲಿಸಿ.",
+  "Check your Spam/Junk folder if it does not arrive within 1 minute, and confirm this email is registered.": "1 ನಿಮಿಷದಲ್ಲಿ ಬರದಿದ್ದರೆ ನಿಮ್ಮ Spam/Junk ಫೋಲ್ಡರ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಈ ಇಮೇಲ್ ನೋಂದಾಯಿತವಾಗಿದೆ ಎಂದು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+  "Install Now": "ಈಗ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ"
 }

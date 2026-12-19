@@ -272,14 +272,42 @@
   <div class="row g-4">
 
     <!-- ════════════════════════════════════════════
-         LEFT COLUMN – Photograph Upload & AI Engine
+         LEFT COLUMN – Category, Photograph Upload & Details
     ═════════════════════════════════════════════ -->
     <div class="col-lg-7">
 
-      <!-- 1. Image Upload Section -->
+      <!-- 1. Item Category & Type Section -->
       <div class="form-section">
         <div class="form-section-title">
-          <i class="bi bi-camera me-2 text-primary"></i>{{ _('1. Item Photograph') }}
+          <i class="bi bi-tags me-2 text-primary"></i>{{ _('1. Item Category & Type') }}
+          <span class="ms-auto badge bg-light text-secondary fw-normal" id="aiPrefillBadge" style="display:none">
+            <i class="bi bi-stars me-1 text-primary"></i>{{ _('AI Pre-filled') }}
+          </span>
+        </div>
+
+        <div class="mb-0">
+          <label for="itemTypeId" class="form-label-dash">
+            {{ _('Item Category & Type') }} <span class="text-danger">*</span>
+          </label>
+          <select name="item_type_id" id="itemTypeId" class="form-select form-select-lg" required>
+            <option value="">{{ _('-- Select scrap item type --') }}</option>
+            {% for it in item_types %}
+              <option value="{{ it.item_type_id }}"
+                      data-item-name="{{ it.item_name }}"
+                      data-category="{{ it.category_name }}"
+                      {% if form_data.get('item_type_id')|string == it.item_type_id|string %}selected{% endif %}>
+                {{ _(it.item_name) }} ({{ _(it.category_name) }})
+              </option>
+            {% endfor %}
+          </select>
+          <div class="form-text" id="aiItemMatchNote"></div>
+        </div>
+      </div>
+
+      <!-- 2. Image Upload Section -->
+      <div class="form-section">
+        <div class="form-section-title">
+          <i class="bi bi-camera me-2 text-primary"></i>{{ _('2. Item Photograph') }}
         </div>
 
         <div class="upload-area" id="uploadArea">
@@ -424,31 +452,10 @@
         </div>
       </div>
 
-      <!-- 3. Listing Item Information Form -->
+      <!-- 3. Item Details Form -->
       <div class="form-section">
         <div class="form-section-title">
-          <i class="bi bi-tags me-2 text-primary"></i>{{ _('2. Item Information') }}
-          <span class="ms-auto badge bg-light text-secondary fw-normal" id="aiPrefillBadge" style="display:none">
-            <i class="bi bi-stars me-1 text-primary"></i>{{ _('AI Pre-filled') }}
-          </span>
-        </div>
-
-        <div class="mb-3">
-          <label for="itemTypeId" class="form-label-dash">
-            {{ _('Item Category & Type') }} <span class="text-danger">*</span>
-          </label>
-          <select name="item_type_id" id="itemTypeId" class="form-select form-select-lg" required>
-            <option value="">{{ _('-- Select scrap item type --') }}</option>
-            {% for it in item_types %}
-              <option value="{{ it.item_type_id }}"
-                      data-item-name="{{ it.item_name }}"
-                      data-category="{{ it.category_name }}"
-                      {% if form_data.get('item_type_id')|string == it.item_type_id|string %}selected{% endif %}>
-                {{ _(it.item_name) }} ({{ _(it.category_name) }})
-              </option>
-            {% endfor %}
-          </select>
-          <div class="form-text" id="aiItemMatchNote"></div>
+          <i class="bi bi-sliders me-2 text-primary"></i>{{ _('3. Item Details') }}
         </div>
 
         <div class="mb-3">
@@ -523,7 +530,7 @@
       <!-- Pickup Address Section -->
       <div class="form-section mb-4">
         <div class="form-section-title">
-          <i class="bi bi-geo-alt me-2 text-primary"></i>{{ _('3. Pickup Address') }}
+          <i class="bi bi-geo-alt me-2 text-primary"></i>{{ _('4. Pickup Address') }}
         </div>
 
         <div class="mb-3">

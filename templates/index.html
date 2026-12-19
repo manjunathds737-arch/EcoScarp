@@ -15,7 +15,7 @@
                 <p class="mb-4">
                     {{ _('Turn your electronic waste and scrap materials into value. Our AI identifies items instantly, estimates fair prices, and connects you with verified buyers — all in one platform.') }}
                 </p>
-                <div class="d-flex gap-3 flex-wrap">
+                <div class="d-flex gap-3 flex-wrap hero-cta-group">
                     {% if session.get('user_id') %}
                         {% if session.get('role') == 'seller' %}
                         <a href="{{ url_for('seller.new_listing') }}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius: 10px;">
@@ -62,7 +62,7 @@
 </section>
 
 <!-- Stats Section -->
-<section class="py-5" style="margin-top: -3rem; position: relative; z-index: 10;">
+<section class="stats-overlap-section py-4 py-lg-5">
     <div class="container">
         <div class="row g-4 justify-content-center">
             <div class="col-6 col-md-3">

@@ -1,5 +1,5 @@
-/* EcoScrap Service Worker v4 — Local Vendor Assets, Instant Icons & Offline Fallback */
-const CACHE_NAME = 'ecoscrap-shell-v4';
+/* EcoScrap Service Worker v5 — Mobile Install Fix, Local Vendor Assets & Offline Fallback */
+const CACHE_NAME = 'ecoscrap-shell-v5';
 
 const CORE_ASSETS = [
   '/static/vendor/bootstrap.min.css',
