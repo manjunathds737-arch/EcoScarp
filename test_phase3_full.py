@@ -187,8 +187,14 @@ with app.test_client() as client:
           "New Listing renders E-Waste / Non-E-Waste and Recyclable / Non-Recyclable status badges below detection")
     check(new_listing_html.find('id="primaryMaterialText"') < new_listing_html.find('id="detectionStatusBadges"'),
           "E-Waste & Recyclable badges sit directly below detected item summary")
-    check('id="itemSearchInput"' in new_listing_html and 'id="liveCameraModal"' in new_listing_html and 'id="aiAnalyzingBox"' in new_listing_html,
-          "New Listing includes top item search bar, live camera modal, and AI agent scanning animation")
+    check('id="itemSearchInput"' in new_listing_html and 'id="liveCameraModal"' in new_listing_html,
+          "New Listing includes top item search bar and live camera modal")
+    check('id="aiAnalyzingBox"' not in new_listing_html and 'id="uploadScanOverlay"' in new_listing_html and 'id="uploadScanCanvas"' in new_listing_html and 'id="uploadScanPct"' in new_listing_html,
+          "AI dot-matrix scanning animation renders INSIDE uploadArea window")
+    check(new_listing_html.find('id="uploadArea"') < new_listing_html.find('id="uploadScanOverlay"') < new_listing_html.find('id="aiResultPanel"'),
+          "uploadScanOverlay sits inside uploadArea above result panel")
+    check('.ai-analyse-btn {' in new_listing_html,
+          "New Listing extra_css block renders page styles into <head> properly")
     check('class="btn btn-sm btn-outline-danger rounded-pill item-cat-filter' in new_listing_html,
           "New Listing includes E-Waste / General Scrap quick filter pills")
 

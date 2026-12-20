@@ -1,7 +1,7 @@
 {% extends 'dashboard_base.html' %}
 {% block title %}{{ _('Create New Listing – AI Universal Waste & Scrap Recognition') }}{% endblock %}
 
-{% block extra_head %}
+{% block extra_css %}
 <style>
   /* ── AI Analysis Panel & Controls ────────────────────────── */
   .ai-analyse-btn {
@@ -230,77 +230,54 @@
   .urgency-critical { background: #dc2626; animation: pulse 1s infinite; }
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
-  /* ── AI Agent Scanning Animation Card ─────────────────────── */
-  .ai-scan-card {
-    border: 1.5px solid #a7f3d0;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);
-    padding: 1.15rem;
-    box-shadow: 0 8px 24px -6px rgba(13, 150, 104, 0.18);
-  }
-  .ai-scan-thumb-wrap {
+  /* ── Inline Upload-Window Dot-Matrix AI Scanning Animation ── */
+  #uploadArea {
     position: relative;
-    width: 112px;
-    height: 112px;
-    border-radius: 12px;
     overflow: hidden;
-    border: 2px solid #10b981;
-    background: #0f172a;
-    flex-shrink: 0;
   }
-  .ai-scan-thumb-wrap img {
+  .upload-scan-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: #05080f;
+    border-radius: inherit;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.9rem 1rem;
+    overflow: hidden;
+  }
+  .upload-scan-canvas {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    opacity: 0.9;
+    display: block;
+    pointer-events: none;
   }
-  .ai-scan-beam {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, #10b981, #34d399, transparent);
-    box-shadow: 0 0 12px 3px rgba(16, 185, 129, 0.75);
-    animation: aiScanBeam 1.6s ease-in-out infinite;
+  .upload-scan-status {
+    position: relative;
+    z-index: 2;
+    text-align: left;
+    color: rgba(241, 245, 249, 0.95);
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
   }
-  @keyframes aiScanBeam {
-    0% { top: 4%; }
-    50% { top: 92%; }
-    100% { top: 4%; }
-  }
-  .ai-agent-step {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+  .upload-scan-pct {
+    position: relative;
+    z-index: 2;
+    align-self: flex-end;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 152, 255, 0.25);
+    color: #3898ff;
     font-size: 0.85rem;
-    color: #64748b;
-    padding: 0.2rem 0;
-    transition: color 0.2s ease, font-weight 0.2s ease;
-  }
-  .ai-agent-step.active {
-    color: #065f46;
     font-weight: 700;
-  }
-  .ai-agent-step.done {
-    color: #059669;
-  }
-  .ai-agent-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #cbd5e1;
-    flex-shrink: 0;
-  }
-  .ai-agent-step.active .ai-agent-dot {
-    background: #10b981;
-    animation: aiPulseOrb 0.9s ease-in-out infinite;
-  }
-  .ai-agent-step.done .ai-agent-dot {
-    background: #059669;
-  }
-  @keyframes aiPulseOrb {
-    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
-    50% { transform: scale(1.25); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    font-variant-numeric: tabular-nums;
+    padding: 0.26rem 0.72rem;
+    border-radius: 999px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
   }
 
   /* ── Quick Search Result Chips ────────────────────────────── */
@@ -460,28 +437,12 @@
           </div>
           <input type="file" name="image" id="imageInput" class="visually-hidden" accept=".png,.jpg,.jpeg,.webp">
           <input type="file" id="cameraInput" class="visually-hidden" accept="image/*" capture="environment">
-        </div>
-      </div>
 
-      <!-- Animated AI Agents Scanning Card (shown while analyzing photo) -->
-      <div id="aiAnalyzingBox" class="ai-scan-card mb-4 d-none" aria-live="polite">
-        <div class="d-flex align-items-center gap-3">
-          <div class="ai-scan-thumb-wrap">
-            <img id="aiScanAnimThumb" alt="Scanning preview">
-            <div class="ai-scan-beam"></div>
-          </div>
-          <div class="flex-grow-1 min-w-0">
-            <div class="fw-bold text-success mb-1">
-              <span class="spinner-grow spinner-grow-sm me-1 text-success" role="status" aria-hidden="true"></span>
-              {{ _('AI Agents Analyzing...') }}
-            </div>
-            <div class="progress mb-2" style="height: 6px; border-radius: 99px;">
-              <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" id="aiScanProgressBar" style="width: 18%;"></div>
-            </div>
-            <div class="ai-agent-step" id="aiStep1"><span class="ai-agent-dot"></span><span>{{ _('Image Quality Check') }}</span></div>
-            <div class="ai-agent-step" id="aiStep2"><span class="ai-agent-dot"></span><span>{{ _('Object & Region Detection') }}</span></div>
-            <div class="ai-agent-step" id="aiStep3"><span class="ai-agent-dot"></span><span>{{ _('Material & E-Waste Classification') }}</span></div>
-            <div class="ai-agent-step" id="aiStep4"><span class="ai-agent-dot"></span><span>{{ _('Market Rate Estimation') }}</span></div>
+          <!-- Inline Dot-Matrix AI Scanning Animation INSIDE the upload window -->
+          <div id="uploadScanOverlay" class="upload-scan-overlay d-none" aria-live="polite">
+            <canvas id="uploadScanCanvas" class="upload-scan-canvas"></canvas>
+            <div id="uploadScanStatus" class="upload-scan-status">{{ _('Analyzing item...') }}</div>
+            <div id="uploadScanPct" class="upload-scan-pct">0%</div>
           </div>
         </div>
       </div>
@@ -1020,51 +981,88 @@ weightInput.addEventListener('input', updatePrice);
 conditionRadios.forEach(r => r.addEventListener('change', updatePrice));
 if (itemTypeSelect.value && weightInput.value) updatePrice();
 
-/* ─── AI Image Analysis Invocation + Agent Animation ───────── */
-const analyseBtn     = document.getElementById('analyseBtn');
-const analyseSpinner = document.getElementById('analyseSpinner');
-const analyseBtnIcon = document.getElementById('analyseBtnIcon');
-const analyseBtnText = document.getElementById('analyseBtnText');
-const aiAnalyzingBox = document.getElementById('aiAnalyzingBox');
-const aiScanAnimThumb = document.getElementById('aiScanAnimThumb');
-const aiScanProgressBar = document.getElementById('aiScanProgressBar');
-let aiAnimTimer = null;
+/* ─── AI Image Analysis + Inline Dot-Matrix Upload Animation ─ */
+const analyseBtn        = document.getElementById('analyseBtn');
+const analyseSpinner    = document.getElementById('analyseSpinner');
+const analyseBtnIcon    = document.getElementById('analyseBtnIcon');
+const analyseBtnText    = document.getElementById('analyseBtnText');
+const uploadScanOverlay = document.getElementById('uploadScanOverlay');
+const uploadScanCanvas  = document.getElementById('uploadScanCanvas');
+const uploadScanStatus  = document.getElementById('uploadScanStatus');
+const uploadScanPct     = document.getElementById('uploadScanPct');
+let aiScanRaf = null;
+let aiScanPctVal = 0;
+let aiScanStartTs = 0;
+
+const AI_SCAN_MESSAGES = [
+  t('Analyzing item...') || 'Analyzing item...',
+  t('Detecting shape & features...') || 'Detecting shape & features...',
+  t('Identifying material...') || 'Identifying material...',
+  t('Checking E-Waste & recycling...') || 'Checking E-Waste & recycling...',
+  t('Calculating market rate...') || 'Calculating market rate...',
+];
+
+function drawDotMatrixFrame(nowTs) {
+  if (!uploadScanCanvas || !uploadScanOverlay || uploadScanOverlay.classList.contains('d-none')) return;
+  const rect = uploadScanOverlay.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(10, Math.round(rect.width));
+  const h = Math.max(10, Math.round(rect.height));
+  if (uploadScanCanvas.width !== Math.round(w * dpr) || uploadScanCanvas.height !== Math.round(h * dpr)) {
+    uploadScanCanvas.width = Math.round(w * dpr);
+    uploadScanCanvas.height = Math.round(h * dpr);
+  }
+  const ctx = uploadScanCanvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#05080f';
+  ctx.fillRect(0, 0, w, h);
+
+  const elapsed = (nowTs - aiScanStartTs) / 1000;
+  const gap = w < 380 ? 14 : 16;
+  const cx = w * 0.5;
+  const cy = h * 0.52;
+  const maxDist = Math.hypot(cx, cy) || 1;
+
+  for (let y = gap * 0.6; y < h; y += gap) {
+    for (let x = gap * 0.6; x < w; x += gap) {
+      const dist = Math.hypot(x - cx, y - cy) / maxDist;
+      const radialFalloff = Math.max(0.08, 1 - dist * 0.92);
+      const wave = 0.5 + 0.5 * Math.sin(dist * 7.5 - elapsed * 3.6);
+      const shimmer = 0.72 + 0.28 * Math.cos((x * 0.04) - elapsed * 1.4 + (y * 0.03));
+      const radius = Math.max(0.65, (radialFalloff * 2.55 + wave * 1.45 * radialFalloff) * shimmer);
+      const alpha = Math.min(0.95, radialFalloff * (0.28 + 0.62 * wave));
+
+      ctx.fillStyle = `rgba(38, 132, 255, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Advance simulated progress smoothly toward 94% until server responds
+  const target = Math.min(94, Math.round(94 * (1 - Math.exp(-elapsed / 1.35))));
+  aiScanPctVal = Math.max(aiScanPctVal, target);
+  if (uploadScanPct) uploadScanPct.textContent = `${aiScanPctVal}%`;
+  const msgIdx = Math.min(AI_SCAN_MESSAGES.length - 1, Math.floor(aiScanPctVal / 22));
+  if (uploadScanStatus) uploadScanStatus.textContent = AI_SCAN_MESSAGES[msgIdx];
+
+  aiScanRaf = requestAnimationFrame(drawDotMatrixFrame);
+}
 
 function startAIScanAnimation() {
-  if (!aiAnalyzingBox) return;
-  if (aiScanAnimThumb && imagePreview.src) aiScanAnimThumb.src = imagePreview.src;
-  aiAnalyzingBox.classList.remove('d-none');
+  if (!uploadScanOverlay) return;
+  aiScanPctVal = 0;
+  aiScanStartTs = performance.now();
+  uploadScanOverlay.classList.remove('d-none');
   document.getElementById('aiResultPanel').style.display = 'none';
-  const stepIds = ['aiStep1', 'aiStep2', 'aiStep3', 'aiStep4'];
-  const widths = ['22%', '48%', '74%', '92%'];
-  stepIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove('active', 'done');
-  });
-  let idx = 0;
-  function tick() {
-    stepIds.forEach((id, i) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      if (i < idx) { el.classList.remove('active'); el.classList.add('done'); }
-      else if (i === idx) { el.classList.add('active'); el.classList.remove('done'); }
-    });
-    if (aiScanProgressBar) aiScanProgressBar.style.width = widths[Math.min(idx, widths.length - 1)];
-    if (idx < stepIds.length - 1) idx++;
-  }
-  tick();
-  if (aiAnimTimer) clearInterval(aiAnimTimer);
-  aiAnimTimer = setInterval(tick, 480);
+  if (aiScanRaf) cancelAnimationFrame(aiScanRaf);
+  aiScanRaf = requestAnimationFrame(drawDotMatrixFrame);
 }
 
 function stopAIScanAnimation() {
-  if (aiAnimTimer) { clearInterval(aiAnimTimer); aiAnimTimer = null; }
-  ['aiStep1', 'aiStep2', 'aiStep3', 'aiStep4'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) { el.classList.remove('active'); el.classList.add('done'); }
-  });
-  if (aiScanProgressBar) aiScanProgressBar.style.width = '100%';
-  if (aiAnalyzingBox) aiAnalyzingBox.classList.add('d-none');
+  if (aiScanRaf) { cancelAnimationFrame(aiScanRaf); aiScanRaf = null; }
+  if (uploadScanPct) uploadScanPct.textContent = '100%';
+  if (uploadScanOverlay) uploadScanOverlay.classList.add('d-none');
 }
 
 analyseBtn.addEventListener('click', runAIAnalysis);

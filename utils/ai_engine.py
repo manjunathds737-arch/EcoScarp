@@ -13,10 +13,13 @@ import os
 import io
 import math
 import base64
+import json
 import logging
 import re
 import threading
 import colorsys
+import urllib.request
+import urllib.error
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
@@ -105,6 +108,7 @@ TAXONOMY = {
                     "printer": {"label": "Printer", "material": "ABS plastic, steel guide rods, stepper motors, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Remove toner/cartridges safely, then hand over to certified e-waste collection.", "db_item_name": "Printer"},
                     "electric_fan": {"label": "Electric Fan", "material": "Steel/aluminium blades, copper motor winding, plastic base", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test motor for repair; recycle copper winding and metal casing separately.", "db_item_name": "Electric Fan"},
                     "led_bulb": {"label": "LED Bulb", "material": "LED driver PCB, aluminium heatsink, polycarbonate diffuser", "is_reusable": False, "handling_category": HANDLING_EWASTE, "action": "Hand over to certified e-waste collection; do not crush or burn.", "db_item_name": "LED Bulb"},
+                    "remote_control": {"label": "Remote Control", "material": "ABS plastic body, silicone keypad, IR LED, small PCB", "is_reusable": True, "handling_category": HANDLING_EWASTE, "action": "Remove batteries before recycling with small electronic waste.", "db_item_name": ""},
                 },
             },
             "power_networking": {
@@ -142,8 +146,8 @@ TAXONOMY = {
             "non_ferrous_metals": {
                 "label": "Non-Ferrous Metals (High Value)",
                 "items": {
-                    "copper": {"label": "Copper Wire", "material": "Copper (Cu) – high purity scrap wire / conductor", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Highly valuable recyclable. Sort into shiny bare wire or heavy copper for maximum return.", "db_item_name": "Copper Wire"},
-                    "aluminium": {"label": "Aluminium Vessels", "material": "Aluminium (Al) or cast alloy scrap", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Clean of contaminants and sell to certified aluminium scrap smelter (95% energy saving).", "db_item_name": "Aluminium Vessels"},
+                    "copper": {"label": "Copper", "material": "Copper (Cu) – scrap metal / conductor", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Highly valuable recyclable. Sort into shiny bare wire or heavy copper for maximum return.", "db_item_name": "Copper"},
+                    "aluminium": {"label": "Aluminium", "material": "Aluminium (Al) or cast alloy scrap", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Clean of contaminants and sell to certified aluminium scrap smelter (95% energy saving).", "db_item_name": "Aluminium"},
                     "aluminium_can": {"label": "Aluminium Cans", "material": "Thin-walled beverage/food aluminium can scrap", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Rinse clean and crush cans for recycling.", "db_item_name": "Aluminium Cans"},
                     "brass": {"label": "Brass Taps", "material": "Copper-Zinc brass alloy fittings and taps", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Separate from iron; sell to non-ferrous metal recycling yard.", "db_item_name": "Brass Taps"},
                     "bronze": {"label": "Bronze Scrap", "material": "Copper-Tin alloy", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Sell to specialised non-ferrous scrap dealer.", "db_item_name": "Brass Taps"},
@@ -153,9 +157,10 @@ TAXONOMY = {
             "ferrous_metals": {
                 "label": "Ferrous Metals (Magnetic Scrap)",
                 "items": {
-                    "iron": {"label": "Iron Rods", "material": "Cast or wrought iron rod scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Heavy melting scrap. Ensure dry storage to prevent rust oxidation.", "db_item_name": "Iron Rods"},
+                    "iron": {"label": "Iron", "material": "Cast or wrought iron scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Heavy melting scrap. Ensure dry storage to prevent rust oxidation.", "db_item_name": "Iron"},
                     "iron_nails": {"label": "Iron Nails", "material": "Small iron nails, screws, and hardware fasteners", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Collect in dry container for ferrous melting.", "db_item_name": "Iron Nails"},
-                    "steel": {"label": "Steel Utensils", "material": "Carbon or stainless steel utensils and scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Sort into structural scrap or utensils. Infinitely recyclable.", "db_item_name": "Steel Utensils"},
+                    "steel": {"label": "Steel", "material": "Carbon or stainless steel scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Sort into structural scrap or utensils. Infinitely recyclable.", "db_item_name": "Steel"},
+                    "steel_utensils": {"label": "Steel Utensils", "material": "Stainless steel kitchenware, pots, and utensils", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Rinse clean and recycle with stainless steel scrap.", "db_item_name": "Steel Utensils"},
                     "stainless_steel": {"label": "Stainless Steel", "material": "Austenitic steel (18% Cr, 8% Ni)", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Verify non-magnetic nature; premium value over standard ferrous scrap.", "db_item_name": "Steel Utensils"},
                 },
             },
@@ -188,6 +193,7 @@ TAXONOMY = {
                     "plastic_bucket": {"label": "Plastic Buckets", "material": "Rigid HDPE / PP molded bucket or tub", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Rinse dry before handing to hard-plastic recycler.", "db_item_name": "Plastic Buckets"},
                     "plastic_chair": {"label": "Plastic Chairs", "material": "Molded polypropylene furniture scrap", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Stack or break cleanly for rigid plastic shredding.", "db_item_name": "Plastic Chairs"},
                     "plastic_pipe": {"label": "Plastic Pipes", "material": "PVC / HDPE plumbing or conduit pipes", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Separate PVC from metal fittings before recycling.", "db_item_name": "Plastic Pipes"},
+                    "plastic_generic": {"label": "Plastic", "material": "Recyclable plastic material (verify exact type)", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Sort by polymer type and keep clean before recycling.", "db_item_name": "Plastic"},
                 },
             },
             "plastic_packaging": {
@@ -217,7 +223,7 @@ TAXONOMY = {
                     "paper_carton": {"label": "Paper Cartons", "material": "Paperboard cartons and folded box waste", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Flatten cleanly and keep dry for pulping.", "db_item_name": "Paper Cartons"},
                     "newspaper": {"label": "Newspaper", "material": "Mechanical wood pulp newsprint", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Bundle with twine for paper mill repulping.", "db_item_name": "Newspaper"},
                     "office_paper": {"label": "Used Notebooks", "material": "Bleached chemical wood pulp sheets and notebooks", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Keep dry and remove plastic spiral bindings before recycling.", "db_item_name": "Used Notebooks"},
-                    "paper_bundle": {"label": "Newspaper", "material": "Cellulose paper sheets and scrap bundles", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Bundle securely for paper mill repulping.", "db_item_name": "Newspaper"},
+                    "paper_bundle": {"label": "paper", "material": "Cellulose paper sheets and scrap bundles", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Bundle securely for paper mill repulping.", "db_item_name": "paper"},
                     "book": {"label": "Old Books", "material": "Bound cellulose paper with adhesive spine", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Donate readable books; recycle damaged ones via paper pulping.", "db_item_name": "Old Books"},
                 },
             },
@@ -640,7 +646,7 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
         "earphones": ("electronic_waste", "audio_appliances", "earphones"),
         "microphone": ("electronic_waste", "audio_appliances", "earphones"),
         "ipod": ("electronic_waste", "mobile_devices", "mobile_phone"),
-        "remote control": ("electronic_waste", "mobile_devices", "mobile_phone"),
+        "remote control": ("electronic_waste", "peripherals", "remote_control"),
         "cd player": ("electronic_waste", "audio_appliances", "speaker"),
         "cassette player": ("electronic_waste", "audio_appliances", "speaker"),
         "tape player": ("electronic_waste", "audio_appliances", "speaker"),
@@ -707,15 +713,15 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
         "tin can": ("metal_scrap", "metal_forms", "aluminium_can"),
         "milk can": ("metal_scrap", "metal_forms", "aluminium_can"),
         "can opener": ("metal_scrap", "metal_forms", "metal_container"),
-        "frying pan": ("metal_scrap", "ferrous_metals", "steel"),
-        "frypan": ("metal_scrap", "ferrous_metals", "steel"),
-        "skillet": ("metal_scrap", "ferrous_metals", "steel"),
-        "wok": ("metal_scrap", "ferrous_metals", "steel"),
-        "mixing bowl": ("metal_scrap", "ferrous_metals", "steel"),
-        "teapot": ("metal_scrap", "ferrous_metals", "steel"),
-        "ladle": ("metal_scrap", "ferrous_metals", "steel"),
-        "spatula": ("metal_scrap", "ferrous_metals", "steel"),
-        "strainer": ("metal_scrap", "ferrous_metals", "steel"),
+        "frying pan": ("metal_scrap", "ferrous_metals", "steel_utensils"),
+        "frypan": ("metal_scrap", "ferrous_metals", "steel_utensils"),
+        "skillet": ("metal_scrap", "ferrous_metals", "steel_utensils"),
+        "wok": ("metal_scrap", "ferrous_metals", "steel_utensils"),
+        "mixing bowl": ("metal_scrap", "ferrous_metals", "steel_utensils"),
+        "teapot": ("metal_scrap", "ferrous_metals", "steel_utensils"),
+        "ladle": ("metal_scrap", "ferrous_metals", "steel_utensils"),
+        "spatula": ("metal_scrap", "ferrous_metals", "steel_utensils"),
+        "strainer": ("metal_scrap", "ferrous_metals", "steel_utensils"),
         "nail": ("metal_scrap", "ferrous_metals", "iron_nails"),
         "screw": ("metal_scrap", "ferrous_metals", "iron_nails"),
         "brass": ("metal_scrap", "non_ferrous_metals", "brass"),
@@ -808,6 +814,46 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "raw_label": "Printed Circuit Board / Motherboard",
             "engine": "Multi-Engine Precision Waste AI (Deep CNN + Solder Mask Spectrum)",
         }
+
+    # Tier 2b: LED / Light Bulb geometric + lighting-cue detector
+    # Standard white LED bulbs are absent from ImageNet-1000 and WasteWise often labels them 'plastic' (99%).
+    # Detect bright symmetric diffuser dome tapering down to a narrower metallic bayonet/screw cap + lighting cues.
+    mb_top8_lower = [lbl.lower() for lbl, _ in mb_ranked[:8]]
+    has_bulb_cue = any(
+        _kw_match(bk, lbl)
+        for lbl in mb_top8_lower
+        for bk in ("spotlight", "spot", "table lamp", "lampshade", "bulb", "cocktail shaker", "soap dispenser", "lightbulb")
+    )
+    if has_bulb_cue and not matched_device and not matched_container:
+        arr_rgb = np.asarray(img.convert("RGB").resize((96, 96), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
+        # Non-white foreground mask (distinguishes the bulb body/cap against light backgrounds)
+        lum = 0.299 * arr_rgb[:, :, 0] + 0.587 * arr_rgb[:, :, 1] + 0.114 * arr_rgb[:, :, 2]
+        sat = np.max(arr_rgb, axis=2) - np.min(arr_rgb, axis=2)
+        fg = (lum < 0.96) & (sat < 0.18)
+        top_fg = fg[8:44, :]
+        bot_fg = fg[60:92, :]
+        def _span_width(mask):
+            cols = np.where(np.any(mask, axis=0))[0]
+            return int(cols[-1] - cols[0]) if cols.size >= 2 else 0
+        top_w = _span_width(top_fg)
+        bot_w = _span_width(bot_fg)
+        # Metallic base in lower third is darker than bright white diffuser dome above
+        top_lum_mean = float(np.mean(lum[12:48, 24:72]))
+        bot_dark_pixels = float(np.mean(lum[64:92, 28:68] < 0.72))
+        has_bulb_silhouette = (
+            top_w >= 18 and bot_w >= 6 and bot_w < top_w * 0.80
+            and top_lum_mean >= 0.82 and bot_dark_pixels >= 0.08
+            and feats["copper_ratio"] < 0.05 and feats["green_pcb_ratio"] < 0.05
+        )
+        if has_bulb_silhouette or (any("spotlight" in lbl or "bulb" in lbl for lbl in mb_top8_lower[:5]) and bot_dark_pixels >= 0.06 and top_lum_mean >= 0.78):
+            return {
+                "cat_key": "electronic_waste",
+                "sub_key": "peripherals",
+                "item_key": "led_bulb",
+                "score": 82.0,
+                "raw_label": "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)",
+                "engine": "Multi-Engine Precision Waste AI (Silhouette + Spectral Bulb Detector)",
+            }
 
     # Tier 3: Glass Containers / Bottles from MobileNet
     if matched_container and matched_container[1] >= 0.22:
@@ -904,12 +950,18 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "engine": "Multi-Engine Precision Waste AI (WasteWise YOLOv8 + Chromaticity Reflectance)",
         }
 
-    # Tier 6: Plastic (WasteWise YOLOv8)
+    # Tier 6: Plastic (WasteWise YOLOv8) — never falsely label arbitrary plastic as 'Plastic Water Bottles'
     if top_waste_class == "plastic" and top_waste_prob >= 0.35:
+        has_bottle_cue = any(
+            _kw_match(bk, lbl.lower())
+            for lbl, p in mb_ranked[:5]
+            if p >= 0.10
+            for bk in ("water bottle", "pop bottle", "soda bottle", "bottle")
+        )
         return {
             "cat_key": "plastic",
             "sub_key": "plastic_containers",
-            "item_key": "plastic_bottle",
+            "item_key": "plastic_bottle" if has_bottle_cue else "plastic_generic",
             "score": float(round(float(top_waste_prob) * 100.0, 1)),
             "raw_label": f"Waste ({top_waste_class})",
             "engine": "Multi-Engine Precision Waste AI (WasteWise YOLOv8)",
@@ -950,6 +1002,149 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
 
 
 # ---------------------------------------------------------------------------
+# OPTIONAL TIER-0 MULTIMODAL VISION (Google Gemini — recognizes all 50+ items)
+# ---------------------------------------------------------------------------
+_ECOSCRAP_CATALOG_LIST = [
+    "Laptop", "Mobile Phone", "Motherboard", "Charger", "Keyboard", "Iron", "Copper",
+    "Aluminium", "Plastic", "Steel", "paper", "Silicon", "Newspaper", "Old Books",
+    "Used Notebooks", "Cardboard Boxes", "Paper Cartons", "Plastic Water Bottles",
+    "Plastic Containers", "Plastic Buckets", "Plastic Chairs", "Plastic Pipes",
+    "Iron Rods", "Iron Nails", "Steel Utensils", "Aluminium Cans", "Aluminium Vessels",
+    "Copper Wire", "Brass Taps", "Glass Bottles", "Glass Jars", "Old Rubber Tyres",
+    "Old Mobile Phone", "Broken Smartphone", "Desktop Computer", "Computer Monitor",
+    "Computer Keyboard", "Computer Mouse", "RAM Module", "Hard Disk Drive",
+    "Mobile Charger", "Laptop Charger", "USB Cable", "Earphones", "Headphones",
+    "Television", "Wi-Fi Router", "Printer", "Electric Fan", "LED Bulb",
+]
+
+
+def _classify_with_gemini(image_path: str, orig_img: Image.Image) -> dict | None:
+    """Use Gemini Vision HTTPS API when GEMINI_API_KEY is set; return None on missing key or error."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        try:
+            from config import Config as _Cfg
+            api_key = getattr(_Cfg, "GEMINI_API_KEY", "").strip()
+        except Exception:
+            api_key = ""
+    if not api_key:
+        return None
+
+    model_name = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip() or "gemini-2.0-flash"
+    try:
+        # Send a compact JPEG (max 768px) for fast low-latency multimodal classification
+        work = orig_img.copy()
+        work.thumbnail((768, 768), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        work.save(buf, format="JPEG", quality=82)
+        b64_img = base64.b64encode(buf.getvalue()).decode("ascii")
+
+        catalog_str = ", ".join(_ECOSCRAP_CATALOG_LIST)
+        prompt = (
+            "Identify the primary object in this photograph precisely for an Indian e-waste & scrap marketplace. "
+            "Do NOT guess wrong items (for example: do not call an LED bulb a water bottle, and do not call a TV/DVD remote control a mobile phone). "
+            f"If it matches one of these EcoScrap catalog items exactly, set db_item_name to that exact string; otherwise set db_item_name to \"\": [{catalog_str}]. "
+            "Return STRICT JSON only with keys: "
+            "{\"item_label\": string, \"category_label\": \"Electronic Waste\"|\"Plastic\"|\"Metal Scrap\"|\"Paper & Cardboard\"|\"Glass\"|\"Rubber, Textiles & Wood\"|\"Special Handling / Hazardous\", "
+            "\"db_item_name\": string, \"material\": string, \"is_ewaste\": boolean, \"is_recyclable\": boolean, \"confidence\": number (0-100)}."
+        )
+        body = {
+            "contents": [{
+                "parts": [
+                    {"text": prompt},
+                    {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}},
+                ]
+            }],
+            "generationConfig": {"temperature": 0.0, "response_mime_type": "application/json"},
+        }
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+        req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST")
+        req.add_header("Content-Type", "application/json")
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+
+        text_out = payload["candidates"][0]["content"]["parts"][0]["text"].strip()
+        parsed = json.loads(text_out)
+        item_label = str(parsed.get("item_label") or "").strip()
+        if not item_label:
+            return None
+
+        cat_label = str(parsed.get("category_label") or "Electronic Waste").strip()
+        is_ewaste = bool(parsed.get("is_ewaste", False))
+        is_recyclable = bool(parsed.get("is_recyclable", True))
+        db_name = str(parsed.get("db_item_name") or "").strip()
+        if db_name not in _ECOSCRAP_CATALOG_LIST:
+            db_name = ""
+        conf = max(0.0, min(99.5, float(parsed.get("confidence", 90.0))))
+
+        badge_map = {
+            "Electronic Waste": ("bi-cpu-fill", "#ef4444", "bg-danger", "electronic_waste"),
+            "Metal Scrap": ("bi-gear-fill", "#f59e0b", "bg-warning text-dark", "metal_scrap"),
+            "Plastic": ("bi-droplet-fill", "#3b82f6", "bg-primary", "plastic"),
+            "Paper & Cardboard": ("bi-newspaper", "#8b5cf6", "bg-info text-dark", "paper_cardboard"),
+            "Glass": ("bi-cup-straw", "#06b6d4", "bg-info", "glass"),
+            "Rubber, Textiles & Wood": ("bi-boxes", "#64748b", "bg-secondary", "other_materials"),
+            "Special Handling / Hazardous": ("bi-exclamation-triangle-fill", "#dc2626", "bg-danger", "special_handling"),
+        }
+        icon, color, badge_class, cat_key = badge_map.get(cat_label, ("bi-recycle", "#0d9668", "bg-success", "other_materials"))
+        crop_b64 = _crop_to_base64_jpeg(orig_img)
+
+        det = {
+            "item_label": item_label,
+            "material": str(parsed.get("material") or "Mixed recyclable material").strip(),
+            "handling_category": "Electronic Waste" if is_ewaste else "Recyclable Scrap",
+            "is_ewaste": is_ewaste,
+            "is_recyclable": is_recyclable,
+            "is_reusable": False,
+            "is_scrap": True,
+            "urgency": "medium" if is_ewaste else "low",
+            "recommended_action": "Submit listing after verifying item category and weight.",
+            "do_not": "",
+            "environmental_note": "",
+            "value_potential": "Moderate",
+            "category_key": cat_key,
+            "category_label": cat_label,
+            "subcategory_label": cat_label,
+            "confidence": round(conf, 1),
+            "icon": icon,
+            "color": color,
+            "badge_class": badge_class,
+            "region_name": "Primary Object",
+            "crop_image": crop_b64,
+            "raw_label": item_label,
+            "db_item_name": db_name,
+            "recycling_classification": "Electronic Waste" if is_ewaste else "Recyclable Scrap",
+            "is_confident": conf >= CONFIDENCE_THRESHOLD,
+        }
+        return {
+            "success": True,
+            "model_available": True,
+            "engine": f"Gemini Vision ({model_name})",
+            "is_mixed_waste": False,
+            "object_count": 1,
+            "primary": det,
+            "detections": [det],
+            "other_detected_objects": None,
+            "raw_top5": [{"label": item_label, "score": round(conf, 1)}],
+            "confidence": round(conf, 1),
+            "low_confidence": conf < CONFIDENCE_THRESHOLD,
+            "is_confident": conf >= CONFIDENCE_THRESHOLD,
+            "confidence_message_en": "Unable to identify this material confidently. Please verify or select the material manually.",
+            "confidence_message_kn": "ಈ ವಸ್ತುವನ್ನು ನಿಖರವಾಗಿ ಗುರುತಿಸಲು ಸಾಧ್ಯವಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ವಸ್ತುವನ್ನು ಕೈಯಾರೆ ಆಯ್ಕೆಮಾಡಿ.",
+            "error": None,
+            "predicted": item_label,
+            "item_name": db_name or item_label,
+            "category": cat_label,
+            "material": det["material"],
+            "action": det["recommended_action"],
+            "recycling_classification": det["recycling_classification"],
+        }
+    except Exception as exc:
+        logger.warning("Gemini Vision fallback to local ONNX (%s)", type(exc).__name__)
+        return None
+
+
+# ---------------------------------------------------------------------------
 # PUBLIC ENTRYPOINT API: classify_image
 # ---------------------------------------------------------------------------
 def classify_image(image_path: str) -> dict:
@@ -958,7 +1153,7 @@ def classify_image(image_path: str) -> dict:
     - Preprocessing with aspect ratio preservation (letterbox).
     - Image quality checks.
     - True Saliency Multi-Object Candidate Detection (Mixed-Waste piles).
-    - Dual-engine inference on primary object and all distinct object regions.
+    - Optional Gemini Vision (when GEMINI_API_KEY is configured) + dual-engine ONNX fallback.
     - Unknown & Low-Confidence Guardrails.
     - Localization formatting.
     """
@@ -984,6 +1179,11 @@ def classify_image(image_path: str) -> dict:
                 "detections": [],
                 "raw_top5": [],
             }
+
+        # Tier 0: Multimodal Vision AI (recognizes all 50+ materials when GEMINI_API_KEY is configured)
+        gemini_result = _classify_with_gemini(image_path, orig_img)
+        if gemini_result is not None:
+            return gemini_result
 
         waste_sess, mb_sess, synset_labels = _get_ai_sessions()
         if waste_sess is None and mb_sess is None:
@@ -1094,8 +1294,8 @@ def classify_image(image_path: str) -> dict:
         is_single_device = primary_item in (
             "laptop", "mobile_phone", "broken_smartphone", "desktop", "television",
             "monitor", "keyboard", "computer_mouse", "printer", "electric_fan",
-            "led_bulb", "headphones", "earphones", "router", "hard_disk", "ram",
-            "charger", "laptop_charger"
+            "led_bulb", "remote_control", "headphones", "earphones", "router",
+            "hard_disk", "ram", "charger", "laptop_charger"
         )
         if primary["is_ewaste"] and not is_single_device and not verified_secondary and len(all_detections) > 1:
             for det in all_detections[1:]:

@@ -165,6 +165,10 @@ class Config:
     DLT_ENTITY_ID = os.getenv('DLT_ENTITY_ID', '').strip()
     DLT_TEMPLATE_ID = os.getenv('DLT_TEMPLATE_ID', '').strip()
 
+    # Optional Multimodal Vision AI (Google Gemini free tier — recognizes all 50+ scrap/e-waste items accurately)
+    GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()
+    GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.0-flash').strip()
+
     # OTP Security & Rate-Limiting Parameters
     OTP_EXPIRY_MINUTES = int(os.getenv('OTP_EXPIRY_MINUTES', 5))
     OTP_MAX_ATTEMPTS = int(os.getenv('OTP_MAX_ATTEMPTS', 5))

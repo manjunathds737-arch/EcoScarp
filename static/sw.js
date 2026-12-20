@@ -1,5 +1,5 @@
-/* EcoScrap Service Worker v7 — 50 Materials, Live Camera, AI Animation & Fast Reconnect */
-const CACHE_NAME = 'ecoscrap-shell-v7';
+/* EcoScrap Service Worker v8 — Accurate Bulb/Remote Detection & Inline Dot-Matrix Animation */
+const CACHE_NAME = 'ecoscrap-shell-v8';
 
 const CORE_ASSETS = [
   '/static/vendor/bootstrap.min.css',

@@ -866,5 +866,15 @@
   "items found": "items found",
   "Tap a quick result or use the dropdown below": "Tap a quick result or use the dropdown below",
   "Camera access unavailable — opening device camera": "Camera access unavailable — opening device camera",
-  "Switch Camera": "Switch Camera"
+  "Switch Camera": "Switch Camera",
+  "Remote Control": "Remote Control",
+  "Analyzing item...": "Analyzing item...",
+  "Detecting shape & features...": "Detecting shape & features...",
+  "Identifying material...": "Identifying material...",
+  "Checking E-Waste & recycling...": "Checking E-Waste & recycling...",
+  "Calculating market rate...": "Calculating market rate...",
+  "ABS plastic body, silicone keypad, IR LED, small PCB": "ABS plastic body, silicone keypad, IR LED, small PCB",
+  "LED driver PCB, aluminium heatsink, polycarbonate diffuser": "LED driver PCB, aluminium heatsink, polycarbonate diffuser",
+  "Recyclable plastic material (verify exact type)": "Recyclable plastic material (verify exact type)",
+  "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)": "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)"
 }

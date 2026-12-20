@@ -866,5 +866,15 @@
   "items found": "ವಸ್ತುಗಳು ಕಂಡುಬಂದಿವೆ",
   "Tap a quick result or use the dropdown below": "ಕೆಳಗಿನ ಫಲಿತಾಂಶವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ ಅಥವಾ ಡ್ರಾಪ್‌ಡೌನ್ ಬಳಸಿ",
   "Camera access unavailable — opening device camera": "ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ಲಭ್ಯವಿಲ್ಲ — ಫೋನ್ ಕ್ಯಾಮೆರಾ ತೆರೆಯಲಾಗುತ್ತಿದೆ",
-  "Switch Camera": "ಕ್ಯಾಮೆರಾ ಬದಲಾಯಿಸಿ"
+  "Switch Camera": "ಕ್ಯಾಮೆರಾ ಬದಲಾಯಿಸಿ",
+  "Remote Control": "ರಿಮೋಟ್ ಕಂಟ್ರೋಲ್",
+  "Analyzing item...": "ವಸ್ತುವನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...",
+  "Detecting shape & features...": "ಆಕಾರ ಮತ್ತು ಗುಣಲಕ್ಷಣಗಳನ್ನು ಗುರುತಿಸಲಾಗುತ್ತಿದೆ...",
+  "Identifying material...": "ವಸ್ತುವಿನ ಪ್ರಕಾರವನ್ನು ಪತ್ತೆಹಚ್ಚಲಾಗುತ್ತಿದೆ...",
+  "Checking E-Waste & recycling...": "ಇ-ತ್ಯಾಜ್ಯ ಮತ್ತು ಮರುಬಳಕೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...",
+  "Calculating market rate...": "ಮಾರುಕಟ್ಟೆ ದರವನ್ನು ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತಿದೆ...",
+  "ABS plastic body, silicone keypad, IR LED, small PCB": "ABS ಪ್ಲಾಸ್ಟಿಕ್ ಬಾಡಿ, ಸಿಲಿಕಾನ್ ಕೀಪ್ಯಾಡ್, IR LED, ಚಿಕ್ಕ PCB",
+  "LED driver PCB, aluminium heatsink, polycarbonate diffuser": "LED ಡ್ರೈವರ್ PCB, ಅಲ್ಯೂಮಿನಿಯಂ ಹೀಟ್‌ಸಿಂಕ್, ಪಾಲಿಕಾರ್ಬೊನೇಟ್ ಡಿಫ್ಯೂಸರ್",
+  "Recyclable plastic material (verify exact type)": "ಮರುಬಳಕೆ ಮಾಡಬಹುದಾದ ಪ್ಲಾಸ್ಟಿಕ್ ವಸ್ತು",
+  "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)": "LED ಬಲ್ಬ್"
 }
