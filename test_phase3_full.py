@@ -197,6 +197,8 @@ with app.test_client() as client:
           "New Listing extra_css block renders page styles into <head> properly")
     check("imageInput.addEventListener('click', e => e.stopPropagation())" in new_listing_html and "e.target === imageInput || e.target === cameraInput" in new_listing_html,
           "New Listing stops file input click bubbling to prevent browser freeze")
+    check('<label for="imageInput"' in new_listing_html and "document.addEventListener('paste'" in new_listing_html and "assignImageFile(" in new_listing_html,
+          "New Listing uses native label upload, safe drag-drop, and Ctrl+V image paste")
     check('class="btn btn-sm btn-outline-danger rounded-pill item-cat-filter' in new_listing_html,
           "New Listing includes E-Waste / General Scrap quick filter pills")
 

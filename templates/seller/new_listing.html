@@ -417,10 +417,11 @@
               <button type="button" class="btn btn-primary-custom btn-sm px-3" id="takePhotoBtn">
                 <i class="bi bi-camera-fill me-1"></i>{{ _('Take Photo') }}
               </button>
-              <button type="button" class="btn btn-outline-primary btn-sm px-3" id="chooseFileBtn">
+              <label for="imageInput" class="btn btn-outline-primary btn-sm px-3 mb-0" id="chooseFileBtn" role="button">
                 <i class="bi bi-images me-1"></i>{{ _('Choose Image') }}
-              </button>
+              </label>
             </div>
+            <div class="small text-muted mt-2">{{ _('Or drag & drop / paste (Ctrl+V) an image here') }}</div>
           </div>
           <div id="previewContainer" class="d-none">
             <img id="imagePreview" class="upload-preview img-fluid" alt="Scrap preview">
@@ -845,7 +846,18 @@ if (captureFrameBtn) {
   });
 }
 
-// Stop synthetic clicks on hidden file inputs from bubbling to #uploadArea (prevents Chrome/file-dialog freeze)
+function assignImageFile(file) {
+  if (!file || !file.type || !file.type.startsWith('image/')) return;
+  selectedImageFile = file;
+  try {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    imageInput.files = dt.files;
+  } catch (_) {}
+  showPreview(file);
+}
+
+// Stop clicks on file inputs / native label from bubbling to #uploadArea (prevents browser/file-dialog freeze)
 imageInput.addEventListener('click', e => e.stopPropagation());
 if (cameraInput) cameraInput.addEventListener('click', e => e.stopPropagation());
 
@@ -856,9 +868,9 @@ if (takePhotoBtn) {
   });
 }
 if (chooseFileBtn) {
+  // Native <label for="imageInput"> opens the file picker without synthetic JS .click()
   chooseFileBtn.addEventListener('click', e => {
     e.stopPropagation();
-    imageInput.click();
   });
 }
 
@@ -877,6 +889,23 @@ uploadArea.addEventListener('click', e => {
   }
 });
 
+// Prevent browser from navigating away if an image is dropped just outside the box
+['dragenter','dragover'].forEach(ev => {
+  window.addEventListener(ev, e => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+      e.preventDefault();
+    }
+  });
+});
+window.addEventListener('drop', e => {
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+    e.preventDefault();
+    if (!uploadArea.contains(e.target)) {
+      assignImageFile(e.dataTransfer.files[0]);
+    }
+  }
+});
+
 ['dragenter','dragover'].forEach(ev => uploadArea.addEventListener(ev, e => {
   e.preventDefault(); uploadArea.classList.add('dragover');
 }));
@@ -884,11 +913,31 @@ uploadArea.addEventListener('click', e => {
   e.preventDefault(); uploadArea.classList.remove('dragover');
 }));
 uploadArea.addEventListener('drop', e => {
-  const files = e.dataTransfer.files;
-  if (files.length) {
-    imageInput.files = files;
-    selectedImageFile = files[0];
-    showPreview(files[0]);
+  const files = e.dataTransfer && e.dataTransfer.files;
+  if (files && files.length) {
+    assignImageFile(files[0]);
+  }
+});
+// Support Ctrl+V clipboard image paste (bypasses frozen Windows file dialogs completely)
+document.addEventListener('paste', e => {
+  const cd = e.clipboardData;
+  if (!cd) return;
+  const items = cd.items;
+  if (items && items.length) {
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.startsWith('image/')) {
+        const file = items[i].getAsFile();
+        if (file) {
+          e.preventDefault();
+          assignImageFile(file);
+          return;
+        }
+      }
+    }
+  }
+  if (cd.files && cd.files.length && cd.files[0].type && cd.files[0].type.startsWith('image/')) {
+    e.preventDefault();
+    assignImageFile(cd.files[0]);
   }
 });
 imageInput.addEventListener('change', () => {
@@ -900,14 +949,7 @@ imageInput.addEventListener('change', () => {
 if (cameraInput) {
   cameraInput.addEventListener('change', () => {
     if (cameraInput.files && cameraInput.files.length) {
-      const file = cameraInput.files[0];
-      selectedImageFile = file;
-      try {
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        imageInput.files = dt.files;
-      } catch (_) {}
-      showPreview(file);
+      assignImageFile(cameraInput.files[0]);
     }
   });
 }

@@ -1,5 +1,5 @@
-/* EcoScrap Service Worker v9 — Fix file picker click recursion freeze */
-const CACHE_NAME = 'ecoscrap-shell-v9';
+/* EcoScrap Service Worker v10 — Native label upload + Ctrl+V paste + drag-drop safety */
+const CACHE_NAME = 'ecoscrap-shell-v10';
 
 const CORE_ASSETS = [
   '/static/vendor/bootstrap.min.css',
