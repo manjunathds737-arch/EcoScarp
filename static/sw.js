@@ -1,5 +1,5 @@
-/* EcoScrap Service Worker v8 — Accurate Bulb/Remote Detection & Inline Dot-Matrix Animation */
-const CACHE_NAME = 'ecoscrap-shell-v8';
+/* EcoScrap Service Worker v9 — Fix file picker click recursion freeze */
+const CACHE_NAME = 'ecoscrap-shell-v9';
 
 const CORE_ASSETS = [
   '/static/vendor/bootstrap.min.css',

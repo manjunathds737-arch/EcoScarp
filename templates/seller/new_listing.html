@@ -845,6 +845,10 @@ if (captureFrameBtn) {
   });
 }
 
+// Stop synthetic clicks on hidden file inputs from bubbling to #uploadArea (prevents Chrome/file-dialog freeze)
+imageInput.addEventListener('click', e => e.stopPropagation());
+if (cameraInput) cameraInput.addEventListener('click', e => e.stopPropagation());
+
 if (takePhotoBtn) {
   takePhotoBtn.addEventListener('click', e => {
     e.stopPropagation();
@@ -859,11 +863,15 @@ if (chooseFileBtn) {
 }
 
 uploadArea.addEventListener('click', e => {
+  if (e.target === imageInput || e.target === cameraInput) return;
+  if (uploadScanOverlay && !uploadScanOverlay.classList.contains('d-none')) return;
+  if (previewContainer && !previewContainer.classList.contains('d-none')) return;
   if (
-    !removeImageBtn.contains(e.target) &&
-    !document.getElementById('analyseBtn').contains(e.target) &&
+    !(removeImageBtn && removeImageBtn.contains(e.target)) &&
+    !(document.getElementById('analyseBtn') && document.getElementById('analyseBtn').contains(e.target)) &&
     !(takePhotoBtn && takePhotoBtn.contains(e.target)) &&
-    !(chooseFileBtn && chooseFileBtn.contains(e.target))
+    !(chooseFileBtn && chooseFileBtn.contains(e.target)) &&
+    !(uploadScanOverlay && uploadScanOverlay.contains(e.target))
   ) {
     imageInput.click();
   }

@@ -195,6 +195,8 @@ with app.test_client() as client:
           "uploadScanOverlay sits inside uploadArea above result panel")
     check('.ai-analyse-btn {' in new_listing_html,
           "New Listing extra_css block renders page styles into <head> properly")
+    check("imageInput.addEventListener('click', e => e.stopPropagation())" in new_listing_html and "e.target === imageInput || e.target === cameraInput" in new_listing_html,
+          "New Listing stops file input click bubbling to prevent browser freeze")
     check('class="btn btn-sm btn-outline-danger rounded-pill item-cat-filter' in new_listing_html,
           "New Listing includes E-Waste / General Scrap quick filter pills")
 
