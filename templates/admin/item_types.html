@@ -51,14 +51,18 @@
 
 <!-- Item Types Table Section -->
 <div class="dash-section">
-    <div class="dash-section-header">
-        <h2 class="dash-section-title">
+    <div class="dash-section-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 class="dash-section-title mb-0">
             <i class="bi bi-box-seam me-2 text-primary"></i>{{ _('All Item Types') }} ({{ item_types|length }})
         </h2>
+        <div class="input-group input-group-sm" style="max-width: 280px;">
+            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+            <input type="search" id="adminItemSearch" class="form-control" placeholder="{{ _('Search items by name (English or ಕನ್ನಡ)...') }}">
+        </div>
     </div>
     <div class="table-responsive">
         {% if item_types %}
-        <table class="dash-table">
+        <table class="dash-table" id="adminItemTypesTable">
             <thead>
                 <tr>
                     <th style="width: 70px;">ID</th>
@@ -107,4 +111,17 @@
         {% endif %}
     </div>
 </div>
+<script>
+(function () {
+    var inp = document.getElementById('adminItemSearch');
+    var tbl = document.getElementById('adminItemTypesTable');
+    if (!inp || !tbl) return;
+    inp.addEventListener('input', function () {
+        var q = (inp.value || '').trim().toLowerCase();
+        tbl.querySelectorAll('tbody tr').forEach(function (tr) {
+            tr.style.display = (!q || tr.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+        });
+    });
+})();
+</script>
 {% endblock %}

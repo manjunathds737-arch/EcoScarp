@@ -114,9 +114,9 @@ with app.test_client() as client:
     check(data.get('rate_per_kg') == 250.0, f"Laptop rate per kg correct (250.0): {data.get('rate_per_kg')}")
     check(data.get('estimated_price') == 625.0, f"Laptop total estimated price correct (625.0): {data.get('estimated_price')}")
 
-    # Verify Bug 3: All 12 item types have distinct Good > Fair > Poor current market prices (36 active rows)
+    # Verify Bug 3: All 50 item types have distinct Good > Fair > Poor current market prices (150 active rows)
     active_items = execute_query("SELECT item_type_id, item_name FROM item_types ORDER BY item_type_id", fetchall=True) or []
-    check(len(active_items) >= 12, f"At least 12 item types including Silicon exist ({len(active_items)})")
+    check(len(active_items) >= 50, f"At least 50 item types exist ({len(active_items)})")
     for it in active_items:
         grades_res = {}
         for gr in ('good', 'fair', 'poor'):
@@ -129,6 +129,18 @@ with app.test_client() as client:
             grades_res['good'] > grades_res['fair'] > grades_res['poor'] > 0,
             f"Market tier Good > Fair > Poor holds for {it['item_name']}: {grades_res}"
         )
+
+    # Verify all AI taxonomy db_item_name entries exist in DB item_types
+    import utils.ai_engine as _ae_chk
+    db_item_names = {it['item_name'] for it in active_items}
+    missing_tax = set()
+    for _ck, _cat in _ae_chk.TAXONOMY.items():
+        for _sk, _sub in _cat.get('subcategories', {}).items():
+            for _ik, _it in _sub.get('items', {}).items():
+                dn = _it.get('db_item_name')
+                if dn and dn not in db_item_names:
+                    missing_tax.add((_ik, dn))
+    check(not missing_tax, f"All AI taxonomy db_item_name mappings exist in DB: {missing_tax}")
 
     # Verify Bug 1: Exactly one Install App button on Home Page only
     import re
@@ -175,6 +187,10 @@ with app.test_client() as client:
           "New Listing renders E-Waste / Non-E-Waste and Recyclable / Non-Recyclable status badges below detection")
     check(new_listing_html.find('id="primaryMaterialText"') < new_listing_html.find('id="detectionStatusBadges"'),
           "E-Waste & Recyclable badges sit directly below detected item summary")
+    check('id="itemSearchInput"' in new_listing_html and 'id="liveCameraModal"' in new_listing_html and 'id="aiAnalyzingBox"' in new_listing_html,
+          "New Listing includes top item search bar, live camera modal, and AI agent scanning animation")
+    check('class="btn btn-sm btn-outline-danger rounded-pill item-cat-filter' in new_listing_html,
+          "New Listing includes E-Waste / General Scrap quick filter pills")
 
     # Verify fast keep-warm /health?ping=1 and clean inbox-friendly email template
     ping_res = client.get('/health?ping=1')

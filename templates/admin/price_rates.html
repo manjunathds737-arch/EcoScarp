@@ -27,10 +27,16 @@
         <h2 class="dash-section-title mb-0">
             <i class="bi bi-bar-chart-line me-2 text-success"></i>{{ _('Current Market Price Guide (Good > Fair > Poor)') }}
         </h2>
-        <span class="badge bg-light text-dark border">{{ _('Rate (₹/kg)') }}</span>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="input-group input-group-sm" style="width: 240px;">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="search" id="priceRateSearch" class="form-control" placeholder="{{ _('Search items by name (English or ಕನ್ನಡ)...') }}">
+            </div>
+            <span class="badge bg-light text-dark border">{{ _('Rate (₹/kg)') }}</span>
+        </div>
     </div>
     <div class="table-responsive">
-        <table class="dash-table align-middle">
+        <table class="dash-table align-middle" id="priceMatrixTable">
             <thead>
                 <tr>
                     <th>{{ _('Item') }}</th>
@@ -78,6 +84,18 @@
         </table>
     </div>
 </div>
+<script>
+(function () {
+    var inp = document.getElementById('priceRateSearch');
+    if (!inp) return;
+    inp.addEventListener('input', function () {
+        var q = (inp.value || '').trim().toLowerCase();
+        document.querySelectorAll('#priceMatrixTable tbody tr, .grade-section-card tbody tr').forEach(function (tr) {
+            tr.style.display = (!q || tr.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+        });
+    });
+})();
+</script>
 
 <!-- Add Price Rate Form -->
 <div class="form-section">

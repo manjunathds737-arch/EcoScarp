@@ -150,25 +150,29 @@ def init_database():
             items_by_name[name_key] = db_id
             log(f"Inserted item_type: {it['item_name']} (id={db_id})")
 
-    # 4. Sync 2026 Indian market price rates (Good > Fair > Poor) idempotently
-    # Inserts missing item/grade rates (e.g., Silicon) and upgrades legacy/flat seed rates
+    # 4. Sync 2026 Indian market price rates (Good > Fair > Poor) in a single batched read
+    # Inserts missing item/grade rates (e.g., 38 new materials, Silicon) and upgrades legacy/flat seed rates
     # (valid_from <= '2026-11-07' or broken Charger 900.00 test rate) while preserving newer admin edits.
+    all_existing_rates = execute_query(
+        """SELECT rate_id, item_type_id, condition_grade, rate_per_kg, valid_from, is_active
+           FROM price_rates
+           ORDER BY is_active DESC, valid_from DESC, rate_id DESC""",
+        fetchall=True
+    ) or []
+    existing_rates_map = {}
+    for row in all_existing_rates:
+        key = (row['item_type_id'], (row['condition_grade'] or '').lower())
+        existing_rates_map.setdefault(key, []).append(row)
+
     rates_synced = 0
     for r in seed.get('price_rates', []):
         db_item_id = seed_id_to_db_id.get(r['item_type_id'], r['item_type_id'])
-        grade = r['condition_grade']
+        grade = r['condition_grade'].lower()
         target_rate = r['rate_per_kg']
         target_valid_from = r['valid_from']
         target_active = r.get('is_active', 1)
 
-        existing_rows = execute_query(
-            """SELECT rate_id, rate_per_kg, valid_from, is_active
-               FROM price_rates
-               WHERE item_type_id = %s AND condition_grade = %s
-               ORDER BY is_active DESC, valid_from DESC, rate_id DESC""",
-            (db_item_id, grade),
-            fetchall=True
-        ) or []
+        existing_rows = existing_rates_map.get((db_item_id, grade), [])
 
         if not existing_rows:
             execute_query(
@@ -221,6 +225,7 @@ def init_database():
 
     if rates_synced:
         cache_delete_prefix('rate:')
+        cache_delete_prefix('item_types_list')
         log(f"Synced {rates_synced} market price rate record(s).")
     else:
         log("Market price rates are already up to date.")

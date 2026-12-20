@@ -223,7 +223,7 @@
     </script>
     {% if session.get('role') == 'seller' %}
     <!-- Direct Rear Camera Capture for Instant AI Scrap Scanning -->
-    <input type="file" id="globalSellerCameraInput" accept="image/*" capture="environment" class="d-none">
+    <input type="file" id="globalSellerCameraInput" accept="image/*" capture="environment" class="visually-hidden">
     <div id="sellerCameraScanOverlay" class="seller-scan-overlay" aria-live="polite">
         <div class="bg-white rounded-4 p-4 text-center shadow-lg" style="max-width: 340px; width: 100%;">
             <div class="spinner-border text-success mb-3" style="width: 3rem; height: 3rem;" role="status"></div>

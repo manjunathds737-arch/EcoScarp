@@ -14,6 +14,7 @@ import io
 import math
 import base64
 import logging
+import re
 import threading
 import colorsys
 from pathlib import Path
@@ -75,49 +76,54 @@ TAXONOMY = {
             "computer_components": {
                 "label": "Computer Components",
                 "items": {
-                    "desktop": {"label": "Desktop Computer", "material": "Steel case, PCB, copper heatpipes, plastic", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test for refurbishment/reuse; send non-functional parts to certified e-waste recycler.", "db_item_name": "Laptop"},
+                    "desktop": {"label": "Desktop Computer", "material": "Steel case, PCB, copper heatpipes, plastic", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test for refurbishment/reuse; send non-functional parts to certified e-waste recycler.", "db_item_name": "Desktop Computer"},
                     "laptop": {"label": "Laptop", "material": "Aluminium/magnesium chassis, Li-ion battery, LCD, PCB", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Sell to certified e-waste refurbisher or recycler. Remove battery safely.", "db_item_name": "Laptop"},
                     "motherboard": {"label": "Motherboard", "material": "FR-4 fibreglass, copper traces, gold pins, tin solder", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Send to authorised e-waste smelter for precious gold, silver and copper recovery.", "db_item_name": "Motherboard"},
-                    "ram": {"label": "RAM / Memory Module", "material": "PCB, silicon ICs, gold-plated contacts", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Test reusability; send faulty modules to e-waste recycler for gold recovery.", "db_item_name": "Motherboard"},
+                    "ram": {"label": "RAM / Memory Module", "material": "PCB, silicon ICs, gold-plated contacts", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Test reusability; send faulty modules to e-waste recycler for gold recovery.", "db_item_name": "RAM Module"},
                     "processor": {"label": "CPU / Processor", "material": "Silicon die, copper heatspreader, gold-plated pins", "is_reusable": True, "handling_category": HANDLING_RECOVERABLE, "action": "Test reusability; obsolete chips sent to certified precious metals recycler.", "db_item_name": "Motherboard"},
                     "graphics_card": {"label": "Graphics Card (GPU)", "material": "PCB, copper heatpipes, aluminium heatsink, fans", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test for gaming/compute reuse; recycle faulty boards via e-waste stream.", "db_item_name": "Motherboard"},
-                    "hard_disk": {"label": "Hard Disk Drive (HDD)", "material": "Cast aluminium, steel, neodymium magnets, PCB", "is_reusable": True, "handling_category": HANDLING_RECOVERABLE, "action": "Data-wipe prior to resale, or dismantle for aluminium and rare-earth magnet recovery.", "db_item_name": "Laptop"},
-                    "ssd": {"label": "SSD / Flash Drive", "material": "NAND flash ICs, controller chip, aluminium/PCB", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Secure cryptographic erase and reuse, or e-waste PCB recycling.", "db_item_name": "Laptop"},
+                    "hard_disk": {"label": "Hard Disk Drive", "material": "Cast aluminium, steel, neodymium magnets, PCB", "is_reusable": True, "handling_category": HANDLING_RECOVERABLE, "action": "Data-wipe prior to resale, or dismantle for aluminium and rare-earth magnet recovery.", "db_item_name": "Hard Disk Drive"},
+                    "ssd": {"label": "SSD / Flash Drive", "material": "NAND flash ICs, controller chip, aluminium/PCB", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Secure cryptographic erase and reuse, or e-waste PCB recycling.", "db_item_name": "Hard Disk Drive"},
                     "circuit_board": {"label": "Circuit Board / PCB", "material": "Fibreglass, copper traces, solder, mixed ICs", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Authorised e-waste recycler for smelting and precious metal recovery.", "db_item_name": "Motherboard"},
                 },
             },
             "mobile_devices": {
                 "label": "Mobile Devices & Tablets",
                 "items": {
-                    "mobile_phone": {"label": "Mobile Phone", "material": "Aluminium/glass body, Li-ion battery, OLED/LCD, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Factory-reset and donate/resell, or drop at certified e-waste collection centre.", "db_item_name": "Mobile Phone"},
-                    "tablet": {"label": "Tablet", "material": "Aluminium chassis, glass screen, Li-Po battery, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Factory-reset and donate/resell, or certified e-waste recycling.", "db_item_name": "Mobile Phone"},
+                    "mobile_phone": {"label": "Old Mobile Phone", "material": "Aluminium/glass body, Li-ion battery, OLED/LCD, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Factory-reset and donate/resell, or drop at certified e-waste collection centre.", "db_item_name": "Old Mobile Phone"},
+                    "broken_smartphone": {"label": "Broken Smartphone", "material": "Cracked glass screen, Li-ion battery, PCB, aluminium frame", "is_reusable": False, "handling_category": HANDLING_EWASTE, "action": "Drop at certified e-waste collection centre without puncturing the battery.", "db_item_name": "Broken Smartphone"},
+                    "tablet": {"label": "Tablet", "material": "Aluminium chassis, glass screen, Li-Po battery, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Factory-reset and donate/resell, or certified e-waste recycling.", "db_item_name": "Old Mobile Phone"},
                 },
             },
             "peripherals": {
                 "label": "Peripherals & Displays",
                 "items": {
-                    "monitor": {"label": "Monitor / Display", "material": "Plastic housing, glass LCD panel, LED backlight, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test for reuse; contain fluorescent or LED backlights requiring certified e-waste handling.", "db_item_name": "Laptop"},
-                    "television": {"label": "Television", "material": "Plastic housing, glass LCD/OLED panel, copper deflection coil, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test for reuse; dispose through authorised electronic scrap channel.", "db_item_name": "Laptop"},
-                    "keyboard": {"label": "Keyboard", "material": "ABS plastic casing, steel reinforcement plate, membrane/PCB", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Clean and reuse, or separate ABS plastic and metal for recycling.", "db_item_name": "Keyboard"},
-                    "computer_mouse": {"label": "Computer Mouse", "material": "ABS plastic, optical sensor, copper cable, PCB", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Clean and reuse, or recycle with small electronic appliances.", "db_item_name": "Keyboard"},
-                    "printer": {"label": "Printer / Scanner", "material": "ABS plastic, steel guide rods, stepper motors, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Remove toner/cartridges safely, then hand over to certified e-waste collection.", "db_item_name": "Charger"},
+                    "monitor": {"label": "Computer Monitor", "material": "Plastic housing, glass LCD panel, LED backlight, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test for reuse; contain fluorescent or LED backlights requiring certified e-waste handling.", "db_item_name": "Computer Monitor"},
+                    "television": {"label": "Television", "material": "Plastic housing, glass LCD/OLED panel, copper deflection coil, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test for reuse; dispose through authorised electronic scrap channel.", "db_item_name": "Television"},
+                    "keyboard": {"label": "Computer Keyboard", "material": "ABS plastic casing, steel reinforcement plate, membrane/PCB", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Clean and reuse, or separate ABS plastic and metal for recycling.", "db_item_name": "Computer Keyboard"},
+                    "computer_mouse": {"label": "Computer Mouse", "material": "ABS plastic, optical sensor, copper cable, PCB", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Clean and reuse, or recycle with small electronic appliances.", "db_item_name": "Computer Mouse"},
+                    "printer": {"label": "Printer", "material": "ABS plastic, steel guide rods, stepper motors, PCB", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Remove toner/cartridges safely, then hand over to certified e-waste collection.", "db_item_name": "Printer"},
+                    "electric_fan": {"label": "Electric Fan", "material": "Steel/aluminium blades, copper motor winding, plastic base", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test motor for repair; recycle copper winding and metal casing separately.", "db_item_name": "Electric Fan"},
+                    "led_bulb": {"label": "LED Bulb", "material": "LED driver PCB, aluminium heatsink, polycarbonate diffuser", "is_reusable": False, "handling_category": HANDLING_EWASTE, "action": "Hand over to certified e-waste collection; do not crush or burn.", "db_item_name": "LED Bulb"},
                 },
             },
             "power_networking": {
                 "label": "Power, Networking & Cables",
                 "items": {
-                    "charger": {"label": "Charger / Adapter", "material": "Flame-retardant plastic, copper transformer, PCB", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Test output voltage for reuse; recycle as e-waste if cord is frayed or internal fault.", "db_item_name": "Charger"},
-                    "router": {"label": "Router / Modem", "material": "ABS plastic, PCB, copper antenna leads", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Reset credentials and reuse, or recycle via e-waste dropoff.", "db_item_name": "Charger"},
-                    "electronic_cable": {"label": "Cables & Wires", "material": "High-purity copper conductor, PVC/rubber insulation", "is_reusable": True, "handling_category": HANDLING_RECOVERABLE, "action": "Strip insulation for clean copper recovery, or reuse cable assembly.", "db_item_name": "Copper"},
-                    "battery": {"label": "Battery (General / Undamaged)", "material": "Lead-acid or Li-ion chemistry, metal casing", "is_reusable": False, "handling_category": HANDLING_SPECIAL, "action": "⚠ Never place in general trash. Hand over to certified battery recycling facility.", "db_item_name": "Charger"},
+                    "charger": {"label": "Mobile Charger", "material": "Flame-retardant plastic, copper transformer, PCB", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Test output voltage for reuse; recycle as e-waste if cord is frayed or internal fault.", "db_item_name": "Mobile Charger"},
+                    "laptop_charger": {"label": "Laptop Charger", "material": "Plastic adapter brick, copper transformer, PCB, DC cord", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Test output voltage; recycle faulty bricks through e-waste stream.", "db_item_name": "Laptop Charger"},
+                    "router": {"label": "Wi-Fi Router", "material": "ABS plastic, PCB, copper antenna leads", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Reset credentials and reuse, or recycle via e-waste dropoff.", "db_item_name": "Wi-Fi Router"},
+                    "electronic_cable": {"label": "USB Cable", "material": "High-purity copper conductor, PVC/rubber insulation", "is_reusable": True, "handling_category": HANDLING_RECOVERABLE, "action": "Strip insulation for clean copper recovery, or reuse cable assembly.", "db_item_name": "USB Cable"},
+                    "battery": {"label": "Battery (General / Undamaged)", "material": "Lead-acid or Li-ion chemistry, metal casing", "is_reusable": False, "handling_category": HANDLING_SPECIAL, "action": "⚠ Never place in general trash. Hand over to certified battery recycling facility.", "db_item_name": "Mobile Charger"},
                 },
             },
             "audio_appliances": {
                 "label": "Audio & Electronic Appliances",
                 "items": {
-                    "speaker": {"label": "Speaker / Audio Device", "material": "MDF wood or plastic, ferrite/neodymium magnet, copper voice coil", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test for reuse; dismantle magnet and copper coil for scrap recycling.", "db_item_name": "Charger"},
-                    "headphones": {"label": "Headphones / Earphones", "material": "Plastic, copper wire, magnet, foam cushions", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Clean and reuse, or recycle with small electronic scrap.", "db_item_name": "Charger"},
-                    "electronic_appliance": {"label": "Electronic Appliance", "material": "Steel casing, copper electric motor, PCB, plastic", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Check motor/wiring for reuse; recycle through municipal scrap facility.", "db_item_name": "Steel"},
+                    "speaker": {"label": "Speaker / Audio Device", "material": "MDF wood or plastic, ferrite/neodymium magnet, copper voice coil", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Test for reuse; dismantle magnet and copper coil for scrap recycling.", "db_item_name": "Headphones"},
+                    "headphones": {"label": "Headphones", "material": "Plastic, copper wire, magnet, foam cushions", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Clean and reuse, or recycle with small electronic scrap.", "db_item_name": "Headphones"},
+                    "earphones": {"label": "Earphones", "material": "Copper cable, micro drivers, plastic/silicone shell", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Recycle through small e-waste collection point.", "db_item_name": "Earphones"},
+                    "electronic_appliance": {"label": "Electronic Appliance", "material": "Steel casing, copper electric motor, PCB, plastic", "is_reusable": True, "handling_category": HANDLING_REPAIRABLE, "action": "Check motor/wiring for reuse; recycle through municipal scrap facility.", "db_item_name": "Electric Fan"},
                 },
             },
         },
@@ -136,27 +142,29 @@ TAXONOMY = {
             "non_ferrous_metals": {
                 "label": "Non-Ferrous Metals (High Value)",
                 "items": {
-                    "copper": {"label": "Copper Scrap / Wire", "material": "Copper (Cu) – high purity scrap wire / conductor", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Highly valuable recyclable. Sort into shiny bare wire or heavy copper for maximum return.", "db_item_name": "Copper"},
-                    "aluminium": {"label": "Aluminium Scrap", "material": "Aluminium (Al) or cast alloy scrap", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Clean of contaminants and sell to certified aluminium scrap smelter (95% energy saving).", "db_item_name": "Aluminium"},
-                    "brass": {"label": "Brass Scrap", "material": "Copper-Zinc alloy", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Separate from iron; sell to non-ferrous metal recycling yard.", "db_item_name": "Copper"},
-                    "bronze": {"label": "Bronze Scrap", "material": "Copper-Tin alloy", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Sell to specialised non-ferrous scrap dealer.", "db_item_name": "Copper"},
+                    "copper": {"label": "Copper Wire", "material": "Copper (Cu) – high purity scrap wire / conductor", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Highly valuable recyclable. Sort into shiny bare wire or heavy copper for maximum return.", "db_item_name": "Copper Wire"},
+                    "aluminium": {"label": "Aluminium Vessels", "material": "Aluminium (Al) or cast alloy scrap", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Clean of contaminants and sell to certified aluminium scrap smelter (95% energy saving).", "db_item_name": "Aluminium Vessels"},
+                    "aluminium_can": {"label": "Aluminium Cans", "material": "Thin-walled beverage/food aluminium can scrap", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Rinse clean and crush cans for recycling.", "db_item_name": "Aluminium Cans"},
+                    "brass": {"label": "Brass Taps", "material": "Copper-Zinc brass alloy fittings and taps", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Separate from iron; sell to non-ferrous metal recycling yard.", "db_item_name": "Brass Taps"},
+                    "bronze": {"label": "Bronze Scrap", "material": "Copper-Tin alloy", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Sell to specialised non-ferrous scrap dealer.", "db_item_name": "Brass Taps"},
                     "zinc": {"label": "Zinc Scrap", "material": "Zinc alloy castings", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Segregate from aluminium and recycle through non-ferrous scrap facilities.", "db_item_name": "Aluminium"},
                 },
             },
             "ferrous_metals": {
                 "label": "Ferrous Metals (Magnetic Scrap)",
                 "items": {
-                    "iron": {"label": "Iron Scrap", "material": "Cast or wrought iron scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Heavy melting scrap. Ensure dry storage to prevent rust oxidation.", "db_item_name": "Iron"},
-                    "steel": {"label": "Steel Scrap", "material": "Carbon or mild steel scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Sort into structural scrap or light scrap. 100% infinitely recyclable.", "db_item_name": "Steel"},
-                    "stainless_steel": {"label": "Stainless Steel", "material": "Austenitic steel (18% Cr, 8% Ni)", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Verify non-magnetic nature; premium value over standard ferrous scrap.", "db_item_name": "Steel"},
+                    "iron": {"label": "Iron Rods", "material": "Cast or wrought iron rod scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Heavy melting scrap. Ensure dry storage to prevent rust oxidation.", "db_item_name": "Iron Rods"},
+                    "iron_nails": {"label": "Iron Nails", "material": "Small iron nails, screws, and hardware fasteners", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Collect in dry container for ferrous melting.", "db_item_name": "Iron Nails"},
+                    "steel": {"label": "Steel Utensils", "material": "Carbon or stainless steel utensils and scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Sort into structural scrap or utensils. Infinitely recyclable.", "db_item_name": "Steel Utensils"},
+                    "stainless_steel": {"label": "Stainless Steel", "material": "Austenitic steel (18% Cr, 8% Ni)", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Verify non-magnetic nature; premium value over standard ferrous scrap.", "db_item_name": "Steel Utensils"},
                 },
             },
             "metal_forms": {
                 "label": "Metal Shapes & Wire",
                 "items": {
-                    "metal_wire": {"label": "Metal Wire Scrap", "material": "Drawn metal wire (copper, steel or aluminium)", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Bundle securely and identify base metal composition.", "db_item_name": "Copper"},
+                    "metal_wire": {"label": "Copper Wire", "material": "Drawn metal wire (copper, steel or aluminium)", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Bundle securely and identify base metal composition.", "db_item_name": "Copper Wire"},
                     "metal_sheet": {"label": "Metal Sheet Scrap", "material": "Rolled steel or aluminium sheet cuttings", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Stack flat for transport to scrap yard.", "db_item_name": "Steel"},
-                    "metal_container": {"label": "Metal Container / Can", "material": "Tin-plated steel or aluminium can", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Rinse clean and crush to reduce transport volume.", "db_item_name": "Steel"},
+                    "metal_container": {"label": "Aluminium Cans", "material": "Tin-plated steel or aluminium can", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Rinse clean and crush to reduce transport volume.", "db_item_name": "Aluminium Cans"},
                 },
             },
         },
@@ -175,8 +183,11 @@ TAXONOMY = {
             "plastic_containers": {
                 "label": "Bottles & Containers",
                 "items": {
-                    "plastic_bottle": {"label": "Plastic Bottle (PET)", "material": "Polyethylene Terephthalate (PET, Resin Code 1)", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Empty, rinse, remove non-PET caps, and compress for mechanical flaking.", "db_item_name": "Plastic"},
-                    "plastic_container": {"label": "Plastic Container (HDPE / PP)", "material": "High-Density Polyethylene or Polypropylene", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Wash residues thoroughly; pelletised into post-consumer resin.", "db_item_name": "Plastic"},
+                    "plastic_bottle": {"label": "Plastic Water Bottles", "material": "Polyethylene Terephthalate (PET, Resin Code 1)", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Empty, rinse, remove non-PET caps, and compress for mechanical flaking.", "db_item_name": "Plastic Water Bottles"},
+                    "plastic_container": {"label": "Plastic Containers", "material": "High-Density Polyethylene or Polypropylene", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Wash residues thoroughly; pelletised into post-consumer resin.", "db_item_name": "Plastic Containers"},
+                    "plastic_bucket": {"label": "Plastic Buckets", "material": "Rigid HDPE / PP molded bucket or tub", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Rinse dry before handing to hard-plastic recycler.", "db_item_name": "Plastic Buckets"},
+                    "plastic_chair": {"label": "Plastic Chairs", "material": "Molded polypropylene furniture scrap", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Stack or break cleanly for rigid plastic shredding.", "db_item_name": "Plastic Chairs"},
+                    "plastic_pipe": {"label": "Plastic Pipes", "material": "PVC / HDPE plumbing or conduit pipes", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Separate PVC from metal fittings before recycling.", "db_item_name": "Plastic Pipes"},
                 },
             },
             "plastic_packaging": {
@@ -202,11 +213,12 @@ TAXONOMY = {
             "paper_materials": {
                 "label": "Cardboard & Papers",
                 "items": {
-                    "cardboard": {"label": "Corrugated Cardboard / Box", "material": "Kraft unbleached corrugated fiberboard", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Flatten and bundle in dry area. Must be free of oil or grease.", "db_item_name": "paper"},
-                    "newspaper": {"label": "Newspaper", "material": "Mechanical wood pulp newsprint", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Bundle with twine for paper mill repulping.", "db_item_name": "paper"},
-                    "office_paper": {"label": "Office Paper", "material": "Bleached chemical wood pulp", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Shred confidential documents before recycling.", "db_item_name": "paper"},
-                    "paper_bundle": {"label": "Paper Bundle", "material": "Cellulose paper sheets and scrap bundles", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Bundle securely for paper mill repulping.", "db_item_name": "paper"},
-                    "book": {"label": "Books & Periodicals", "material": "Bound cellulose paper with adhesive spine", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Donate readable books; recycle damaged ones via paper pulping.", "db_item_name": "paper"},
+                    "cardboard": {"label": "Cardboard Boxes", "material": "Kraft unbleached corrugated fiberboard", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Flatten and bundle in dry area. Must be free of oil or grease.", "db_item_name": "Cardboard Boxes"},
+                    "paper_carton": {"label": "Paper Cartons", "material": "Paperboard cartons and folded box waste", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Flatten cleanly and keep dry for pulping.", "db_item_name": "Paper Cartons"},
+                    "newspaper": {"label": "Newspaper", "material": "Mechanical wood pulp newsprint", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Bundle with twine for paper mill repulping.", "db_item_name": "Newspaper"},
+                    "office_paper": {"label": "Used Notebooks", "material": "Bleached chemical wood pulp sheets and notebooks", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Keep dry and remove plastic spiral bindings before recycling.", "db_item_name": "Used Notebooks"},
+                    "paper_bundle": {"label": "Newspaper", "material": "Cellulose paper sheets and scrap bundles", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Bundle securely for paper mill repulping.", "db_item_name": "Newspaper"},
+                    "book": {"label": "Old Books", "material": "Bound cellulose paper with adhesive spine", "is_reusable": True, "handling_category": HANDLING_REUSABLE, "action": "Donate readable books; recycle damaged ones via paper pulping.", "db_item_name": "Old Books"},
                 },
             },
         },
@@ -225,8 +237,9 @@ TAXONOMY = {
             "glass_materials": {
                 "label": "Glass Containers & Scrap",
                 "items": {
-                    "glass_bottle": {"label": "Glass Bottle / Jar", "material": "Soda-lime silica glass (clear, amber or green)", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Rinse clean and segregate by colour (flint, amber, green) for cullet melting.", "db_item_name": "Plastic"},
-                    "window_glass": {"label": "Flat Window Glass", "material": "Float silica glass", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Handle with safety gloves; melt for fiberglass or insulation manufacturing.", "db_item_name": "Plastic"},
+                    "glass_bottle": {"label": "Glass Bottles", "material": "Soda-lime silica glass (clear, amber or green)", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Rinse clean and segregate by colour (flint, amber, green) for cullet melting.", "db_item_name": "Glass Bottles"},
+                    "glass_jar": {"label": "Glass Jars", "material": "Soda-lime glass jars and food containers", "is_reusable": True, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Remove metal lids and rinse before recycling.", "db_item_name": "Glass Jars"},
+                    "window_glass": {"label": "Glass Bottles", "material": "Float silica glass", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Handle with safety gloves; melt for fiberglass or insulation manufacturing.", "db_item_name": "Glass Bottles"},
                 },
             },
         },
@@ -245,7 +258,7 @@ TAXONOMY = {
             "rubber": {
                 "label": "Rubber",
                 "items": {
-                    "rubber_tyre": {"label": "Rubber Tyre / Scrap", "material": "Vulcanised synthetic and natural rubber with steel belt", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Shred into crumb rubber for road asphalt or playground surfacing.", "db_item_name": "Plastic"},
+                    "rubber_tyre": {"label": "Old Rubber Tyres", "material": "Vulcanised synthetic and natural rubber with steel belt", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Shred into crumb rubber for road asphalt or playground surfacing.", "db_item_name": "Old Rubber Tyres"},
                 },
             },
             "textile_wood": {
@@ -589,61 +602,124 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
     # 3. Extract physics & chromaticity features
     feats = extract_material_physics(img)
 
+    def _kw_match(kw, text):
+        return bool(re.search(r'\b' + re.escape(kw) + r'\b', text))
+
     MANUFACTURED_ELECTRONICS = {
         "laptop": ("electronic_waste", "computer_components", "laptop"),
         "notebook": ("electronic_waste", "computer_components", "laptop"),
+        "desktop computer": ("electronic_waste", "computer_components", "desktop"),
         "personal computer": ("electronic_waste", "computer_components", "desktop"),
-        "desktop": ("electronic_waste", "computer_components", "desktop"),
         "cellular telephone": ("electronic_waste", "mobile_devices", "mobile_phone"),
         "mobile phone": ("electronic_waste", "mobile_devices", "mobile_phone"),
         "cellphone": ("electronic_waste", "mobile_devices", "mobile_phone"),
-        "remote control": ("electronic_waste", "mobile_devices", "mobile_phone"),
+        "dial telephone": ("electronic_waste", "mobile_devices", "mobile_phone"),
+        "pay-phone": ("electronic_waste", "mobile_devices", "mobile_phone"),
         "hand-held computer": ("electronic_waste", "mobile_devices", "mobile_phone"),
         "television": ("electronic_waste", "peripherals", "television"),
-        "screen": ("electronic_waste", "peripherals", "monitor"),
+        "crt screen": ("electronic_waste", "peripherals", "monitor"),
         "monitor": ("electronic_waste", "peripherals", "monitor"),
         "computer keyboard": ("electronic_waste", "peripherals", "keyboard"),
+        "typewriter keyboard": ("electronic_waste", "peripherals", "keyboard"),
         "keyboard": ("electronic_waste", "peripherals", "keyboard"),
         "computer mouse": ("electronic_waste", "peripherals", "computer_mouse"),
         "mouse": ("electronic_waste", "peripherals", "computer_mouse"),
+        "hard disk": ("electronic_waste", "computer_components", "hard_disk"),
+        "hard disc": ("electronic_waste", "computer_components", "hard_disk"),
+        "fixed disk": ("electronic_waste", "computer_components", "hard_disk"),
+        "modem": ("electronic_waste", "power_networking", "router"),
+        "router": ("electronic_waste", "power_networking", "router"),
+        "printer": ("electronic_waste", "peripherals", "printer"),
+        "electric fan": ("electronic_waste", "peripherals", "electric_fan"),
+        "blower": ("electronic_waste", "peripherals", "electric_fan"),
+        "table lamp": ("electronic_waste", "peripherals", "led_bulb"),
+        "spotlight": ("electronic_waste", "peripherals", "led_bulb"),
+        "lampshade": ("electronic_waste", "peripherals", "led_bulb"),
+        "loudspeaker": ("electronic_waste", "audio_appliances", "headphones"),
+        "headphones": ("electronic_waste", "audio_appliances", "headphones"),
+        "earphones": ("electronic_waste", "audio_appliances", "earphones"),
+        "microphone": ("electronic_waste", "audio_appliances", "earphones"),
+        "ipod": ("electronic_waste", "mobile_devices", "mobile_phone"),
+        "remote control": ("electronic_waste", "mobile_devices", "mobile_phone"),
+        "cd player": ("electronic_waste", "audio_appliances", "speaker"),
+        "cassette player": ("electronic_waste", "audio_appliances", "speaker"),
+        "tape player": ("electronic_waste", "audio_appliances", "speaker"),
+        "radio": ("electronic_waste", "audio_appliances", "speaker"),
+        "microwave": ("electronic_waste", "audio_appliances", "electronic_appliance"),
+        "refrigerator": ("electronic_waste", "audio_appliances", "electronic_appliance"),
+        "washing machine": ("electronic_waste", "audio_appliances", "electronic_appliance"),
+        "dishwasher": ("electronic_waste", "audio_appliances", "electronic_appliance"),
+        "toaster": ("electronic_waste", "audio_appliances", "electronic_appliance"),
+        "vacuum cleaner": ("electronic_waste", "audio_appliances", "electronic_appliance"),
+        "smoothing iron": ("electronic_waste", "audio_appliances", "electronic_appliance"),
     }
+
+    EXCLUDED_SCREEN_TERMS = ("window screen", "fire screen", "fireguard")
 
     PAPER_KEYWORDS = {
         "envelope": ("paper_cardboard", "paper_materials", "office_paper"),
-        "binder, ring-binder": ("paper_cardboard", "paper_materials", "office_paper"),
+        "ring-binder": ("paper_cardboard", "paper_materials", "office_paper"),
         "binder": ("paper_cardboard", "paper_materials", "office_paper"),
-        "menu": ("paper_cardboard", "paper_materials", "office_paper"),
+        "menu": ("paper_cardboard", "paper_materials", "newspaper"),
         "paper towel": ("paper_cardboard", "paper_materials", "office_paper"),
         "toilet tissue": ("paper_cardboard", "paper_materials", "office_paper"),
+        "newspaper": ("paper_cardboard", "paper_materials", "newspaper"),
         "comic book": ("paper_cardboard", "paper_materials", "book"),
-        "bookshop, bookstore, bookstall": ("paper_cardboard", "paper_materials", "book"),
+        "bookshop": ("paper_cardboard", "paper_materials", "book"),
         "bookcase": ("paper_cardboard", "paper_materials", "book"),
         "book jacket": ("paper_cardboard", "paper_materials", "book"),
-        "carton": ("paper_cardboard", "paper_materials", "cardboard"),
+        "dust cover": ("paper_cardboard", "paper_materials", "book"),
+        "carton": ("paper_cardboard", "paper_materials", "paper_carton"),
         "packet": ("paper_cardboard", "paper_materials", "cardboard"),
         "paper knife": ("paper_cardboard", "paper_materials", "office_paper"),
     }
 
     CONTAINER_KEYWORDS = {
-        "vase": ("glass", "glass_materials", "glass_bottle"),
+        "vase": ("glass", "glass_materials", "glass_jar"),
+        "beaker": ("glass", "glass_materials", "glass_jar"),
+        "water jug": ("glass", "glass_materials", "glass_jar"),
+        "whiskey jug": ("glass", "glass_materials", "glass_jar"),
+        "pitcher": ("glass", "glass_materials", "glass_jar"),
         "beer glass": ("glass", "glass_materials", "glass_bottle"),
         "wine bottle": ("glass", "glass_materials", "glass_bottle"),
         "beer bottle": ("glass", "glass_materials", "glass_bottle"),
-        "pitcher": ("glass", "glass_materials", "glass_bottle"),
         "goblet": ("glass", "glass_materials", "glass_bottle"),
         "water bottle": ("plastic", "plastic_containers", "plastic_bottle"),
         "pop bottle": ("plastic", "plastic_containers", "plastic_bottle"),
-        "pill bottle": ("plastic", "plastic_containers", "plastic_bottle"),
+        "soda bottle": ("plastic", "plastic_containers", "plastic_bottle"),
+        "pill bottle": ("plastic", "plastic_containers", "plastic_container"),
+        "bucket": ("plastic", "plastic_containers", "plastic_bucket"),
+        "pail": ("plastic", "plastic_containers", "plastic_bucket"),
+        "folding chair": ("plastic", "plastic_containers", "plastic_chair"),
+        "rocking chair": ("plastic", "plastic_containers", "plastic_chair"),
+        "barber chair": ("plastic", "plastic_containers", "plastic_chair"),
+        "car wheel": ("other_materials", "rubber", "rubber_tyre"),
+        "tire": ("other_materials", "rubber", "rubber_tyre"),
+        "tyre": ("other_materials", "rubber", "rubber_tyre"),
     }
 
     METAL_CONTAINER_KEYWORDS = {
-        "ashcan": ("metal_scrap", "metal_forms", "metal_container"),
-        "trash can": ("metal_scrap", "metal_forms", "metal_container"),
-        "garbage can": ("metal_scrap", "metal_forms", "metal_container"),
-        "wastebin": ("metal_scrap", "metal_forms", "metal_container"),
-        "dustbin": ("metal_scrap", "metal_forms", "metal_container"),
-        "tin can": ("metal_scrap", "metal_forms", "metal_container"),
+        "ashcan": ("metal_scrap", "metal_forms", "aluminium_can"),
+        "trash can": ("metal_scrap", "metal_forms", "aluminium_can"),
+        "garbage can": ("metal_scrap", "metal_forms", "aluminium_can"),
+        "wastebin": ("metal_scrap", "metal_forms", "aluminium_can"),
+        "dustbin": ("metal_scrap", "metal_forms", "aluminium_can"),
+        "tin can": ("metal_scrap", "metal_forms", "aluminium_can"),
+        "milk can": ("metal_scrap", "metal_forms", "aluminium_can"),
         "can opener": ("metal_scrap", "metal_forms", "metal_container"),
+        "frying pan": ("metal_scrap", "ferrous_metals", "steel"),
+        "frypan": ("metal_scrap", "ferrous_metals", "steel"),
+        "skillet": ("metal_scrap", "ferrous_metals", "steel"),
+        "wok": ("metal_scrap", "ferrous_metals", "steel"),
+        "mixing bowl": ("metal_scrap", "ferrous_metals", "steel"),
+        "teapot": ("metal_scrap", "ferrous_metals", "steel"),
+        "ladle": ("metal_scrap", "ferrous_metals", "steel"),
+        "spatula": ("metal_scrap", "ferrous_metals", "steel"),
+        "strainer": ("metal_scrap", "ferrous_metals", "steel"),
+        "nail": ("metal_scrap", "ferrous_metals", "iron_nails"),
+        "screw": ("metal_scrap", "ferrous_metals", "iron_nails"),
+        "brass": ("metal_scrap", "non_ferrous_metals", "brass"),
+        "coil": ("metal_scrap", "non_ferrous_metals", "copper"),
     }
 
     matched_device = None
@@ -653,24 +729,24 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
 
     for lbl, prob in mb_ranked[:6]:
         lbl_lower = lbl.lower()
-        if not matched_device:
+        if not matched_device and not any(ex in lbl_lower for ex in EXCLUDED_SCREEN_TERMS):
             for kw, target in MANUFACTURED_ELECTRONICS.items():
-                if kw in lbl_lower and prob >= 0.18:
+                if _kw_match(kw, lbl_lower) and prob >= 0.16:
                     matched_device = (target, float(prob), lbl)
                     break
         if not matched_paper:
             for kw, target in PAPER_KEYWORDS.items():
-                if kw in lbl_lower and prob >= 0.12:
+                if _kw_match(kw, lbl_lower) and prob >= 0.12:
                     matched_paper = (target, float(prob), lbl)
                     break
         if not matched_container:
             for kw, target in CONTAINER_KEYWORDS.items():
-                if kw in lbl_lower and prob >= 0.20:
+                if _kw_match(kw, lbl_lower) and prob >= 0.18:
                     matched_container = (target, float(prob), lbl)
                     break
         if not matched_metal_can:
             for kw, target in METAL_CONTAINER_KEYWORDS.items():
-                if kw in lbl_lower and prob >= 0.30:
+                if _kw_match(kw, lbl_lower) and prob >= 0.22:
                     matched_metal_can = (target, float(prob), lbl)
                     break
 
@@ -1015,7 +1091,12 @@ def classify_image(image_path: str) -> dict:
 
         # For multi-component e-waste piles (like 2ed96ddf_e_waste.jpg), distinct circuit components are retained,
         # but single appliances (laptop, phone, monitor) remain single objects
-        is_single_device = primary_item in ("laptop", "mobile_phone", "television", "monitor", "keyboard", "computer_mouse")
+        is_single_device = primary_item in (
+            "laptop", "mobile_phone", "broken_smartphone", "desktop", "television",
+            "monitor", "keyboard", "computer_mouse", "printer", "electric_fan",
+            "led_bulb", "headphones", "earphones", "router", "hard_disk", "ram",
+            "charger", "laptop_charger"
+        )
         if primary["is_ewaste"] and not is_single_device and not verified_secondary and len(all_detections) > 1:
             for det in all_detections[1:]:
                 if det["is_ewaste"] and det.get("confidence", 0.0) >= 65.0:

@@ -229,6 +229,116 @@
   .urgency-high   { background: #ef4444; }
   .urgency-critical { background: #dc2626; animation: pulse 1s infinite; }
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── AI Agent Scanning Animation Card ─────────────────────── */
+  .ai-scan-card {
+    border: 1.5px solid #a7f3d0;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);
+    padding: 1.15rem;
+    box-shadow: 0 8px 24px -6px rgba(13, 150, 104, 0.18);
+  }
+  .ai-scan-thumb-wrap {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid #10b981;
+    background: #0f172a;
+    flex-shrink: 0;
+  }
+  .ai-scan-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.9;
+  }
+  .ai-scan-beam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #10b981, #34d399, transparent);
+    box-shadow: 0 0 12px 3px rgba(16, 185, 129, 0.75);
+    animation: aiScanBeam 1.6s ease-in-out infinite;
+  }
+  @keyframes aiScanBeam {
+    0% { top: 4%; }
+    50% { top: 92%; }
+    100% { top: 4%; }
+  }
+  .ai-agent-step {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: #64748b;
+    padding: 0.2rem 0;
+    transition: color 0.2s ease, font-weight 0.2s ease;
+  }
+  .ai-agent-step.active {
+    color: #065f46;
+    font-weight: 700;
+  }
+  .ai-agent-step.done {
+    color: #059669;
+  }
+  .ai-agent-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    flex-shrink: 0;
+  }
+  .ai-agent-step.active .ai-agent-dot {
+    background: #10b981;
+    animation: aiPulseOrb 0.9s ease-in-out infinite;
+  }
+  .ai-agent-step.done .ai-agent-dot {
+    background: #059669;
+  }
+  @keyframes aiPulseOrb {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+    50% { transform: scale(1.25); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  }
+
+  /* ── Quick Search Result Chips ────────────────────────────── */
+  .item-quick-chip {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #1e293b;
+    border-radius: 999px;
+    padding: 0.28rem 0.72rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .item-quick-chip:hover,
+  .item-quick-chip.selected {
+    background: #0d9668;
+    border-color: #0d9668;
+    color: #fff;
+  }
+
+  /* ── Live In-App Camera Shutter ───────────────────────────── */
+  .cam-shutter-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #10b981;
+    border: 4px solid #fff;
+    box-shadow: 0 0 0 3px #10b981, 0 8px 20px rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-size: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cam-shutter-btn:active {
+    transform: scale(0.92);
+  }
 </style>
 {% endblock %}
 
@@ -272,6 +382,29 @@
           </span>
         </div>
 
+        <!-- Search Bar & Category Filter Pills -->
+        <div class="mb-3">
+          <div class="input-group mb-2">
+            <span class="input-group-text bg-white border-end-0 text-muted">
+              <i class="bi bi-search"></i>
+            </span>
+            <input type="search" id="itemSearchInput" class="form-control border-start-0"
+                   placeholder="{{ _('Search items by name (English or ಕನ್ನಡ)...') }}"
+                   autocomplete="off" aria-label="Search scrap items">
+            <button type="button" class="btn btn-outline-secondary d-none" id="clearItemSearchBtn" title="Clear">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-dark rounded-pill item-cat-filter active" data-cat="all">{{ _('All Items') }}</button>
+            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill item-cat-filter" data-cat="E-Waste">{{ _('E-Waste') }}</button>
+            <button type="button" class="btn btn-sm btn-outline-success rounded-pill item-cat-filter" data-cat="General Scrap">{{ _('General Scrap') }}</button>
+            <span class="small text-muted ms-auto" id="itemMatchCount">{{ item_types|length }} {{ _('items found') }}</span>
+          </div>
+          <div id="itemQuickResults" class="d-flex flex-wrap gap-1 mt-2 d-none"></div>
+          <div id="itemNoMatchMsg" class="small text-danger mt-2 d-none">{{ _('No matching items found') }}</div>
+        </div>
+
         <div class="mb-0">
           <label for="itemTypeId" class="form-label-dash">
             {{ _('Item Category & Type') }} <span class="text-danger">*</span>
@@ -282,6 +415,7 @@
               <option value="{{ it.item_type_id }}"
                       data-item-name="{{ it.item_name }}"
                       data-category="{{ it.category_name }}"
+                      data-search-text="{{ (it.item_name ~ ' ' ~ _(it.item_name) ~ ' ' ~ it.category_name ~ ' ' ~ _(it.category_name))|lower }}"
                       {% if form_data.get('item_type_id')|string == it.item_type_id|string %}selected{% endif %}>
                 {{ _(it.item_name) }} ({{ _(it.category_name) }})
               </option>
@@ -324,8 +458,31 @@
               </button>
             </div>
           </div>
-          <input type="file" name="image" id="imageInput" class="d-none" accept=".png,.jpg,.jpeg,.webp">
-          <input type="file" id="cameraInput" class="d-none" accept="image/*" capture="environment">
+          <input type="file" name="image" id="imageInput" class="visually-hidden" accept=".png,.jpg,.jpeg,.webp">
+          <input type="file" id="cameraInput" class="visually-hidden" accept="image/*" capture="environment">
+        </div>
+      </div>
+
+      <!-- Animated AI Agents Scanning Card (shown while analyzing photo) -->
+      <div id="aiAnalyzingBox" class="ai-scan-card mb-4 d-none" aria-live="polite">
+        <div class="d-flex align-items-center gap-3">
+          <div class="ai-scan-thumb-wrap">
+            <img id="aiScanAnimThumb" alt="Scanning preview">
+            <div class="ai-scan-beam"></div>
+          </div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-bold text-success mb-1">
+              <span class="spinner-grow spinner-grow-sm me-1 text-success" role="status" aria-hidden="true"></span>
+              {{ _('AI Agents Analyzing...') }}
+            </div>
+            <div class="progress mb-2" style="height: 6px; border-radius: 99px;">
+              <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" id="aiScanProgressBar" style="width: 18%;"></div>
+            </div>
+            <div class="ai-agent-step" id="aiStep1"><span class="ai-agent-dot"></span><span>{{ _('Image Quality Check') }}</span></div>
+            <div class="ai-agent-step" id="aiStep2"><span class="ai-agent-dot"></span><span>{{ _('Object & Region Detection') }}</span></div>
+            <div class="ai-agent-step" id="aiStep3"><span class="ai-agent-dot"></span><span>{{ _('Material & E-Waste Classification') }}</span></div>
+            <div class="ai-agent-step" id="aiStep4"><span class="ai-agent-dot"></span><span>{{ _('Market Rate Estimation') }}</span></div>
+          </div>
         </div>
       </div>
 
@@ -512,11 +669,129 @@
     </div>
   </div>
 </form>
+
+<!-- Live In-App Camera Modal (opens camera directly instead of gallery) -->
+<div class="modal fade" id="liveCameraModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content bg-dark text-white rounded-4 overflow-hidden border-0 shadow-lg">
+      <div class="modal-header border-0 py-2 px-3">
+        <h6 class="modal-title fw-bold mb-0"><i class="bi bi-camera-video-fill text-success me-2"></i>{{ _('Live Camera') }}</h6>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-sm btn-outline-light rounded-pill" id="switchCameraBtn" title="{{ _('Switch Camera') }}">
+            <i class="bi bi-arrow-repeat"></i>
+          </button>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+        </div>
+      </div>
+      <div class="modal-body p-0 position-relative bg-black text-center">
+        <video id="liveCameraVideo" autoplay playsinline muted style="width: 100%; max-height: 62vh; object-fit: cover;"></video>
+        <canvas id="liveCameraCanvas" class="d-none"></canvas>
+      </div>
+      <div class="modal-footer border-0 justify-content-center py-3 bg-dark">
+        <button type="button" class="cam-shutter-btn" id="captureCameraFrameBtn" aria-label="{{ _('Capture Photo') }}">
+          <i class="bi bi-camera-fill"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-/* ─── Image Upload & Preview ───────────────────────────────── */
+/* ─── Item Search Bar & Category Filter ────────────────────── */
+const itemSearchInput    = document.getElementById('itemSearchInput');
+const clearItemSearchBtn = document.getElementById('clearItemSearchBtn');
+const itemTypeSelectRef  = document.getElementById('itemTypeId');
+const itemQuickResults   = document.getElementById('itemQuickResults');
+const itemNoMatchMsg     = document.getElementById('itemNoMatchMsg');
+const itemMatchCount     = document.getElementById('itemMatchCount');
+const itemCatButtons     = Array.from(document.querySelectorAll('.item-cat-filter'));
+const allItemOptions     = Array.from(itemTypeSelectRef.options)
+  .filter(opt => opt.value !== '')
+  .map(opt => ({
+    value: opt.value,
+    text: opt.text,
+    itemName: opt.dataset.itemName || '',
+    category: opt.dataset.category || '',
+    searchText: (opt.dataset.searchText || opt.text || '').toLowerCase(),
+  }));
+let activeItemCat = 'all';
+
+function applyItemSearchFilter() {
+  const query = (itemSearchInput.value || '').trim().toLowerCase();
+  if (clearItemSearchBtn) clearItemSearchBtn.classList.toggle('d-none', !query);
+
+  const currentVal = itemTypeSelectRef.value;
+  const filtered = allItemOptions.filter(it => {
+    const catOk = (activeItemCat === 'all') || (it.category === activeItemCat);
+    const qOk = !query || it.searchText.includes(query);
+    return catOk && qOk;
+  });
+
+  // Rebuild select options preserving current selection if matched
+  itemTypeSelectRef.innerHTML = '';
+  const placeholderOpt = document.createElement('option');
+  placeholderOpt.value = '';
+  placeholderOpt.textContent = "{{ _('-- Select scrap item type --') }}";
+  itemTypeSelectRef.appendChild(placeholderOpt);
+  filtered.forEach(it => {
+    const opt = document.createElement('option');
+    opt.value = it.value;
+    opt.textContent = it.text;
+    opt.dataset.itemName = it.itemName;
+    opt.dataset.category = it.category;
+    opt.dataset.searchText = it.searchText;
+    if (it.value === currentVal) opt.selected = true;
+    itemTypeSelectRef.appendChild(opt);
+  });
+
+  if (itemMatchCount) itemMatchCount.textContent = `${filtered.length} ${t('items found') || 'items found'}`;
+  if (itemNoMatchMsg) itemNoMatchMsg.classList.toggle('d-none', filtered.length > 0);
+
+  if (itemQuickResults) {
+    itemQuickResults.innerHTML = '';
+    if ((query || activeItemCat !== 'all') && filtered.length > 0) {
+      itemQuickResults.classList.remove('d-none');
+      filtered.slice(0, 12).forEach(it => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `item-quick-chip${it.value === itemTypeSelectRef.value ? ' selected' : ''}`;
+        chip.textContent = it.text.split(' (')[0];
+        chip.addEventListener('click', () => {
+          itemTypeSelectRef.value = it.value;
+          if (typeof updatePrice === 'function') updatePrice();
+          itemQuickResults.querySelectorAll('.item-quick-chip').forEach(c => c.classList.remove('selected'));
+          chip.classList.add('selected');
+        });
+        itemQuickResults.appendChild(chip);
+      });
+    } else {
+      itemQuickResults.classList.add('d-none');
+    }
+  }
+}
+
+if (itemSearchInput) {
+  itemSearchInput.addEventListener('input', applyItemSearchFilter);
+}
+if (clearItemSearchBtn) {
+  clearItemSearchBtn.addEventListener('click', () => {
+    itemSearchInput.value = '';
+    applyItemSearchFilter();
+    itemSearchInput.focus();
+  });
+}
+itemCatButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeItemCat = btn.dataset.cat || 'all';
+    itemCatButtons.forEach(b => b.classList.remove('active', 'btn-dark'));
+    btn.classList.add('active', 'btn-dark');
+    applyItemSearchFilter();
+  });
+});
+
+/* ─── Image Upload, Live Camera & Preview ──────────────────── */
 const uploadArea       = document.getElementById('uploadArea');
 const imageInput       = document.getElementById('imageInput');
 const cameraInput      = document.getElementById('cameraInput');
@@ -526,12 +801,93 @@ const uploadPrompt     = document.getElementById('uploadPrompt');
 const previewContainer = document.getElementById('previewContainer');
 const imagePreview     = document.getElementById('imagePreview');
 const removeImageBtn   = document.getElementById('removeImageBtn');
+const liveCamModalEl   = document.getElementById('liveCameraModal');
+const liveCamVideo     = document.getElementById('liveCameraVideo');
+const liveCamCanvas    = document.getElementById('liveCameraCanvas');
+const captureFrameBtn  = document.getElementById('captureCameraFrameBtn');
+const switchCamBtn     = document.getElementById('switchCameraBtn');
 let selectedImageFile  = null;
+let liveCamStream      = null;
+let currentFacingMode  = 'environment';
 
-if (takePhotoBtn && cameraInput) {
+function stopLiveCamera() {
+  if (liveCamStream) {
+    liveCamStream.getTracks().forEach(tr => { try { tr.stop(); } catch (_) {} });
+    liveCamStream = null;
+  }
+  if (liveCamVideo) liveCamVideo.srcObject = null;
+}
+
+async function openLiveCamera(facingMode) {
+  stopLiveCamera();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (cameraInput) cameraInput.click();
+    return;
+  }
+  try {
+    liveCamStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: facingMode || 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    if (liveCamVideo) {
+      liveCamVideo.srcObject = liveCamStream;
+      await liveCamVideo.play().catch(() => {});
+    }
+    if (liveCamModalEl && window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(liveCamModalEl).show();
+    }
+  } catch (_) {
+    // Graceful fallback to native camera capture input if permission denied / unavailable
+    if (cameraInput) cameraInput.click();
+  }
+}
+
+if (liveCamModalEl) {
+  liveCamModalEl.addEventListener('hidden.bs.modal', stopLiveCamera);
+}
+if (switchCamBtn) {
+  switchCamBtn.addEventListener('click', () => {
+    currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
+    openLiveCamera(currentFacingMode);
+  });
+}
+if (captureFrameBtn) {
+  captureFrameBtn.addEventListener('click', () => {
+    if (!liveCamVideo || !liveCamCanvas) return;
+    const vw = liveCamVideo.videoWidth || 640;
+    const vh = liveCamVideo.videoHeight || 480;
+    const maxDim = 1024;
+    let dw = vw, dh = vh;
+    if (Math.max(vw, vh) > maxDim) {
+      const ratio = maxDim / Math.max(vw, vh);
+      dw = Math.round(vw * ratio);
+      dh = Math.round(vh * ratio);
+    }
+    liveCamCanvas.width = dw;
+    liveCamCanvas.height = dh;
+    liveCamCanvas.getContext('2d').drawImage(liveCamVideo, 0, 0, dw, dh);
+    liveCamCanvas.toBlob(blob => {
+      if (!blob) return;
+      const file = new File([blob], `camera_scrap_${Date.now()}.jpg`, { type: 'image/jpeg' });
+      selectedImageFile = file;
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        imageInput.files = dt.files;
+      } catch (_) {}
+      stopLiveCamera();
+      if (liveCamModalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(liveCamModalEl).hide();
+      }
+      showPreview(file);
+    }, 'image/jpeg', 0.88);
+  });
+}
+
+if (takePhotoBtn) {
   takePhotoBtn.addEventListener('click', e => {
     e.stopPropagation();
-    cameraInput.click();
+    openLiveCamera(currentFacingMode);
   });
 }
 if (chooseFileBtn) {
@@ -664,11 +1020,52 @@ weightInput.addEventListener('input', updatePrice);
 conditionRadios.forEach(r => r.addEventListener('change', updatePrice));
 if (itemTypeSelect.value && weightInput.value) updatePrice();
 
-/* ─── AI Image Analysis Invocation ─────────────────────────── */
+/* ─── AI Image Analysis Invocation + Agent Animation ───────── */
 const analyseBtn     = document.getElementById('analyseBtn');
 const analyseSpinner = document.getElementById('analyseSpinner');
 const analyseBtnIcon = document.getElementById('analyseBtnIcon');
 const analyseBtnText = document.getElementById('analyseBtnText');
+const aiAnalyzingBox = document.getElementById('aiAnalyzingBox');
+const aiScanAnimThumb = document.getElementById('aiScanAnimThumb');
+const aiScanProgressBar = document.getElementById('aiScanProgressBar');
+let aiAnimTimer = null;
+
+function startAIScanAnimation() {
+  if (!aiAnalyzingBox) return;
+  if (aiScanAnimThumb && imagePreview.src) aiScanAnimThumb.src = imagePreview.src;
+  aiAnalyzingBox.classList.remove('d-none');
+  document.getElementById('aiResultPanel').style.display = 'none';
+  const stepIds = ['aiStep1', 'aiStep2', 'aiStep3', 'aiStep4'];
+  const widths = ['22%', '48%', '74%', '92%'];
+  stepIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('active', 'done');
+  });
+  let idx = 0;
+  function tick() {
+    stepIds.forEach((id, i) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (i < idx) { el.classList.remove('active'); el.classList.add('done'); }
+      else if (i === idx) { el.classList.add('active'); el.classList.remove('done'); }
+    });
+    if (aiScanProgressBar) aiScanProgressBar.style.width = widths[Math.min(idx, widths.length - 1)];
+    if (idx < stepIds.length - 1) idx++;
+  }
+  tick();
+  if (aiAnimTimer) clearInterval(aiAnimTimer);
+  aiAnimTimer = setInterval(tick, 480);
+}
+
+function stopAIScanAnimation() {
+  if (aiAnimTimer) { clearInterval(aiAnimTimer); aiAnimTimer = null; }
+  ['aiStep1', 'aiStep2', 'aiStep3', 'aiStep4'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('active'); el.classList.add('done'); }
+  });
+  if (aiScanProgressBar) aiScanProgressBar.style.width = '100%';
+  if (aiAnalyzingBox) aiAnalyzingBox.classList.add('d-none');
+}
 
 analyseBtn.addEventListener('click', runAIAnalysis);
 
@@ -680,6 +1077,7 @@ async function runAIAnalysis() {
   analyseSpinner.style.display = 'block';
   analyseBtnIcon.style.display = 'none';
   analyseBtnText.textContent   = t('Analysing…');
+  startAIScanAnimation();
 
   try {
     const formData = new FormData();
@@ -702,6 +1100,7 @@ async function runAIAnalysis() {
   } catch (err) {
     showAIError(t('Network connection issue contacting AI service.') || 'Network connection issue contacting AI service.');
   } finally {
+    stopAIScanAnimation();
     analyseBtn.disabled = false;
     analyseSpinner.style.display = 'none';
     analyseBtnIcon.style.display = 'inline';
@@ -857,18 +1256,48 @@ function selectObjectAtIndex(idx) {
 }
 
 function prefillForm(primary) {
+  // Reset search/category filter so the full 50-item catalog is available for exact matching
+  if (typeof itemSearchInput !== 'undefined' && itemSearchInput && itemSearchInput.value) {
+    itemSearchInput.value = '';
+  }
+  activeItemCat = 'all';
+  itemCatButtons.forEach(b => {
+    const isAll = (b.dataset.cat === 'all');
+    b.classList.toggle('active', isAll);
+    b.classList.toggle('btn-dark', isAll);
+  });
+  applyItemSearchFilter();
+
   const sel = document.getElementById('itemTypeId');
   const dbName = (primary.db_item_name || '').trim().toLowerCase();
   let matched = false;
 
+  // Pass 1: strict exact canonical name match (prevents "Laptop" matching "Laptop Charger", etc.)
   for (let i = 0; i < sel.options.length; i++) {
     const opt = sel.options[i];
     const canonicalName = (opt.dataset.itemName || '').trim().toLowerCase();
-    const optText = opt.text.toLowerCase();
-    if (dbName && (canonicalName === dbName || canonicalName.includes(dbName) || optText.includes(dbName))) {
+    if (dbName && canonicalName === dbName) {
       sel.selectedIndex = i;
       matched = true;
       break;
+    }
+  }
+  // Pass 2: word-boundary fallback if no exact canonical match exists
+  if (!matched && dbName) {
+    let bestIdx = -1, bestLen = 0;
+    const escaped = dbName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`\\b${escaped}\\b`, 'i');
+    for (let i = 0; i < sel.options.length; i++) {
+      const opt = sel.options[i];
+      const canonicalName = (opt.dataset.itemName || '').trim();
+      if (canonicalName && re.test(canonicalName) && canonicalName.length > bestLen) {
+        bestIdx = i;
+        bestLen = canonicalName.length;
+      }
+    }
+    if (bestIdx >= 0) {
+      sel.selectedIndex = bestIdx;
+      matched = true;
     }
   }
 

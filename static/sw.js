@@ -1,5 +1,5 @@
-/* EcoScrap Service Worker v6 — Fast Stale-While-Revalidate + Resilient Auto-Reconnect */
-const CACHE_NAME = 'ecoscrap-shell-v6';
+/* EcoScrap Service Worker v7 — 50 Materials, Live Camera, AI Animation & Fast Reconnect */
+const CACHE_NAME = 'ecoscrap-shell-v7';
 
 const CORE_ASSETS = [
   '/static/vendor/bootstrap.min.css',

@@ -83,6 +83,234 @@
       "category_id": 1,
       "item_name": "Silicon",
       "description": "Silicon wafers, semiconductor chips and silicon scrap."
+    },
+    {
+      "item_type_id": 13,
+      "category_id": 2,
+      "item_name": "Newspaper",
+      "description": "Old newspapers and newsprint scrap (raddi)."
+    },
+    {
+      "item_type_id": 14,
+      "category_id": 2,
+      "item_name": "Old Books",
+      "description": "Used books, magazines, and printed reading material."
+    },
+    {
+      "item_type_id": 15,
+      "category_id": 2,
+      "item_name": "Used Notebooks",
+      "description": "School/college notebooks and writing pads."
+    },
+    {
+      "item_type_id": 16,
+      "category_id": 2,
+      "item_name": "Cardboard Boxes",
+      "description": "Corrugated shipping and packaging cardboard boxes."
+    },
+    {
+      "item_type_id": 17,
+      "category_id": 2,
+      "item_name": "Paper Cartons",
+      "description": "Paperboard cartons and folded packaging waste."
+    },
+    {
+      "item_type_id": 18,
+      "category_id": 2,
+      "item_name": "Plastic Water Bottles",
+      "description": "Clean PET water and beverage bottles."
+    },
+    {
+      "item_type_id": 19,
+      "category_id": 2,
+      "item_name": "Plastic Containers",
+      "description": "HDPE/PP food, shampoo, and household plastic containers."
+    },
+    {
+      "item_type_id": 20,
+      "category_id": 2,
+      "item_name": "Plastic Buckets",
+      "description": "Rigid plastic buckets, mugs, and tubs."
+    },
+    {
+      "item_type_id": 21,
+      "category_id": 2,
+      "item_name": "Plastic Chairs",
+      "description": "Molded plastic chairs and stools."
+    },
+    {
+      "item_type_id": 22,
+      "category_id": 2,
+      "item_name": "Plastic Pipes",
+      "description": "PVC/HDPE plumbing and conduit plastic pipes."
+    },
+    {
+      "item_type_id": 23,
+      "category_id": 2,
+      "item_name": "Iron Rods",
+      "description": "Construction iron rods, bars, and heavy iron scrap."
+    },
+    {
+      "item_type_id": 24,
+      "category_id": 2,
+      "item_name": "Iron Nails",
+      "description": "Iron nails, bolts, screws, and small hardware scrap."
+    },
+    {
+      "item_type_id": 25,
+      "category_id": 2,
+      "item_name": "Steel Utensils",
+      "description": "Stainless steel kitchenware, pots, and utensils."
+    },
+    {
+      "item_type_id": 26,
+      "category_id": 2,
+      "item_name": "Aluminium Cans",
+      "description": "Beverage and food aluminium scrap cans."
+    },
+    {
+      "item_type_id": 27,
+      "category_id": 2,
+      "item_name": "Aluminium Vessels",
+      "description": "Aluminium cooking vessels, trays, and sheets."
+    },
+    {
+      "item_type_id": 28,
+      "category_id": 2,
+      "item_name": "Copper Wire",
+      "description": "Scrap copper electrical wire and winding coils."
+    },
+    {
+      "item_type_id": 29,
+      "category_id": 2,
+      "item_name": "Brass Taps",
+      "description": "Brass water taps, valves, and plumbing fittings."
+    },
+    {
+      "item_type_id": 30,
+      "category_id": 2,
+      "item_name": "Glass Bottles",
+      "description": "Recyclable clear, amber, and green glass bottles."
+    },
+    {
+      "item_type_id": 31,
+      "category_id": 2,
+      "item_name": "Glass Jars",
+      "description": "Food and kitchen recyclable glass jars."
+    },
+    {
+      "item_type_id": 32,
+      "category_id": 2,
+      "item_name": "Old Rubber Tyres",
+      "description": "Used vehicle rubber tyres and scrap tubes."
+    },
+    {
+      "item_type_id": 33,
+      "category_id": 1,
+      "item_name": "Old Mobile Phone",
+      "description": "Used or outdated mobile phones and feature phones."
+    },
+    {
+      "item_type_id": 34,
+      "category_id": 1,
+      "item_name": "Broken Smartphone",
+      "description": "Cracked-screen or non-working smartphone devices."
+    },
+    {
+      "item_type_id": 35,
+      "category_id": 1,
+      "item_name": "Desktop Computer",
+      "description": "Desktop CPU towers and full office PC units."
+    },
+    {
+      "item_type_id": 36,
+      "category_id": 1,
+      "item_name": "Computer Monitor",
+      "description": "LCD, LED, or CRT computer monitor screens."
+    },
+    {
+      "item_type_id": 37,
+      "category_id": 1,
+      "item_name": "Computer Keyboard",
+      "description": "Wired or wireless computer keyboards."
+    },
+    {
+      "item_type_id": 38,
+      "category_id": 1,
+      "item_name": "Computer Mouse",
+      "description": "Optical or wireless computer mouse devices."
+    },
+    {
+      "item_type_id": 39,
+      "category_id": 1,
+      "item_name": "RAM Module",
+      "description": "Desktop or laptop RAM memory modules."
+    },
+    {
+      "item_type_id": 40,
+      "category_id": 1,
+      "item_name": "Hard Disk Drive",
+      "description": "Internal or external HDD storage drives."
+    },
+    {
+      "item_type_id": 41,
+      "category_id": 1,
+      "item_name": "Mobile Charger",
+      "description": "Smartphone wall chargers and USB power adapters."
+    },
+    {
+      "item_type_id": 42,
+      "category_id": 1,
+      "item_name": "Laptop Charger",
+      "description": "Laptop power adapter bricks and DC cords."
+    },
+    {
+      "item_type_id": 43,
+      "category_id": 1,
+      "item_name": "USB Cable",
+      "description": "USB, HDMI, data, and charging cables."
+    },
+    {
+      "item_type_id": 44,
+      "category_id": 1,
+      "item_name": "Earphones",
+      "description": "Wired or wireless earphones and earbuds."
+    },
+    {
+      "item_type_id": 45,
+      "category_id": 1,
+      "item_name": "Headphones",
+      "description": "Over-ear and on-ear headphones and headsets."
+    },
+    {
+      "item_type_id": 46,
+      "category_id": 1,
+      "item_name": "Television",
+      "description": "LED, LCD, or CRT television sets."
+    },
+    {
+      "item_type_id": 47,
+      "category_id": 1,
+      "item_name": "Wi-Fi Router",
+      "description": "Wireless routers, modems, and networking devices."
+    },
+    {
+      "item_type_id": 48,
+      "category_id": 1,
+      "item_name": "Printer",
+      "description": "Inkjet, laser, or multifunction printers and scanners."
+    },
+    {
+      "item_type_id": 49,
+      "category_id": 1,
+      "item_name": "Electric Fan",
+      "description": "Ceiling, table, or pedestal electric fans."
+    },
+    {
+      "item_type_id": 50,
+      "category_id": 1,
+      "item_name": "LED Bulb",
+      "description": "Scrap LED bulbs and electronic lighting modules."
     }
   ],
   "price_rates": [
@@ -372,6 +600,918 @@
       "condition_grade": "poor",
       "rate_per_kg": "65.00",
       "valid_from": "2026-12-19",
+      "is_active": 1
+    },
+    {
+      "rate_id": 37,
+      "item_type_id": 13,
+      "condition_grade": "good",
+      "rate_per_kg": "16.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 38,
+      "item_type_id": 13,
+      "condition_grade": "fair",
+      "rate_per_kg": "12.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 39,
+      "item_type_id": 13,
+      "condition_grade": "poor",
+      "rate_per_kg": "8.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 40,
+      "item_type_id": 14,
+      "condition_grade": "good",
+      "rate_per_kg": "15.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 41,
+      "item_type_id": 14,
+      "condition_grade": "fair",
+      "rate_per_kg": "11.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 42,
+      "item_type_id": 14,
+      "condition_grade": "poor",
+      "rate_per_kg": "7.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 43,
+      "item_type_id": 15,
+      "condition_grade": "good",
+      "rate_per_kg": "14.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 44,
+      "item_type_id": 15,
+      "condition_grade": "fair",
+      "rate_per_kg": "10.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 45,
+      "item_type_id": 15,
+      "condition_grade": "poor",
+      "rate_per_kg": "6.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 46,
+      "item_type_id": 16,
+      "condition_grade": "good",
+      "rate_per_kg": "11.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 47,
+      "item_type_id": 16,
+      "condition_grade": "fair",
+      "rate_per_kg": "8.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 48,
+      "item_type_id": 16,
+      "condition_grade": "poor",
+      "rate_per_kg": "5.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 49,
+      "item_type_id": 17,
+      "condition_grade": "good",
+      "rate_per_kg": "10.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 50,
+      "item_type_id": 17,
+      "condition_grade": "fair",
+      "rate_per_kg": "7.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 51,
+      "item_type_id": 17,
+      "condition_grade": "poor",
+      "rate_per_kg": "4.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 52,
+      "item_type_id": 18,
+      "condition_grade": "good",
+      "rate_per_kg": "18.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 53,
+      "item_type_id": 18,
+      "condition_grade": "fair",
+      "rate_per_kg": "12.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 54,
+      "item_type_id": 18,
+      "condition_grade": "poor",
+      "rate_per_kg": "7.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 55,
+      "item_type_id": 19,
+      "condition_grade": "good",
+      "rate_per_kg": "22.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 56,
+      "item_type_id": 19,
+      "condition_grade": "fair",
+      "rate_per_kg": "15.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 57,
+      "item_type_id": 19,
+      "condition_grade": "poor",
+      "rate_per_kg": "9.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 58,
+      "item_type_id": 20,
+      "condition_grade": "good",
+      "rate_per_kg": "20.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 59,
+      "item_type_id": 20,
+      "condition_grade": "fair",
+      "rate_per_kg": "14.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 60,
+      "item_type_id": 20,
+      "condition_grade": "poor",
+      "rate_per_kg": "8.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 61,
+      "item_type_id": 21,
+      "condition_grade": "good",
+      "rate_per_kg": "24.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 62,
+      "item_type_id": 21,
+      "condition_grade": "fair",
+      "rate_per_kg": "16.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 63,
+      "item_type_id": 21,
+      "condition_grade": "poor",
+      "rate_per_kg": "10.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 64,
+      "item_type_id": 22,
+      "condition_grade": "good",
+      "rate_per_kg": "26.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 65,
+      "item_type_id": 22,
+      "condition_grade": "fair",
+      "rate_per_kg": "18.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 66,
+      "item_type_id": 22,
+      "condition_grade": "poor",
+      "rate_per_kg": "11.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 67,
+      "item_type_id": 23,
+      "condition_grade": "good",
+      "rate_per_kg": "34.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 68,
+      "item_type_id": 23,
+      "condition_grade": "fair",
+      "rate_per_kg": "28.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 69,
+      "item_type_id": 23,
+      "condition_grade": "poor",
+      "rate_per_kg": "22.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 70,
+      "item_type_id": 24,
+      "condition_grade": "good",
+      "rate_per_kg": "30.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 71,
+      "item_type_id": 24,
+      "condition_grade": "fair",
+      "rate_per_kg": "24.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 72,
+      "item_type_id": 24,
+      "condition_grade": "poor",
+      "rate_per_kg": "18.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 73,
+      "item_type_id": 25,
+      "condition_grade": "good",
+      "rate_per_kg": "62.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 74,
+      "item_type_id": 25,
+      "condition_grade": "fair",
+      "rate_per_kg": "48.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 75,
+      "item_type_id": 25,
+      "condition_grade": "poor",
+      "rate_per_kg": "34.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 76,
+      "item_type_id": 26,
+      "condition_grade": "good",
+      "rate_per_kg": "160.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 77,
+      "item_type_id": 26,
+      "condition_grade": "fair",
+      "rate_per_kg": "130.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 78,
+      "item_type_id": 26,
+      "condition_grade": "poor",
+      "rate_per_kg": "95.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 79,
+      "item_type_id": 27,
+      "condition_grade": "good",
+      "rate_per_kg": "195.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 80,
+      "item_type_id": 27,
+      "condition_grade": "fair",
+      "rate_per_kg": "155.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 81,
+      "item_type_id": 27,
+      "condition_grade": "poor",
+      "rate_per_kg": "115.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 82,
+      "item_type_id": 28,
+      "condition_grade": "good",
+      "rate_per_kg": "820.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 83,
+      "item_type_id": 28,
+      "condition_grade": "fair",
+      "rate_per_kg": "660.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 84,
+      "item_type_id": 28,
+      "condition_grade": "poor",
+      "rate_per_kg": "480.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 85,
+      "item_type_id": 29,
+      "condition_grade": "good",
+      "rate_per_kg": "480.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 86,
+      "item_type_id": 29,
+      "condition_grade": "fair",
+      "rate_per_kg": "390.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 87,
+      "item_type_id": 29,
+      "condition_grade": "poor",
+      "rate_per_kg": "300.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 88,
+      "item_type_id": 30,
+      "condition_grade": "good",
+      "rate_per_kg": "6.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 89,
+      "item_type_id": 30,
+      "condition_grade": "fair",
+      "rate_per_kg": "4.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 90,
+      "item_type_id": 30,
+      "condition_grade": "poor",
+      "rate_per_kg": "2.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 91,
+      "item_type_id": 31,
+      "condition_grade": "good",
+      "rate_per_kg": "7.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 92,
+      "item_type_id": 31,
+      "condition_grade": "fair",
+      "rate_per_kg": "4.50",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 93,
+      "item_type_id": 31,
+      "condition_grade": "poor",
+      "rate_per_kg": "2.50",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 94,
+      "item_type_id": 32,
+      "condition_grade": "good",
+      "rate_per_kg": "12.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 95,
+      "item_type_id": 32,
+      "condition_grade": "fair",
+      "rate_per_kg": "8.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 96,
+      "item_type_id": 32,
+      "condition_grade": "poor",
+      "rate_per_kg": "4.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 97,
+      "item_type_id": 33,
+      "condition_grade": "good",
+      "rate_per_kg": "320.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 98,
+      "item_type_id": 33,
+      "condition_grade": "fair",
+      "rate_per_kg": "200.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 99,
+      "item_type_id": 33,
+      "condition_grade": "poor",
+      "rate_per_kg": "110.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 100,
+      "item_type_id": 34,
+      "condition_grade": "good",
+      "rate_per_kg": "180.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 101,
+      "item_type_id": 34,
+      "condition_grade": "fair",
+      "rate_per_kg": "120.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 102,
+      "item_type_id": 34,
+      "condition_grade": "poor",
+      "rate_per_kg": "70.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 103,
+      "item_type_id": 35,
+      "condition_grade": "good",
+      "rate_per_kg": "220.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 104,
+      "item_type_id": 35,
+      "condition_grade": "fair",
+      "rate_per_kg": "145.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 105,
+      "item_type_id": 35,
+      "condition_grade": "poor",
+      "rate_per_kg": "85.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 106,
+      "item_type_id": 36,
+      "condition_grade": "good",
+      "rate_per_kg": "120.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 107,
+      "item_type_id": 36,
+      "condition_grade": "fair",
+      "rate_per_kg": "75.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 108,
+      "item_type_id": 36,
+      "condition_grade": "poor",
+      "rate_per_kg": "40.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 109,
+      "item_type_id": 37,
+      "condition_grade": "good",
+      "rate_per_kg": "45.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 110,
+      "item_type_id": 37,
+      "condition_grade": "fair",
+      "rate_per_kg": "30.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 111,
+      "item_type_id": 37,
+      "condition_grade": "poor",
+      "rate_per_kg": "18.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 112,
+      "item_type_id": 38,
+      "condition_grade": "good",
+      "rate_per_kg": "50.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 113,
+      "item_type_id": 38,
+      "condition_grade": "fair",
+      "rate_per_kg": "32.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 114,
+      "item_type_id": 38,
+      "condition_grade": "poor",
+      "rate_per_kg": "18.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 115,
+      "item_type_id": 39,
+      "condition_grade": "good",
+      "rate_per_kg": "1200.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 116,
+      "item_type_id": 39,
+      "condition_grade": "fair",
+      "rate_per_kg": "850.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 117,
+      "item_type_id": 39,
+      "condition_grade": "poor",
+      "rate_per_kg": "500.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 118,
+      "item_type_id": 40,
+      "condition_grade": "good",
+      "rate_per_kg": "280.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 119,
+      "item_type_id": 40,
+      "condition_grade": "fair",
+      "rate_per_kg": "190.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 120,
+      "item_type_id": 40,
+      "condition_grade": "poor",
+      "rate_per_kg": "110.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 121,
+      "item_type_id": 41,
+      "condition_grade": "good",
+      "rate_per_kg": "90.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 122,
+      "item_type_id": 41,
+      "condition_grade": "fair",
+      "rate_per_kg": "55.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 123,
+      "item_type_id": 41,
+      "condition_grade": "poor",
+      "rate_per_kg": "30.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 124,
+      "item_type_id": 42,
+      "condition_grade": "good",
+      "rate_per_kg": "140.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 125,
+      "item_type_id": 42,
+      "condition_grade": "fair",
+      "rate_per_kg": "90.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 126,
+      "item_type_id": 42,
+      "condition_grade": "poor",
+      "rate_per_kg": "50.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 127,
+      "item_type_id": 43,
+      "condition_grade": "good",
+      "rate_per_kg": "150.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 128,
+      "item_type_id": 43,
+      "condition_grade": "fair",
+      "rate_per_kg": "100.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 129,
+      "item_type_id": 43,
+      "condition_grade": "poor",
+      "rate_per_kg": "55.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 130,
+      "item_type_id": 44,
+      "condition_grade": "good",
+      "rate_per_kg": "120.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 131,
+      "item_type_id": 44,
+      "condition_grade": "fair",
+      "rate_per_kg": "75.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 132,
+      "item_type_id": 44,
+      "condition_grade": "poor",
+      "rate_per_kg": "40.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 133,
+      "item_type_id": 45,
+      "condition_grade": "good",
+      "rate_per_kg": "140.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 134,
+      "item_type_id": 45,
+      "condition_grade": "fair",
+      "rate_per_kg": "90.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 135,
+      "item_type_id": 45,
+      "condition_grade": "poor",
+      "rate_per_kg": "50.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 136,
+      "item_type_id": 46,
+      "condition_grade": "good",
+      "rate_per_kg": "150.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 137,
+      "item_type_id": 46,
+      "condition_grade": "fair",
+      "rate_per_kg": "95.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 138,
+      "item_type_id": 46,
+      "condition_grade": "poor",
+      "rate_per_kg": "50.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 139,
+      "item_type_id": 47,
+      "condition_grade": "good",
+      "rate_per_kg": "180.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 140,
+      "item_type_id": 47,
+      "condition_grade": "fair",
+      "rate_per_kg": "115.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 141,
+      "item_type_id": 47,
+      "condition_grade": "poor",
+      "rate_per_kg": "60.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 142,
+      "item_type_id": 48,
+      "condition_grade": "good",
+      "rate_per_kg": "65.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 143,
+      "item_type_id": 48,
+      "condition_grade": "fair",
+      "rate_per_kg": "40.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 144,
+      "item_type_id": 48,
+      "condition_grade": "poor",
+      "rate_per_kg": "22.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 145,
+      "item_type_id": 49,
+      "condition_grade": "good",
+      "rate_per_kg": "95.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 146,
+      "item_type_id": 49,
+      "condition_grade": "fair",
+      "rate_per_kg": "65.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 147,
+      "item_type_id": 49,
+      "condition_grade": "poor",
+      "rate_per_kg": "35.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 148,
+      "item_type_id": 50,
+      "condition_grade": "good",
+      "rate_per_kg": "28.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 149,
+      "item_type_id": 50,
+      "condition_grade": "fair",
+      "rate_per_kg": "18.00",
+      "valid_from": "2026-12-20",
+      "is_active": 1
+    },
+    {
+      "rate_id": 150,
+      "item_type_id": 50,
+      "condition_grade": "poor",
+      "rate_per_kg": "10.00",
+      "valid_from": "2026-12-20",
       "is_active": 1
     }
   ]
