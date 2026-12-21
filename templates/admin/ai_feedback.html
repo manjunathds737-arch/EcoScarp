@@ -1,0 +1,96 @@
+{% extends 'dashboard_base.html' %}
+{% block title %}{{ _('AI Feedback Review Queue') }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-muted">{{ _('Admin') }}</span>
+<i class="bi bi-chevron-right small mx-1 text-muted"></i>
+<span class="fw-semibold">{{ _('AI Feedback') }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ _('AI Feedback Review Queue') }}</h1>
+    <p class="page-subtitle">{{ _('Review seller confirmations and corrections before adding images to future retraining datasets.') }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('admin.ai_feedback', status='pending_review') }}" class="btn btn-sm {% if status_filter == 'pending_review' %}btn-warning{% else %}btn-outline-warning{% endif %}">{{ _('Pending Review') }} ({{ counts.pending_review }})</a>
+    <a href="{{ url_for('admin.ai_feedback', status='approved') }}" class="btn btn-sm {% if status_filter == 'approved' %}btn-success{% else %}btn-outline-success{% endif %}">{{ _('Approved') }} ({{ counts.approved }})</a>
+    <a href="{{ url_for('admin.ai_feedback', status='rejected') }}" class="btn btn-sm {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-danger{% endif %}">{{ _('Rejected') }} ({{ counts.rejected }})</a>
+    <a href="{{ url_for('admin.ai_feedback') }}" class="btn btn-sm {% if not status_filter %}btn-dark{% else %}btn-outline-dark{% endif %}">{{ _('All') }}</a>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light">
+        <tr>
+          <th>{{ _('Image') }}</th>
+          <th>{{ _('Predicted') }}</th>
+          <th>{{ _('Seller Selected') }}</th>
+          <th>{{ _('Action') }}</th>
+          <th>{{ _('Confidence') }}</th>
+          <th>{{ _('Model') }}</th>
+          <th>{{ _('Status') }}</th>
+          <th>{{ _('Review') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in records %}
+        <tr>
+          <td>
+            {% if row.image_path %}
+              <img src="{{ url_for('static', filename=row.image_path) }}" alt="Feedback image" width="56" height="56" class="rounded border object-fit-cover">
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="fw-semibold">{{ row.predicted_class or _('Unknown') }}</div>
+            <div class="text-muted">{{ row.predicted_category or '' }}</div>
+          </td>
+          <td class="fw-semibold text-primary">{{ row.seller_confirmed_class }}</td>
+          <td>
+            {% if row.user_action == 'corrected' %}
+              <span class="badge bg-danger-subtle text-danger border">{{ _('Corrected') }}</span>
+            {% elif row.user_action == 'confirmed' %}
+              <span class="badge bg-success-subtle text-success border">{{ _('Confirmed') }}</span>
+            {% else %}
+              <span class="badge bg-secondary-subtle text-secondary border">{{ _('Manual Fallback') }}</span>
+            {% endif %}
+          </td>
+          <td>{{ "%.1f%%"|format(row.prediction_confidence) if row.prediction_confidence is not none else '—' }}</td>
+          <td><code class="small">{{ row.model_version or '—' }}</code></td>
+          <td>
+            {% if row.review_status == 'approved' %}
+              <span class="badge bg-success">{{ _('Approved') }}</span>
+            {% elif row.review_status == 'rejected' %}
+              <span class="badge bg-danger">{{ _('Rejected') }}</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">{{ _('Pending Review') }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <form method="POST" action="{{ url_for('admin.review_ai_feedback', feedback_id=row.feedback_id) }}">
+                <input type="hidden" name="decision" value="approved">
+                <button type="submit" class="btn btn-sm btn-outline-success" title="{{ _('Approve for Retraining') }}"><i class="bi bi-check-lg"></i></button>
+              </form>
+              <form method="POST" action="{{ url_for('admin.review_ai_feedback', feedback_id=row.feedback_id) }}">
+                <input type="hidden" name="decision" value="rejected">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ _('Reject') }}"><i class="bi bi-x-lg"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-4">{{ _('No AI feedback entries found.') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,632 @@
+{
+  "model_version": "ecoscrap-v2-siglip-hybrid-50cls",
+  "held_out_test_count": 109,
+  "held_out_classes_tested": 49,
+  "overall_exact_accuracy": 0.5596,
+  "accepted_precision": 0.8841,
+  "accepted_coverage": 0.633,
+  "macro_precision": 0.6918,
+  "macro_recall": 0.5629,
+  "macro_f1": 0.6046,
+  "ood_total": 15,
+  "ood_rejected": 15,
+  "super_category_confusion_matrix": {
+    "Electronic Waste": {
+      "Electronic Waste": 49,
+      "General Scrap": 1,
+      "Manual Verification Required": 19
+    },
+    "General Scrap": {
+      "Electronic Waste": 0,
+      "General Scrap": 19,
+      "Manual Verification Required": 21
+    },
+    "Manual Verification Required": {
+      "Electronic Waste": 0,
+      "General Scrap": 0,
+      "Manual Verification Required": 0
+    }
+  },
+  "per_class_metrics": {
+    "aluminium_can": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "aluminium_vessel": {
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "support": 2
+    },
+    "brass_tap": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "cardboard": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "cfl_bulb": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "computer_keyboard": {
+      "precision": 0.3333,
+      "recall": 0.3333,
+      "f1": 0.3333,
+      "support": 3
+    },
+    "computer_monitor": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "computer_mouse": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "copper_wire": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "desktop_computer": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 4
+    },
+    "digital_wristwatch": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "earbuds_charging_case": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "earphones": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "electric_fan": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "electric_iron": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "electric_kettle": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 4
+    },
+    "glass_bottle": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "glass_jar": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "hard_disk_drive": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "headphones": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "iron_nails": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "iron_rod": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "laptop": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "laptop_charger": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "led_bulb": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "mixer_grinder": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "mobile_charger": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "mobile_phone": {
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889,
+      "support": 4
+    },
+    "motherboard": {
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1": 0.6667,
+      "support": 4
+    },
+    "newspaper": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "old_books": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "paper_carton": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "plastic_bucket": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "plastic_chair": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "plastic_container": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "plastic_pipe": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "plastic_water_bottle": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "printer": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "ram_module": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    },
+    "rubber_tyre": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "smartphone": {
+      "precision": 0.6667,
+      "recall": 0.5,
+      "f1": 0.5714,
+      "support": 4
+    },
+    "smartwatch": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "ssd": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "steel_utensils": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2
+    },
+    "television": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "tube_light": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "used_notebooks": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "wifi_router": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "wireless_earbuds": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "support": 2
+    }
+  },
+  "repo_benchmarks": [
+    {
+      "file": "bulb.jpeg",
+      "actual": "led_bulb",
+      "expected_category": "Electronic Waste",
+      "predicted": "LED Bulb",
+      "predicted_slug": "led_bulb",
+      "predicted_category": "Electronic Waste",
+      "confidence": 14.0,
+      "is_confident": true,
+      "detector_boxes": 1,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "PASS"
+    },
+    {
+      "file": "test_images/01_motherboard.jpg",
+      "actual": "motherboard",
+      "expected_category": "Electronic Waste",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 7.3,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "test_images/02_laptop.jpg",
+      "actual": "laptop",
+      "expected_category": "Electronic Waste",
+      "predicted": "Laptop",
+      "predicted_slug": "laptop",
+      "predicted_category": "Electronic Waste",
+      "confidence": 16.8,
+      "is_confident": true,
+      "detector_boxes": 1,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "PASS"
+    },
+    {
+      "file": "test_images/04_copper_wire.webp",
+      "actual": "copper_wire",
+      "expected_category": "General Scrap",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 10.9,
+      "is_confident": false,
+      "detector_boxes": 1,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "test_images/05_aluminium_scrap.jpeg",
+      "actual": "aluminium_can",
+      "expected_category": "General Scrap",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 11.0,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "test_images/06_iron_scrap.jpg",
+      "actual": "iron_rod",
+      "expected_category": "General Scrap",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 6.5,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "test_images/07_plastic_bottle.jpg",
+      "actual": "plastic_water_bottle",
+      "expected_category": "General Scrap",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 4.7,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "test_images/08_cardboard_box.jpg",
+      "actual": "cardboard",
+      "expected_category": "General Scrap",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 9.6,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "test_images/09_glass_bottle.jpg",
+      "actual": "glass_bottle",
+      "expected_category": "General Scrap",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 10.2,
+      "is_confident": false,
+      "detector_boxes": 2,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "test_images/10_mixed_ewaste.jpg",
+      "actual": "motherboard",
+      "expected_category": "Electronic Waste",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 5.4,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "test_images/11_mixed_scrap.jpg",
+      "actual": "iron_rod",
+      "expected_category": "General Scrap",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 5.2,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "test_images/12_unrelated_apple.jpg",
+      "actual": "ood_negative",
+      "expected_category": "Manual Verification Required",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 4.0,
+      "is_confident": false,
+      "detector_boxes": 1,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "PASS"
+    },
+    {
+      "file": "Ewaste TV.jpg",
+      "actual": "television",
+      "expected_category": "Electronic Waste",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 8.2,
+      "is_confident": false,
+      "detector_boxes": 3,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "books.jpeg",
+      "actual": "old_books",
+      "expected_category": "General Scrap",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 7.8,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "paper.jpeg",
+      "actual": "newspaper",
+      "expected_category": "General Scrap",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 7.2,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    },
+    {
+      "file": "Remote.jpg",
+      "actual": "ood_negative",
+      "expected_category": "Electronic Waste",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 5.4,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "PASS"
+    },
+    {
+      "file": "E waste.jpeg",
+      "actual": "hard_disk_drive",
+      "expected_category": "Electronic Waste",
+      "predicted": "Manual Verification Required",
+      "predicted_slug": "unknown_material",
+      "predicted_category": "Manual Verification Required",
+      "confidence": 8.8,
+      "is_confident": false,
+      "detector_boxes": 0,
+      "is_mixed": false,
+      "forbidden_hits": [],
+      "status": "MANUAL"
+    }
+  ],
+  "false_positives_sample": [
+    {
+      "file": "smartphone_5dbaeb929002.jpg",
+      "actual": "smartphone",
+      "predicted": "mobile_phone",
+      "confidence": 15.7,
+      "expected_category": "Electronic Waste",
+      "predicted_category": "Electronic Waste"
+    },
+    {
+      "file": "laptop_4d2f5fb44978.jpg",
+      "actual": "laptop",
+      "predicted": "smartphone",
+      "confidence": 15.7,
+      "expected_category": "Electronic Waste",
+      "predicted_category": "Electronic Waste"
+    },
+    {
+      "file": "computer_mouse_9c519c6c15eb.jpg",
+      "actual": "computer_mouse",
+      "predicted": "motherboard",
+      "confidence": 11.7,
+      "expected_category": "Electronic Waste",
+      "predicted_category": "Electronic Waste"
+    },
+    {
+      "file": "computer_mouse_e44bf21da565.jpg",
+      "actual": "computer_mouse",
+      "predicted": "computer_keyboard",
+      "confidence": 17.8,
+      "expected_category": "Electronic Waste",
+      "predicted_category": "Electronic Waste"
+    },
+    {
+      "file": "ram_module_2850f76ba3e2.jpg",
+      "actual": "ram_module",
+      "predicted": "motherboard",
+      "confidence": 21.0,
+      "expected_category": "Electronic Waste",
+      "predicted_category": "Electronic Waste"
+    },
+    {
+      "file": "laptop_charger_4cf6d78a07bb.jpg",
+      "actual": "laptop_charger",
+      "predicted": "computer_keyboard",
+      "confidence": 21.2,
+      "expected_category": "Electronic Waste",
+      "predicted_category": "Electronic Waste"
+    },
+    {
+      "file": "electric_iron_40dec7a94ee4.jpg",
+      "actual": "electric_iron",
+      "predicted": "newspaper",
+      "confidence": 12.9,
+      "expected_category": "Electronic Waste",
+      "predicted_category": "General Scrap"
+    },
+    {
+      "file": "steel_utensils_01b17ef4913c.jpg",
+      "actual": "steel_utensils",
+      "predicted": "aluminium_vessel",
+      "confidence": 20.5,
+      "expected_category": "General Scrap",
+      "predicted_category": "General Scrap"
+    }
+  ]
+}

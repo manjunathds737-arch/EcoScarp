@@ -1,0 +1,1086 @@
+{
+  "train": {
+    "mobile_phone": [
+      "splits/train/mobile_phone/mobile_phone_a5b7bc3662c8.jpg",
+      "splits/train/mobile_phone/mobile_phone_cef77baab1bc.jpg",
+      "splits/train/mobile_phone/mobile_phone_7cda71643c99.jpg",
+      "splits/train/mobile_phone/mobile_phone_b01d396e4bf4.jpg",
+      "splits/train/mobile_phone/mobile_phone_0a0930fbe733.jpg",
+      "splits/train/mobile_phone/mobile_phone_a0fd29a19db9.jpg",
+      "splits/train/mobile_phone/mobile_phone_dcafc33a6943.jpg",
+      "splits/train/mobile_phone/mobile_phone_8c343fa3f0e8.jpg",
+      "splits/train/mobile_phone/mobile_phone_14b059e3dd35.jpg",
+      "splits/train/mobile_phone/mobile_phone_e9dfb24e5db5.jpg",
+      "splits/train/mobile_phone/mobile_phone_18e0734d1fed.jpg",
+      "splits/train/mobile_phone/mobile_phone_f820f311eda2.jpg",
+      "splits/train/mobile_phone/mobile_phone_3c93d3311a98.jpg",
+      "splits/train/mobile_phone/mobile_phone_56013b1c183f.jpg",
+      "splits/train/mobile_phone/mobile_phone_077c3c87f5b9.jpg",
+      "splits/train/mobile_phone/mobile_phone_18bcb3ae29ec.jpg",
+      "splits/train/mobile_phone/mobile_phone_c58ada7cc0cf.jpg"
+    ],
+    "smartphone": [
+      "splits/train/smartphone/smartphone_95eda495e122.jpg",
+      "splits/train/smartphone/smartphone_84626a6514b9.jpg",
+      "splits/train/smartphone/smartphone_bf566c2a655a.jpg",
+      "splits/train/smartphone/smartphone_b671fda6d19f.jpg",
+      "splits/train/smartphone/smartphone_881d5171f035.jpg",
+      "splits/train/smartphone/smartphone_7755cf235baa.jpg",
+      "splits/train/smartphone/smartphone_005cdedf9ef4.jpg",
+      "splits/train/smartphone/smartphone_a9cc6e46db23.jpg",
+      "splits/train/smartphone/smartphone_38c0875b0d5b.jpg",
+      "splits/train/smartphone/smartphone_2f5ba16cbe3e.jpg",
+      "splits/train/smartphone/smartphone_f5dc846bd021.jpg",
+      "splits/train/smartphone/smartphone_4ebe2e41167e.jpg",
+      "splits/train/smartphone/smartphone_73940a386a6f.jpg",
+      "splits/train/smartphone/smartphone_35c2af6fe5bc.jpg",
+      "splits/train/smartphone/smartphone_00491190798f.jpg",
+      "splits/train/smartphone/smartphone_3b7e1520a3cf.jpg",
+      "splits/train/smartphone/smartphone_a573f6e7bf47.jpg"
+    ],
+    "laptop": [
+      "splits/train/laptop/laptop_23c0400f89e0.jpg",
+      "splits/train/laptop/laptop_6a93d9695480.jpg",
+      "splits/train/laptop/laptop_a62f61baae8b.jpg",
+      "splits/train/laptop/laptop_189669af6cb2.jpg",
+      "splits/train/laptop/laptop_1f9d42b6c30b.jpg",
+      "splits/train/laptop/laptop_2febffdad5b0.jpg",
+      "splits/train/laptop/laptop_d5e774741f31.jpg",
+      "splits/train/laptop/laptop_4d20b695b3b1.jpg",
+      "splits/train/laptop/laptop_fa715482e67b.jpg",
+      "splits/train/laptop/laptop_9b28a5844858.jpg",
+      "splits/train/laptop/laptop_e610e54ab300.jpg",
+      "splits/train/laptop/laptop_75703e7da9c6.jpg"
+    ],
+    "desktop_computer": [
+      "splits/train/desktop_computer/desktop_computer_197567c11028.jpg",
+      "splits/train/desktop_computer/desktop_computer_120d5dfc04c7.jpg",
+      "splits/train/desktop_computer/desktop_computer_11c5f78e2000.jpg",
+      "splits/train/desktop_computer/desktop_computer_ee5413cbd32a.jpg",
+      "splits/train/desktop_computer/desktop_computer_e02184770311.jpg",
+      "splits/train/desktop_computer/desktop_computer_8b9ef6c2e9a7.jpg",
+      "splits/train/desktop_computer/desktop_computer_1ed4d4e88481.jpg",
+      "splits/train/desktop_computer/desktop_computer_4dc64a221bfb.jpg",
+      "splits/train/desktop_computer/desktop_computer_2b72ae01ea85.jpg",
+      "splits/train/desktop_computer/desktop_computer_8bc153bcaace.jpg",
+      "splits/train/desktop_computer/desktop_computer_c05ed70a68a3.jpg",
+      "splits/train/desktop_computer/desktop_computer_24b2a4d06b12.jpg",
+      "splits/train/desktop_computer/desktop_computer_50794ef62aba.jpg",
+      "splits/train/desktop_computer/desktop_computer_c190b9823fad.jpg",
+      "splits/train/desktop_computer/desktop_computer_6f61f7b2fdee.jpg",
+      "splits/train/desktop_computer/desktop_computer_455514a4292e.jpg",
+      "splits/train/desktop_computer/desktop_computer_513621e5dd9a.jpg"
+    ],
+    "computer_monitor": [
+      "splits/train/computer_monitor/computer_monitor_20fd71748ad4.jpg",
+      "splits/train/computer_monitor/computer_monitor_8c8654e4577f.jpg",
+      "splits/train/computer_monitor/computer_monitor_2b3ea3fb40c6.jpg",
+      "splits/train/computer_monitor/computer_monitor_705528632390.jpg",
+      "splits/train/computer_monitor/computer_monitor_67820406e51f.jpg",
+      "splits/train/computer_monitor/computer_monitor_9dc8037fcd5c.jpg",
+      "splits/train/computer_monitor/computer_monitor_451c67b923aa.jpg",
+      "splits/train/computer_monitor/computer_monitor_06903aeaa27d.jpg",
+      "splits/train/computer_monitor/computer_monitor_d2a3f4fc6ca3.jpg",
+      "splits/train/computer_monitor/computer_monitor_b75360f3ea12.jpg",
+      "splits/train/computer_monitor/computer_monitor_ca802ff15019.jpg",
+      "splits/train/computer_monitor/computer_monitor_9b4ce48a7ee3.jpg"
+    ],
+    "computer_keyboard": [
+      "splits/train/computer_keyboard/computer_keyboard_a26a05a20235.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_4f1e943a74b1.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_def64c87c520.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_a623670f3ba7.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_5e79d7bbe6bf.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_c50f63b6ad69.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_397b4684dfbb.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_2665a62b26a4.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_dab5aa26b887.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_45d26bd1a90e.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_d9e5da744ff1.jpg",
+      "splits/train/computer_keyboard/computer_keyboard_caf8b944a994.jpg"
+    ],
+    "computer_mouse": [
+      "splits/train/computer_mouse/computer_mouse_7e81a64c1232.jpg",
+      "splits/train/computer_mouse/computer_mouse_9fb75d60e8d7.jpg",
+      "splits/train/computer_mouse/computer_mouse_3bfdf7f1935b.jpg",
+      "splits/train/computer_mouse/computer_mouse_e80abef4d436.jpg",
+      "splits/train/computer_mouse/computer_mouse_993edcafd60d.jpg",
+      "splits/train/computer_mouse/computer_mouse_caa56ac12561.jpg",
+      "splits/train/computer_mouse/computer_mouse_c79b3a010d6a.jpg",
+      "splits/train/computer_mouse/computer_mouse_e9e15d74f8cc.jpg",
+      "splits/train/computer_mouse/computer_mouse_16e9744df19b.jpg",
+      "splits/train/computer_mouse/computer_mouse_09bbc9ed4772.jpg",
+      "splits/train/computer_mouse/computer_mouse_dc49cae5fb15.jpg",
+      "splits/train/computer_mouse/computer_mouse_1b7309c5946e.jpg"
+    ],
+    "motherboard": [
+      "splits/train/motherboard/motherboard_8635fdeb79f7.jpg",
+      "splits/train/motherboard/motherboard_c872cd18ac53.jpg",
+      "splits/train/motherboard/motherboard_2cad5bf070b6.jpg",
+      "splits/train/motherboard/motherboard_71f66d87d305.jpg",
+      "splits/train/motherboard/motherboard_f448dac6303d.jpg",
+      "splits/train/motherboard/motherboard_32c8f38146c0.jpg",
+      "splits/train/motherboard/motherboard_2873e2a86412.jpg",
+      "splits/train/motherboard/motherboard_79b0fd5d58c7.jpg",
+      "splits/train/motherboard/motherboard_5ea06427150b.jpg",
+      "splits/train/motherboard/motherboard_e96dfd8ec36c.jpg",
+      "splits/train/motherboard/motherboard_67ddaa3e024e.jpg",
+      "splits/train/motherboard/motherboard_5198e4ad7f33.jpg",
+      "splits/train/motherboard/motherboard_fd484df5bea3.jpg",
+      "splits/train/motherboard/motherboard_2c1f615ba796.jpg",
+      "splits/train/motherboard/motherboard_e029da218bfb.jpg",
+      "splits/train/motherboard/motherboard_1429e285aa5a.jpg",
+      "splits/train/motherboard/motherboard_c4d2c88d777e.jpg"
+    ],
+    "ram_module": [
+      "splits/train/ram_module/ram_module_f7b4205b5bc7.jpg",
+      "splits/train/ram_module/ram_module_44f6c47aac36.jpg",
+      "splits/train/ram_module/ram_module_6bc94087b084.jpg",
+      "splits/train/ram_module/ram_module_54d3a58a5ae4.jpg",
+      "splits/train/ram_module/ram_module_3b5ddd5d4e63.jpg",
+      "splits/train/ram_module/ram_module_0c6832f45d28.jpg",
+      "splits/train/ram_module/ram_module_e9dcd56eb21b.jpg",
+      "splits/train/ram_module/ram_module_5abeafbc8e95.jpg",
+      "splits/train/ram_module/ram_module_226cb753d8ee.jpg",
+      "splits/train/ram_module/ram_module_f69ebd4b1303.jpg"
+    ],
+    "hard_disk_drive": [
+      "splits/train/hard_disk_drive/hard_disk_drive_1d022f73755c.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_269d1c60f6e4.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_f7c93e2df773.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_134754f70e76.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_a4f06ecd77ab.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_dd28c97107e1.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_fdb8db96f8a4.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_e863bcf61980.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_027aa1bac0c7.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_a61ce006e274.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_fc7aad5950ba.jpg",
+      "splits/train/hard_disk_drive/hard_disk_drive_94efaf8f9c42.jpg"
+    ],
+    "ssd": [
+      "splits/train/ssd/ssd_ac3aebfc044b.jpg",
+      "splits/train/ssd/ssd_5de80a3ad1dd.jpg",
+      "splits/train/ssd/ssd_65c1963e00cd.jpg",
+      "splits/train/ssd/ssd_3eb4058fd8fd.jpg",
+      "splits/train/ssd/ssd_d5332adf9fb3.jpg",
+      "splits/train/ssd/ssd_3e98f6ea7bbf.jpg",
+      "splits/train/ssd/ssd_349dfecf50d0.jpg",
+      "splits/train/ssd/ssd_6d03ff51cf71.jpg",
+      "splits/train/ssd/ssd_8dfa985fbbd8.jpg",
+      "splits/train/ssd/ssd_500e406387a3.jpg",
+      "splits/train/ssd/ssd_ca7c159c8110.jpg",
+      "splits/train/ssd/ssd_487e491d09d4.jpg"
+    ],
+    "mobile_charger": [
+      "splits/train/mobile_charger/mobile_charger_e2addbc8db22.jpg",
+      "splits/train/mobile_charger/mobile_charger_79f5d7759921.jpg",
+      "splits/train/mobile_charger/mobile_charger_df8e9f3b61c2.jpg",
+      "splits/train/mobile_charger/mobile_charger_db835974efaa.jpg",
+      "splits/train/mobile_charger/mobile_charger_53fe40b82d6b.jpg",
+      "splits/train/mobile_charger/mobile_charger_aa0340dbdc00.jpg",
+      "splits/train/mobile_charger/mobile_charger_b711b9b92532.jpg",
+      "splits/train/mobile_charger/mobile_charger_17c259dd87be.jpg",
+      "splits/train/mobile_charger/mobile_charger_616959c605cc.jpg",
+      "splits/train/mobile_charger/mobile_charger_25f17d845d98.jpg"
+    ],
+    "laptop_charger": [
+      "splits/train/laptop_charger/laptop_charger_8794d8c5177b.jpg",
+      "splits/train/laptop_charger/laptop_charger_b6a579b93628.jpg",
+      "splits/train/laptop_charger/laptop_charger_b7abdbbef718.jpg",
+      "splits/train/laptop_charger/laptop_charger_892f638d6a1e.jpg",
+      "splits/train/laptop_charger/laptop_charger_5492a361bf12.jpg",
+      "splits/train/laptop_charger/laptop_charger_502593d55509.jpg",
+      "splits/train/laptop_charger/laptop_charger_900e1213625f.jpg",
+      "splits/train/laptop_charger/laptop_charger_363e4374bdd4.jpg",
+      "splits/train/laptop_charger/laptop_charger_7202417161ee.jpg",
+      "splits/train/laptop_charger/laptop_charger_d8a6807d72aa.jpg"
+    ],
+    "usb_cable": [],
+    "earphones": [
+      "splits/train/earphones/earphones_6f8a728467fd.jpg",
+      "splits/train/earphones/earphones_7ab67981c34a.jpg",
+      "splits/train/earphones/earphones_a42c794a38b0.jpg",
+      "splits/train/earphones/earphones_5df6e2b74d37.jpg",
+      "splits/train/earphones/earphones_e0dcc33525e2.jpg",
+      "splits/train/earphones/earphones_82e042034bdb.jpg",
+      "splits/train/earphones/earphones_18ce697c38e5.jpg",
+      "splits/train/earphones/earphones_4fcc6b979594.jpg",
+      "splits/train/earphones/earphones_690e789d9f80.jpg",
+      "splits/train/earphones/earphones_c4a253281d1e.jpg"
+    ],
+    "headphones": [
+      "splits/train/headphones/headphones_77bdb22a28c8.jpg",
+      "splits/train/headphones/headphones_2f0d7f4cb862.jpg",
+      "splits/train/headphones/headphones_a16374321cc3.jpg",
+      "splits/train/headphones/headphones_7cdf3608be21.jpg",
+      "splits/train/headphones/headphones_28d03947268b.jpg",
+      "splits/train/headphones/headphones_21ee6a5c3f61.jpg",
+      "splits/train/headphones/headphones_3039464ad801.jpg",
+      "splits/train/headphones/headphones_ce2e0dc575ae.jpg",
+      "splits/train/headphones/headphones_447a372a0e51.jpg",
+      "splits/train/headphones/headphones_206e8b3291f4.jpg"
+    ],
+    "wireless_earbuds": [
+      "splits/train/wireless_earbuds/wireless_earbuds_f24ae4a95265.jpg",
+      "splits/train/wireless_earbuds/wireless_earbuds_35b288fa1331.jpg",
+      "splits/train/wireless_earbuds/wireless_earbuds_03a08ab9711f.jpg",
+      "splits/train/wireless_earbuds/wireless_earbuds_9dcf2e8f4ef8.jpg",
+      "splits/train/wireless_earbuds/wireless_earbuds_4ffdfddad661.jpg",
+      "splits/train/wireless_earbuds/wireless_earbuds_f1a0521c4e2e.jpg",
+      "splits/train/wireless_earbuds/wireless_earbuds_0a364c835a69.jpg",
+      "splits/train/wireless_earbuds/wireless_earbuds_216699293797.jpg",
+      "splits/train/wireless_earbuds/wireless_earbuds_39fc9e185468.jpg",
+      "splits/train/wireless_earbuds/wireless_earbuds_2b0b2801e64f.jpg"
+    ],
+    "earbuds_charging_case": [
+      "splits/train/earbuds_charging_case/earbuds_charging_case_7e5f53e75201.jpg",
+      "splits/train/earbuds_charging_case/earbuds_charging_case_0464eae1fa03.jpg",
+      "splits/train/earbuds_charging_case/earbuds_charging_case_01209c15eac1.jpg",
+      "splits/train/earbuds_charging_case/earbuds_charging_case_f4570bc628c6.jpg",
+      "splits/train/earbuds_charging_case/earbuds_charging_case_d9857dbe4b28.jpg",
+      "splits/train/earbuds_charging_case/earbuds_charging_case_34bd62555cf8.jpg",
+      "splits/train/earbuds_charging_case/earbuds_charging_case_d2b860610522.jpg",
+      "splits/train/earbuds_charging_case/earbuds_charging_case_65aeb6b24eef.jpg",
+      "splits/train/earbuds_charging_case/earbuds_charging_case_5ad3bc42e921.jpg",
+      "splits/train/earbuds_charging_case/earbuds_charging_case_1f3fe48ef9b4.jpg"
+    ],
+    "digital_wristwatch": [
+      "splits/train/digital_wristwatch/digital_wristwatch_53349dce088c.jpg",
+      "splits/train/digital_wristwatch/digital_wristwatch_d818fa9f9309.jpg",
+      "splits/train/digital_wristwatch/digital_wristwatch_4873096e1e18.jpg",
+      "splits/train/digital_wristwatch/digital_wristwatch_ebcc097d943d.jpg",
+      "splits/train/digital_wristwatch/digital_wristwatch_cbaf5d8dec72.jpg",
+      "splits/train/digital_wristwatch/digital_wristwatch_b426dc2a4c12.jpg",
+      "splits/train/digital_wristwatch/digital_wristwatch_ac878113cf20.jpg",
+      "splits/train/digital_wristwatch/digital_wristwatch_c0223ffd39fb.jpg",
+      "splits/train/digital_wristwatch/digital_wristwatch_ede147f6f829.jpg"
+    ],
+    "smartwatch": [
+      "splits/train/smartwatch/smartwatch_716af7772350.jpg",
+      "splits/train/smartwatch/smartwatch_570f8c9ac967.jpg",
+      "splits/train/smartwatch/smartwatch_c70697dd9cfd.jpg",
+      "splits/train/smartwatch/smartwatch_37e41953b18e.jpg",
+      "splits/train/smartwatch/smartwatch_7434df94bbca.jpg",
+      "splits/train/smartwatch/smartwatch_c702d88e5d88.jpg",
+      "splits/train/smartwatch/smartwatch_ff4354d501f4.jpg",
+      "splits/train/smartwatch/smartwatch_18f909f87563.jpg",
+      "splits/train/smartwatch/smartwatch_5f49119341c6.jpg",
+      "splits/train/smartwatch/smartwatch_f456c48e80ca.jpg"
+    ],
+    "television": [
+      "splits/train/television/television_cbc71c5d2367.jpg",
+      "splits/train/television/television_bf5c2282741b.jpg",
+      "splits/train/television/television_56a3978bde13.jpg",
+      "splits/train/television/television_00bff7f55d51.jpg",
+      "splits/train/television/television_e42d857788a4.jpg",
+      "splits/train/television/television_d674e5d6ed8b.jpg",
+      "splits/train/television/television_020ecd06108a.jpg",
+      "splits/train/television/television_b01d02958376.jpg",
+      "splits/train/television/television_50d6c084caaa.jpg",
+      "splits/train/television/television_d9260a5b65ad.jpg"
+    ],
+    "wifi_router": [
+      "splits/train/wifi_router/wifi_router_a031debacd11.jpg",
+      "splits/train/wifi_router/wifi_router_a654d8a482a6.jpg",
+      "splits/train/wifi_router/wifi_router_eff36e2ed314.jpg",
+      "splits/train/wifi_router/wifi_router_29cfdb90001f.jpg",
+      "splits/train/wifi_router/wifi_router_70ef5ca2d102.jpg",
+      "splits/train/wifi_router/wifi_router_35e22d556e3e.jpg",
+      "splits/train/wifi_router/wifi_router_3504cb887ab8.jpg",
+      "splits/train/wifi_router/wifi_router_3e95345f3098.jpg",
+      "splits/train/wifi_router/wifi_router_e4ec2167576c.jpg",
+      "splits/train/wifi_router/wifi_router_c4f2428f5375.jpg"
+    ],
+    "printer": [
+      "splits/train/printer/printer_7e39ccf125f9.jpg",
+      "splits/train/printer/printer_23b20527186a.jpg",
+      "splits/train/printer/printer_3c779240672f.jpg",
+      "splits/train/printer/printer_3bf1558b33cb.jpg",
+      "splits/train/printer/printer_93b7fd8cd8dc.jpg",
+      "splits/train/printer/printer_22dcd80eba45.jpg",
+      "splits/train/printer/printer_9573f32f79d7.jpg",
+      "splits/train/printer/printer_8f881727374a.jpg",
+      "splits/train/printer/printer_6f73b0775e16.jpg",
+      "splits/train/printer/printer_102cc27bf19c.jpg"
+    ],
+    "electric_fan": [
+      "splits/train/electric_fan/electric_fan_c32c15ff30ea.jpg",
+      "splits/train/electric_fan/electric_fan_77fe99c6accf.jpg",
+      "splits/train/electric_fan/electric_fan_e5d269129bea.jpg",
+      "splits/train/electric_fan/electric_fan_133015e61a4f.jpg",
+      "splits/train/electric_fan/electric_fan_d95ad0382847.jpg",
+      "splits/train/electric_fan/electric_fan_7374e8ada3dc.jpg",
+      "splits/train/electric_fan/electric_fan_541977943d7f.jpg",
+      "splits/train/electric_fan/electric_fan_20e20e563535.jpg",
+      "splits/train/electric_fan/electric_fan_2752c3cb18db.jpg",
+      "splits/train/electric_fan/electric_fan_4045a4c3531e.jpg"
+    ],
+    "led_bulb": [
+      "splits/train/led_bulb/led_bulb_78e21d416d2e.jpg",
+      "splits/train/led_bulb/led_bulb_bfab7ea49dc8.jpg",
+      "splits/train/led_bulb/led_bulb_5bc7a3b965e3.jpg",
+      "splits/train/led_bulb/led_bulb_80d7da5dfba7.jpg",
+      "splits/train/led_bulb/led_bulb_b92da2ecf8bf.jpg",
+      "splits/train/led_bulb/led_bulb_3a4dd54a0225.jpg",
+      "splits/train/led_bulb/led_bulb_1dcdc0d0b0eb.jpg",
+      "splits/train/led_bulb/led_bulb_6db965b3bf71.jpg",
+      "splits/train/led_bulb/led_bulb_f40166a3c775.jpg",
+      "splits/train/led_bulb/led_bulb_068c7c5ba47d.jpg"
+    ],
+    "cfl_bulb": [
+      "splits/train/cfl_bulb/cfl_bulb_1620c96a48a7.jpg",
+      "splits/train/cfl_bulb/cfl_bulb_f74c919472eb.jpg",
+      "splits/train/cfl_bulb/cfl_bulb_d0fddef7750c.jpg",
+      "splits/train/cfl_bulb/cfl_bulb_d1920fcb8343.jpg",
+      "splits/train/cfl_bulb/cfl_bulb_788cb627487f.jpg",
+      "splits/train/cfl_bulb/cfl_bulb_0e6e0e72738c.jpg",
+      "splits/train/cfl_bulb/cfl_bulb_050fa0bea9c6.jpg",
+      "splits/train/cfl_bulb/cfl_bulb_35a12f81e76d.jpg",
+      "splits/train/cfl_bulb/cfl_bulb_9d88b84cd6c3.jpg",
+      "splits/train/cfl_bulb/cfl_bulb_aa91cad8919f.jpg"
+    ],
+    "tube_light": [
+      "splits/train/tube_light/tube_light_e29889493ab7.jpg",
+      "splits/train/tube_light/tube_light_85e1da0663ea.jpg",
+      "splits/train/tube_light/tube_light_20f8f74b352e.jpg",
+      "splits/train/tube_light/tube_light_7df845187dd4.jpg",
+      "splits/train/tube_light/tube_light_aa1577a67874.jpg",
+      "splits/train/tube_light/tube_light_e228dc2b7358.jpg",
+      "splits/train/tube_light/tube_light_d567c754a0c8.jpg",
+      "splits/train/tube_light/tube_light_3a6846b6d21d.jpg"
+    ],
+    "electric_iron": [
+      "splits/train/electric_iron/electric_iron_b10dababb9a3.jpg",
+      "splits/train/electric_iron/electric_iron_e7aa9d8f450c.jpg",
+      "splits/train/electric_iron/electric_iron_2f7547157664.jpg",
+      "splits/train/electric_iron/electric_iron_68686fec2ef7.jpg",
+      "splits/train/electric_iron/electric_iron_37b1523b4cd0.jpg",
+      "splits/train/electric_iron/electric_iron_fc491ba4ff4e.jpg",
+      "splits/train/electric_iron/electric_iron_8c18ec7a8a84.jpg",
+      "splits/train/electric_iron/electric_iron_58328b17c43c.jpg",
+      "splits/train/electric_iron/electric_iron_0f35dff4b0eb.jpg",
+      "splits/train/electric_iron/electric_iron_772f4db71fb5.jpg"
+    ],
+    "mixer_grinder": [
+      "splits/train/mixer_grinder/mixer_grinder_c9f12d00daff.jpg",
+      "splits/train/mixer_grinder/mixer_grinder_b5fdff131fec.jpg",
+      "splits/train/mixer_grinder/mixer_grinder_8d84a92b0c37.jpg",
+      "splits/train/mixer_grinder/mixer_grinder_a4865670ee4e.jpg",
+      "splits/train/mixer_grinder/mixer_grinder_93a006bdea52.jpg",
+      "splits/train/mixer_grinder/mixer_grinder_37b7db15d94c.jpg",
+      "splits/train/mixer_grinder/mixer_grinder_db3a364d210b.jpg",
+      "splits/train/mixer_grinder/mixer_grinder_f2ffca7f7039.jpg",
+      "splits/train/mixer_grinder/mixer_grinder_d4e299d3a69b.jpg",
+      "splits/train/mixer_grinder/mixer_grinder_8c8cf537261b.jpg"
+    ],
+    "electric_kettle": [
+      "splits/train/electric_kettle/electric_kettle_b6f29bb7fe17.jpg",
+      "splits/train/electric_kettle/electric_kettle_544a3c7a159b.jpg",
+      "splits/train/electric_kettle/electric_kettle_ddd6a0271f1e.jpg",
+      "splits/train/electric_kettle/electric_kettle_a3638a13871a.jpg",
+      "splits/train/electric_kettle/electric_kettle_cb3a417bc868.jpg",
+      "splits/train/electric_kettle/electric_kettle_ebee86b3720a.jpg",
+      "splits/train/electric_kettle/electric_kettle_d24baed9514e.jpg",
+      "splits/train/electric_kettle/electric_kettle_3f2f05ced31c.jpg",
+      "splits/train/electric_kettle/electric_kettle_1dc433490b56.jpg",
+      "splits/train/electric_kettle/electric_kettle_e3b7801e514c.jpg",
+      "splits/train/electric_kettle/electric_kettle_438a55ea5528.jpg",
+      "splits/train/electric_kettle/electric_kettle_3f8415dd8b18.jpg",
+      "splits/train/electric_kettle/electric_kettle_fadba90f8634.jpg",
+      "splits/train/electric_kettle/electric_kettle_51adbb8e9bd9.jpg",
+      "splits/train/electric_kettle/electric_kettle_2856af6cdb9e.jpg",
+      "splits/train/electric_kettle/electric_kettle_05d316d17a65.jpg",
+      "splits/train/electric_kettle/electric_kettle_8170c5bf14ec.jpg"
+    ],
+    "newspaper": [
+      "splits/train/newspaper/newspaper_1aee538a548d.jpg",
+      "splits/train/newspaper/newspaper_a63e49e86238.jpg",
+      "splits/train/newspaper/newspaper_8e4ad58f8ccf.jpg",
+      "splits/train/newspaper/newspaper_ef7f86d27717.jpg",
+      "splits/train/newspaper/newspaper_eed785debfe1.jpg",
+      "splits/train/newspaper/newspaper_d75d1ab0c230.jpg",
+      "splits/train/newspaper/newspaper_0f78ea20b5e1.jpg",
+      "splits/train/newspaper/newspaper_3635587d4773.jpg",
+      "splits/train/newspaper/newspaper_5114269bc488.jpg",
+      "splits/train/newspaper/newspaper_6846510d1db0.jpg"
+    ],
+    "old_books": [
+      "splits/train/old_books/old_books_30614b0da18e.jpg",
+      "splits/train/old_books/old_books_ff39dd1d7af1.jpg",
+      "splits/train/old_books/old_books_9ce7c0d64cef.jpg",
+      "splits/train/old_books/old_books_6815b18125e8.jpg",
+      "splits/train/old_books/old_books_81ca894e800f.jpg",
+      "splits/train/old_books/old_books_20190e0f41f9.jpg",
+      "splits/train/old_books/old_books_068455a54de1.jpg",
+      "splits/train/old_books/old_books_59a82bdef3fb.jpg",
+      "splits/train/old_books/old_books_a380c49d5e14.jpg",
+      "splits/train/old_books/old_books_243af2faff18.jpg"
+    ],
+    "used_notebooks": [
+      "splits/train/used_notebooks/used_notebooks_8c020cdf8ea2.jpg",
+      "splits/train/used_notebooks/used_notebooks_712dd4e06c4a.jpg",
+      "splits/train/used_notebooks/used_notebooks_49d9630c5990.jpg",
+      "splits/train/used_notebooks/used_notebooks_5411bda45178.jpg",
+      "splits/train/used_notebooks/used_notebooks_718920b3dbad.jpg",
+      "splits/train/used_notebooks/used_notebooks_f6eade44ecb8.jpg",
+      "splits/train/used_notebooks/used_notebooks_5b251f23527a.jpg",
+      "splits/train/used_notebooks/used_notebooks_ba3a51d04c56.jpg",
+      "splits/train/used_notebooks/used_notebooks_11f40eceae1c.jpg",
+      "splits/train/used_notebooks/used_notebooks_57d49e44809e.jpg"
+    ],
+    "cardboard": [
+      "splits/train/cardboard/cardboard_674ae523b3e2.jpg",
+      "splits/train/cardboard/cardboard_26b57cb4e786.jpg",
+      "splits/train/cardboard/cardboard_2634e0bc3393.jpg",
+      "splits/train/cardboard/cardboard_3fa959c6dced.jpg",
+      "splits/train/cardboard/cardboard_eea230296124.jpg",
+      "splits/train/cardboard/cardboard_86464c05c8b2.jpg",
+      "splits/train/cardboard/cardboard_2d53d7f14603.jpg",
+      "splits/train/cardboard/cardboard_ce17c1ae9f4a.jpg",
+      "splits/train/cardboard/cardboard_1cd5c5016878.jpg",
+      "splits/train/cardboard/cardboard_b70dba15f00d.jpg"
+    ],
+    "paper_carton": [
+      "splits/train/paper_carton/paper_carton_cbdeba3dd9eb.jpg",
+      "splits/train/paper_carton/paper_carton_104b32d8c5cd.jpg",
+      "splits/train/paper_carton/paper_carton_82879b962988.jpg",
+      "splits/train/paper_carton/paper_carton_e336fed95d77.jpg",
+      "splits/train/paper_carton/paper_carton_5f6e4d5d96fd.jpg",
+      "splits/train/paper_carton/paper_carton_b51c3546c026.jpg",
+      "splits/train/paper_carton/paper_carton_45e0ece9150f.jpg",
+      "splits/train/paper_carton/paper_carton_e9b95c5fbf97.jpg",
+      "splits/train/paper_carton/paper_carton_64e4a7ce41fb.jpg",
+      "splits/train/paper_carton/paper_carton_c9419b5bb9d7.jpg"
+    ],
+    "plastic_water_bottle": [
+      "splits/train/plastic_water_bottle/plastic_water_bottle_1cd39b829a04.jpg",
+      "splits/train/plastic_water_bottle/plastic_water_bottle_ebd37cdb8c8d.jpg",
+      "splits/train/plastic_water_bottle/plastic_water_bottle_4526c2c13780.jpg",
+      "splits/train/plastic_water_bottle/plastic_water_bottle_a7026fb91ece.jpg",
+      "splits/train/plastic_water_bottle/plastic_water_bottle_8d1007375d50.jpg",
+      "splits/train/plastic_water_bottle/plastic_water_bottle_611b1fe98742.jpg",
+      "splits/train/plastic_water_bottle/plastic_water_bottle_cfdf245c3131.jpg",
+      "splits/train/plastic_water_bottle/plastic_water_bottle_f887fb7d4da6.jpg",
+      "splits/train/plastic_water_bottle/plastic_water_bottle_c245a55e4d69.jpg",
+      "splits/train/plastic_water_bottle/plastic_water_bottle_f16c8c4189b0.jpg"
+    ],
+    "plastic_container": [
+      "splits/train/plastic_container/plastic_container_2ec78a169a6e.jpg",
+      "splits/train/plastic_container/plastic_container_71f63a4a7df6.jpg",
+      "splits/train/plastic_container/plastic_container_6de44d38f46b.jpg",
+      "splits/train/plastic_container/plastic_container_d3c51d72707b.jpg",
+      "splits/train/plastic_container/plastic_container_5bab93081e1a.jpg",
+      "splits/train/plastic_container/plastic_container_925587bd5085.jpg",
+      "splits/train/plastic_container/plastic_container_8858036c58e6.jpg",
+      "splits/train/plastic_container/plastic_container_58933c94b5d7.jpg",
+      "splits/train/plastic_container/plastic_container_14224b20c67d.jpg",
+      "splits/train/plastic_container/plastic_container_b06956795ec7.jpg"
+    ],
+    "plastic_bucket": [
+      "splits/train/plastic_bucket/plastic_bucket_302c871c7d89.jpg",
+      "splits/train/plastic_bucket/plastic_bucket_413cdea356ad.jpg",
+      "splits/train/plastic_bucket/plastic_bucket_96d1245afe32.jpg",
+      "splits/train/plastic_bucket/plastic_bucket_8cdeec3e2d6c.jpg",
+      "splits/train/plastic_bucket/plastic_bucket_16dd48a17725.jpg",
+      "splits/train/plastic_bucket/plastic_bucket_7c2a3a7b9c87.jpg",
+      "splits/train/plastic_bucket/plastic_bucket_6b7d6600aedf.jpg",
+      "splits/train/plastic_bucket/plastic_bucket_1d12f0b2c5da.jpg",
+      "splits/train/plastic_bucket/plastic_bucket_b28b85d0d395.jpg",
+      "splits/train/plastic_bucket/plastic_bucket_14dcd8cffafe.jpg"
+    ],
+    "plastic_chair": [
+      "splits/train/plastic_chair/plastic_chair_49f75e098f8c.jpg",
+      "splits/train/plastic_chair/plastic_chair_edfdfd9f4193.jpg",
+      "splits/train/plastic_chair/plastic_chair_afa00c60df3a.jpg",
+      "splits/train/plastic_chair/plastic_chair_e6e2144e2504.jpg",
+      "splits/train/plastic_chair/plastic_chair_26e7869806ea.jpg",
+      "splits/train/plastic_chair/plastic_chair_1bc18a5adb0b.jpg",
+      "splits/train/plastic_chair/plastic_chair_2c82fb5103c7.jpg",
+      "splits/train/plastic_chair/plastic_chair_42da27bc0761.jpg",
+      "splits/train/plastic_chair/plastic_chair_71d5f998cfec.jpg",
+      "splits/train/plastic_chair/plastic_chair_a5266d6db933.jpg"
+    ],
+    "plastic_pipe": [
+      "splits/train/plastic_pipe/plastic_pipe_2682db5848d8.jpg",
+      "splits/train/plastic_pipe/plastic_pipe_1dd889389f8a.jpg",
+      "splits/train/plastic_pipe/plastic_pipe_32938439ad40.jpg",
+      "splits/train/plastic_pipe/plastic_pipe_31aafd438031.jpg",
+      "splits/train/plastic_pipe/plastic_pipe_86d8155200a9.jpg",
+      "splits/train/plastic_pipe/plastic_pipe_b4ae7d0b3dba.jpg",
+      "splits/train/plastic_pipe/plastic_pipe_10e2c9d3e578.jpg",
+      "splits/train/plastic_pipe/plastic_pipe_839d573a2b3c.jpg",
+      "splits/train/plastic_pipe/plastic_pipe_08eedd037b15.jpg",
+      "splits/train/plastic_pipe/plastic_pipe_e2d5ae4a3f64.jpg"
+    ],
+    "iron_rod": [
+      "splits/train/iron_rod/iron_rod_797e9e66b2bf.jpg",
+      "splits/train/iron_rod/iron_rod_accbc584ed3c.jpg",
+      "splits/train/iron_rod/iron_rod_578e51f52029.jpg",
+      "splits/train/iron_rod/iron_rod_9f6eb6bbd471.jpg",
+      "splits/train/iron_rod/iron_rod_38f616bb20bc.jpg",
+      "splits/train/iron_rod/iron_rod_396bd269c9bb.jpg",
+      "splits/train/iron_rod/iron_rod_cb6d07ec44d1.jpg",
+      "splits/train/iron_rod/iron_rod_7977b5113d37.jpg",
+      "splits/train/iron_rod/iron_rod_bcbdd0da9913.jpg",
+      "splits/train/iron_rod/iron_rod_3563e4718121.jpg"
+    ],
+    "iron_nails": [
+      "splits/train/iron_nails/iron_nails_481d04bae683.jpg",
+      "splits/train/iron_nails/iron_nails_801c5c912031.jpg",
+      "splits/train/iron_nails/iron_nails_d671a5bb63b7.jpg",
+      "splits/train/iron_nails/iron_nails_85abaeeba87f.jpg",
+      "splits/train/iron_nails/iron_nails_b9c0d84802a1.jpg",
+      "splits/train/iron_nails/iron_nails_e17a6864adf3.jpg",
+      "splits/train/iron_nails/iron_nails_877b5af03a8b.jpg",
+      "splits/train/iron_nails/iron_nails_a9c4f20f7630.jpg",
+      "splits/train/iron_nails/iron_nails_eaf9e03808ac.jpg",
+      "splits/train/iron_nails/iron_nails_52a0e53408bb.jpg"
+    ],
+    "steel_utensils": [
+      "splits/train/steel_utensils/steel_utensils_5f7270423d13.jpg",
+      "splits/train/steel_utensils/steel_utensils_d79bf74df790.jpg",
+      "splits/train/steel_utensils/steel_utensils_d353e71d71b7.jpg",
+      "splits/train/steel_utensils/steel_utensils_f48dd7aa26af.jpg",
+      "splits/train/steel_utensils/steel_utensils_30b088b4c9a3.jpg",
+      "splits/train/steel_utensils/steel_utensils_4dccec77fdb6.jpg",
+      "splits/train/steel_utensils/steel_utensils_3ee0b9673518.jpg",
+      "splits/train/steel_utensils/steel_utensils_ed6fe32d138c.jpg",
+      "splits/train/steel_utensils/steel_utensils_624e843ba8a5.jpg"
+    ],
+    "aluminium_can": [
+      "splits/train/aluminium_can/aluminium_can_420122e9e09a.jpg",
+      "splits/train/aluminium_can/aluminium_can_2aa682120e2e.jpg",
+      "splits/train/aluminium_can/aluminium_can_d10d7e03b98d.jpg",
+      "splits/train/aluminium_can/aluminium_can_6a35c75806b6.jpg",
+      "splits/train/aluminium_can/aluminium_can_d1eabcb81089.jpg",
+      "splits/train/aluminium_can/aluminium_can_01ef0e052b35.jpg",
+      "splits/train/aluminium_can/aluminium_can_be3ada8a3853.jpg",
+      "splits/train/aluminium_can/aluminium_can_e3306ae3e635.jpg",
+      "splits/train/aluminium_can/aluminium_can_5a2205a0d064.jpg",
+      "splits/train/aluminium_can/aluminium_can_327e2a81478a.jpg"
+    ],
+    "aluminium_vessel": [
+      "splits/train/aluminium_vessel/aluminium_vessel_974f62b6aab2.jpg",
+      "splits/train/aluminium_vessel/aluminium_vessel_1281495878ec.jpg",
+      "splits/train/aluminium_vessel/aluminium_vessel_e79271120b16.jpg",
+      "splits/train/aluminium_vessel/aluminium_vessel_040add201d25.jpg",
+      "splits/train/aluminium_vessel/aluminium_vessel_ee54aa8947ec.jpg",
+      "splits/train/aluminium_vessel/aluminium_vessel_9e23ecf5d7e7.jpg",
+      "splits/train/aluminium_vessel/aluminium_vessel_3dee631945ed.jpg",
+      "splits/train/aluminium_vessel/aluminium_vessel_247548e054ac.jpg",
+      "splits/train/aluminium_vessel/aluminium_vessel_9e9e3c3e2ef8.jpg"
+    ],
+    "copper_wire": [
+      "splits/train/copper_wire/copper_wire_7826d0972b8e.jpg",
+      "splits/train/copper_wire/copper_wire_b5c403612dec.jpg",
+      "splits/train/copper_wire/copper_wire_2e2dd3f9a045.jpg",
+      "splits/train/copper_wire/copper_wire_3f14ed09b713.jpg",
+      "splits/train/copper_wire/copper_wire_03ee35484019.jpg",
+      "splits/train/copper_wire/copper_wire_5f97e2a8fd02.jpg",
+      "splits/train/copper_wire/copper_wire_60fb950c86f4.jpg",
+      "splits/train/copper_wire/copper_wire_210571f10581.jpg",
+      "splits/train/copper_wire/copper_wire_42c824ab7b15.jpg",
+      "splits/train/copper_wire/copper_wire_f90c5fcc6090.jpg"
+    ],
+    "brass_tap": [
+      "splits/train/brass_tap/brass_tap_b84437a683f0.jpg",
+      "splits/train/brass_tap/brass_tap_466873697cde.jpg",
+      "splits/train/brass_tap/brass_tap_1db396090ffe.jpg",
+      "splits/train/brass_tap/brass_tap_4edb33097461.jpg",
+      "splits/train/brass_tap/brass_tap_50a3dff80b76.jpg",
+      "splits/train/brass_tap/brass_tap_4d58a2d4ef79.jpg",
+      "splits/train/brass_tap/brass_tap_10b13cd44349.jpg",
+      "splits/train/brass_tap/brass_tap_fe55e2041dbb.jpg",
+      "splits/train/brass_tap/brass_tap_53cb867da8d1.jpg",
+      "splits/train/brass_tap/brass_tap_33b28989b29a.jpg"
+    ],
+    "glass_bottle": [
+      "splits/train/glass_bottle/glass_bottle_dcb11da8b36d.jpg",
+      "splits/train/glass_bottle/glass_bottle_e75dcda1c54c.jpg",
+      "splits/train/glass_bottle/glass_bottle_20e402e6f2fd.jpg",
+      "splits/train/glass_bottle/glass_bottle_dbb42461e07e.jpg",
+      "splits/train/glass_bottle/glass_bottle_02f92143961c.jpg",
+      "splits/train/glass_bottle/glass_bottle_b49769f16468.jpg",
+      "splits/train/glass_bottle/glass_bottle_03b85f94f8ae.jpg",
+      "splits/train/glass_bottle/glass_bottle_6ddf2d3e08ac.jpg",
+      "splits/train/glass_bottle/glass_bottle_9e2519e78607.jpg",
+      "splits/train/glass_bottle/glass_bottle_f07b8e92acf0.jpg"
+    ],
+    "glass_jar": [
+      "splits/train/glass_jar/glass_jar_5de0e6cca29e.jpg",
+      "splits/train/glass_jar/glass_jar_f3f54a6b47b9.jpg",
+      "splits/train/glass_jar/glass_jar_7908c3033b31.jpg",
+      "splits/train/glass_jar/glass_jar_cb164a2ed607.jpg",
+      "splits/train/glass_jar/glass_jar_e470837443ca.jpg",
+      "splits/train/glass_jar/glass_jar_fd22d3e0278b.jpg",
+      "splits/train/glass_jar/glass_jar_47e782f2f04e.jpg",
+      "splits/train/glass_jar/glass_jar_d83a0531258a.jpg",
+      "splits/train/glass_jar/glass_jar_1f3ccd48d252.jpg",
+      "splits/train/glass_jar/glass_jar_4b732a597f47.jpg"
+    ],
+    "rubber_tyre": [
+      "splits/train/rubber_tyre/rubber_tyre_420543780be8.jpg",
+      "splits/train/rubber_tyre/rubber_tyre_007c98c08827.jpg",
+      "splits/train/rubber_tyre/rubber_tyre_779427b746a3.jpg",
+      "splits/train/rubber_tyre/rubber_tyre_b44148c8a774.jpg",
+      "splits/train/rubber_tyre/rubber_tyre_1f9ce1158148.jpg",
+      "splits/train/rubber_tyre/rubber_tyre_922fe95432cb.jpg",
+      "splits/train/rubber_tyre/rubber_tyre_81fd3bcb8062.jpg",
+      "splits/train/rubber_tyre/rubber_tyre_25e07ad21e10.jpg",
+      "splits/train/rubber_tyre/rubber_tyre_4215a9a66144.jpg",
+      "splits/train/rubber_tyre/rubber_tyre_be3bb6e4d08b.jpg"
+    ],
+    "ood_negative": []
+  },
+  "val": {
+    "mobile_phone": [
+      "splits/val/mobile_phone/mobile_phone_b3c674023ac2.jpg",
+      "splits/val/mobile_phone/mobile_phone_2b3baa995099.jpg",
+      "splits/val/mobile_phone/mobile_phone_2688ae179861.jpg",
+      "splits/val/mobile_phone/mobile_phone_7c47f2ba6601.jpg"
+    ],
+    "smartphone": [
+      "splits/val/smartphone/smartphone_fb5ac00f4f09.jpg",
+      "splits/val/smartphone/smartphone_1a5eb1991957.jpg",
+      "splits/val/smartphone/smartphone_42b76f12a001.jpg",
+      "splits/val/smartphone/smartphone_e310fc756345.jpg"
+    ],
+    "laptop": [
+      "splits/val/laptop/laptop_e931cfd8aaec.jpg",
+      "splits/val/laptop/laptop_5994781ec439.jpg"
+    ],
+    "desktop_computer": [
+      "splits/val/desktop_computer/desktop_computer_e1a53ef26d34.jpg",
+      "splits/val/desktop_computer/desktop_computer_8fdb35e0c583.jpg",
+      "splits/val/desktop_computer/desktop_computer_3ca6220398fc.jpg",
+      "splits/val/desktop_computer/desktop_computer_4b379b3bd915.jpg"
+    ],
+    "computer_monitor": [
+      "splits/val/computer_monitor/computer_monitor_890dbf1c48f7.jpg",
+      "splits/val/computer_monitor/computer_monitor_81790b09d7bb.jpg"
+    ],
+    "computer_keyboard": [
+      "splits/val/computer_keyboard/computer_keyboard_23d26bc6fd5d.jpg",
+      "splits/val/computer_keyboard/computer_keyboard_cf5c568080fc.jpg",
+      "splits/val/computer_keyboard/computer_keyboard_ea2f8e21fe3f.jpg"
+    ],
+    "computer_mouse": [
+      "splits/val/computer_mouse/computer_mouse_a0e069d71177.jpg",
+      "splits/val/computer_mouse/computer_mouse_9758b5249057.jpg"
+    ],
+    "motherboard": [
+      "splits/val/motherboard/motherboard_b9279bf4e38e.jpg",
+      "splits/val/motherboard/motherboard_2dc044a7af9e.jpg",
+      "splits/val/motherboard/motherboard_2e99dd77b410.jpg",
+      "splits/val/motherboard/motherboard_26217d13cd0f.jpg"
+    ],
+    "ram_module": [
+      "splits/val/ram_module/ram_module_836c4879af0b.jpg",
+      "splits/val/ram_module/ram_module_29a567ebec2d.jpg"
+    ],
+    "hard_disk_drive": [
+      "splits/val/hard_disk_drive/hard_disk_drive_254f4acb7c05.jpg",
+      "splits/val/hard_disk_drive/hard_disk_drive_84e93d257c3b.jpg"
+    ],
+    "ssd": [
+      "splits/val/ssd/ssd_4cc0e9a42c3e.jpg",
+      "splits/val/ssd/ssd_0a910885042d.jpg"
+    ],
+    "mobile_charger": [
+      "splits/val/mobile_charger/mobile_charger_61575a7cf35c.jpg",
+      "splits/val/mobile_charger/mobile_charger_e4bbe3088ff8.jpg"
+    ],
+    "laptop_charger": [
+      "splits/val/laptop_charger/laptop_charger_1c6ea860aeb5.jpg",
+      "splits/val/laptop_charger/laptop_charger_a94501f8bdca.jpg"
+    ],
+    "usb_cable": [],
+    "earphones": [
+      "splits/val/earphones/earphones_1cdac6dbf843.jpg",
+      "splits/val/earphones/earphones_03834fa5a9c7.jpg"
+    ],
+    "headphones": [
+      "splits/val/headphones/headphones_aaaf3506a50c.jpg",
+      "splits/val/headphones/headphones_eca28c635fac.jpg"
+    ],
+    "wireless_earbuds": [
+      "splits/val/wireless_earbuds/wireless_earbuds_ce023f79ff2e.jpg",
+      "splits/val/wireless_earbuds/wireless_earbuds_3942965ea737.jpg"
+    ],
+    "earbuds_charging_case": [
+      "splits/val/earbuds_charging_case/earbuds_charging_case_4e45c446b943.jpg",
+      "splits/val/earbuds_charging_case/earbuds_charging_case_b06dd6470cb1.jpg"
+    ],
+    "digital_wristwatch": [
+      "splits/val/digital_wristwatch/digital_wristwatch_22b3f275391f.jpg",
+      "splits/val/digital_wristwatch/digital_wristwatch_b0313e32db51.jpg",
+      "splits/val/digital_wristwatch/digital_wristwatch_f70ebefb909c.jpg"
+    ],
+    "smartwatch": [
+      "splits/val/smartwatch/smartwatch_fc42b1b5ba8e.jpg",
+      "splits/val/smartwatch/smartwatch_1fce62869592.jpg"
+    ],
+    "television": [
+      "splits/val/television/television_f1fce9a3dfc5.jpg",
+      "splits/val/television/television_4f782a5d0ea7.jpg"
+    ],
+    "wifi_router": [
+      "splits/val/wifi_router/wifi_router_0990fa348aa3.jpg",
+      "splits/val/wifi_router/wifi_router_f7f145745685.jpg"
+    ],
+    "printer": [
+      "splits/val/printer/printer_c587d2940788.jpg",
+      "splits/val/printer/printer_484f769c2f8c.jpg"
+    ],
+    "electric_fan": [
+      "splits/val/electric_fan/electric_fan_269bcbda6870.jpg",
+      "splits/val/electric_fan/electric_fan_8d9e2f29cc97.jpg"
+    ],
+    "led_bulb": [
+      "splits/val/led_bulb/led_bulb_3c78210043d9.jpg",
+      "splits/val/led_bulb/led_bulb_3a6089956ce8.jpg"
+    ],
+    "cfl_bulb": [
+      "splits/val/cfl_bulb/cfl_bulb_e62f7181e004.jpg",
+      "splits/val/cfl_bulb/cfl_bulb_d0c303f62414.jpg"
+    ],
+    "tube_light": [
+      "splits/val/tube_light/tube_light_41eca92d7e93.jpg",
+      "splits/val/tube_light/tube_light_57f6179a7621.jpg",
+      "splits/val/tube_light/tube_light_5e8254b4108e.jpg"
+    ],
+    "electric_iron": [
+      "splits/val/electric_iron/electric_iron_c3a42e9ce87e.jpg",
+      "splits/val/electric_iron/electric_iron_46410cf6ea82.jpg"
+    ],
+    "mixer_grinder": [
+      "splits/val/mixer_grinder/mixer_grinder_2bb74f4e0cf1.jpg",
+      "splits/val/mixer_grinder/mixer_grinder_a560d49c0460.jpg"
+    ],
+    "electric_kettle": [
+      "splits/val/electric_kettle/electric_kettle_b77c2e7e9955.jpg",
+      "splits/val/electric_kettle/electric_kettle_e54c33baf572.jpg",
+      "splits/val/electric_kettle/electric_kettle_07a9e9ff588b.jpg",
+      "splits/val/electric_kettle/electric_kettle_198fd200661f.jpg"
+    ],
+    "newspaper": [
+      "splits/val/newspaper/newspaper_2b71c595cd1e.jpg",
+      "splits/val/newspaper/newspaper_0bfad4cc27fe.jpg"
+    ],
+    "old_books": [
+      "splits/val/old_books/old_books_ed45c89c030f.jpg",
+      "splits/val/old_books/old_books_a89f3e1e9ecc.jpg"
+    ],
+    "used_notebooks": [
+      "splits/val/used_notebooks/used_notebooks_599c69a6548a.jpg",
+      "splits/val/used_notebooks/used_notebooks_a7ea0633aec9.jpg"
+    ],
+    "cardboard": [
+      "splits/val/cardboard/cardboard_180715f3dc2f.jpg",
+      "splits/val/cardboard/cardboard_e7b1f1e6804a.jpg"
+    ],
+    "paper_carton": [
+      "splits/val/paper_carton/paper_carton_603539563888.jpg",
+      "splits/val/paper_carton/paper_carton_7b14da08501c.jpg"
+    ],
+    "plastic_water_bottle": [
+      "splits/val/plastic_water_bottle/plastic_water_bottle_3f305099d3b4.jpg",
+      "splits/val/plastic_water_bottle/plastic_water_bottle_83b9b4e5c166.jpg"
+    ],
+    "plastic_container": [
+      "splits/val/plastic_container/plastic_container_116e6e31fbdf.jpg",
+      "splits/val/plastic_container/plastic_container_debc41da4f3d.jpg"
+    ],
+    "plastic_bucket": [
+      "splits/val/plastic_bucket/plastic_bucket_1793c9220452.jpg",
+      "splits/val/plastic_bucket/plastic_bucket_6e01edd32c12.jpg"
+    ],
+    "plastic_chair": [
+      "splits/val/plastic_chair/plastic_chair_d53e5d03c4f2.jpg",
+      "splits/val/plastic_chair/plastic_chair_de392c6ca6c9.jpg"
+    ],
+    "plastic_pipe": [
+      "splits/val/plastic_pipe/plastic_pipe_972ff7e43f3c.jpg",
+      "splits/val/plastic_pipe/plastic_pipe_89b5ed90e914.jpg"
+    ],
+    "iron_rod": [
+      "splits/val/iron_rod/iron_rod_3c412e474148.jpg",
+      "splits/val/iron_rod/iron_rod_34af937d5353.jpg"
+    ],
+    "iron_nails": [
+      "splits/val/iron_nails/iron_nails_d49bc0f84463.jpg",
+      "splits/val/iron_nails/iron_nails_fef809d858fe.jpg"
+    ],
+    "steel_utensils": [
+      "splits/val/steel_utensils/steel_utensils_ab0b903f5540.jpg",
+      "splits/val/steel_utensils/steel_utensils_7abea51bec9f.jpg"
+    ],
+    "aluminium_can": [
+      "splits/val/aluminium_can/aluminium_can_10b9ec231482.jpg",
+      "splits/val/aluminium_can/aluminium_can_f06dffc9de95.jpg"
+    ],
+    "aluminium_vessel": [
+      "splits/val/aluminium_vessel/aluminium_vessel_a1162ea562ae.jpg",
+      "splits/val/aluminium_vessel/aluminium_vessel_cca48fb0ae33.jpg",
+      "splits/val/aluminium_vessel/aluminium_vessel_e40198c17407.jpg"
+    ],
+    "copper_wire": [
+      "splits/val/copper_wire/copper_wire_7a39a426dad1.jpg",
+      "splits/val/copper_wire/copper_wire_2f2264566a34.jpg"
+    ],
+    "brass_tap": [
+      "splits/val/brass_tap/brass_tap_611498fccf2e.jpg",
+      "splits/val/brass_tap/brass_tap_82640afba731.jpg"
+    ],
+    "glass_bottle": [
+      "splits/val/glass_bottle/glass_bottle_4d3fccfee51d.jpg",
+      "splits/val/glass_bottle/glass_bottle_ea4bedacf423.jpg"
+    ],
+    "glass_jar": [
+      "splits/val/glass_jar/glass_jar_ec413e486688.jpg",
+      "splits/val/glass_jar/glass_jar_2cbbbddbed02.jpg"
+    ],
+    "rubber_tyre": [
+      "splits/val/rubber_tyre/rubber_tyre_7fbfe8b46958.jpg",
+      "splits/val/rubber_tyre/rubber_tyre_c2bbb498079b.jpg"
+    ],
+    "ood_negative": [
+      "splits/val/ood_negative/ood_negative_b40dc9ab54bd.jpg",
+      "splits/val/ood_negative/ood_negative_e14ec62caffc.jpg",
+      "splits/val/ood_negative/ood_negative_233fd8445d0f.jpg",
+      "splits/val/ood_negative/ood_negative_a39f9e3d5603.jpg",
+      "splits/val/ood_negative/ood_negative_e21281990774.jpg",
+      "splits/val/ood_negative/ood_negative_3ee6650106e2.jpg",
+      "splits/val/ood_negative/ood_negative_857623603744.jpg",
+      "splits/val/ood_negative/ood_negative_7b5f903fa5e0.jpg"
+    ]
+  },
+  "test": {
+    "mobile_phone": [
+      "splits/test/mobile_phone/mobile_phone_afba2bdf0cc2.jpg",
+      "splits/test/mobile_phone/mobile_phone_8261c14abcc4.jpg",
+      "splits/test/mobile_phone/mobile_phone_68cb6ecdb5db.jpg",
+      "splits/test/mobile_phone/mobile_phone_b980cf3b0219.jpg"
+    ],
+    "smartphone": [
+      "splits/test/smartphone/smartphone_1568e39a3ff8.jpg",
+      "splits/test/smartphone/smartphone_5e320977fe6b.jpg",
+      "splits/test/smartphone/smartphone_5dbaeb929002.jpg",
+      "splits/test/smartphone/smartphone_38d8fb893007.jpg"
+    ],
+    "laptop": [
+      "splits/test/laptop/laptop_4d2f5fb44978.jpg",
+      "splits/test/laptop/laptop_33dbc1c87807.jpg"
+    ],
+    "desktop_computer": [
+      "splits/test/desktop_computer/desktop_computer_71210f674f77.jpg",
+      "splits/test/desktop_computer/desktop_computer_0dd5d46edde2.jpg",
+      "splits/test/desktop_computer/desktop_computer_f75f7e8316ca.jpg",
+      "splits/test/desktop_computer/desktop_computer_601e58299dd8.jpg"
+    ],
+    "computer_monitor": [
+      "splits/test/computer_monitor/computer_monitor_e5103dac04af.jpg",
+      "splits/test/computer_monitor/computer_monitor_64f84aaa9d5c.jpg"
+    ],
+    "computer_keyboard": [
+      "splits/test/computer_keyboard/computer_keyboard_4fa7f6416df2.jpg",
+      "splits/test/computer_keyboard/computer_keyboard_4973e364044b.jpg",
+      "splits/test/computer_keyboard/computer_keyboard_1a043f4c5660.jpg"
+    ],
+    "computer_mouse": [
+      "splits/test/computer_mouse/computer_mouse_e44bf21da565.jpg",
+      "splits/test/computer_mouse/computer_mouse_9c519c6c15eb.jpg"
+    ],
+    "motherboard": [
+      "splits/test/motherboard/motherboard_c7bb705a5fd5.jpg",
+      "splits/test/motherboard/motherboard_dda725c21e9d.jpg",
+      "splits/test/motherboard/motherboard_72ab0c9c9d2f.jpg",
+      "splits/test/motherboard/motherboard_a84bbe4f89cf.jpg"
+    ],
+    "ram_module": [
+      "splits/test/ram_module/ram_module_204000caf2f2.jpg",
+      "splits/test/ram_module/ram_module_2850f76ba3e2.jpg"
+    ],
+    "hard_disk_drive": [
+      "splits/test/hard_disk_drive/hard_disk_drive_0195c66c06fb.jpg",
+      "splits/test/hard_disk_drive/hard_disk_drive_cf449910bfa3.jpg"
+    ],
+    "ssd": [
+      "splits/test/ssd/ssd_0f2fbaa03781.jpg",
+      "splits/test/ssd/ssd_331d632ba30d.jpg"
+    ],
+    "mobile_charger": [
+      "splits/test/mobile_charger/mobile_charger_7dd7afde2115.jpg",
+      "splits/test/mobile_charger/mobile_charger_2ee444cf8af2.jpg"
+    ],
+    "laptop_charger": [
+      "splits/test/laptop_charger/laptop_charger_4cf6d78a07bb.jpg",
+      "splits/test/laptop_charger/laptop_charger_c030aa347424.jpg"
+    ],
+    "usb_cable": [],
+    "earphones": [
+      "splits/test/earphones/earphones_820accc207cf.jpg",
+      "splits/test/earphones/earphones_5b52f2551fcb.jpg"
+    ],
+    "headphones": [
+      "splits/test/headphones/headphones_2714ab60471e.jpg",
+      "splits/test/headphones/headphones_f95f5b318311.jpg"
+    ],
+    "wireless_earbuds": [
+      "splits/test/wireless_earbuds/wireless_earbuds_5e1f8cf62cc7.jpg",
+      "splits/test/wireless_earbuds/wireless_earbuds_1ebeef732a90.jpg"
+    ],
+    "earbuds_charging_case": [
+      "splits/test/earbuds_charging_case/earbuds_charging_case_473cdaa05968.jpg",
+      "splits/test/earbuds_charging_case/earbuds_charging_case_f24ae4a95265.jpg"
+    ],
+    "digital_wristwatch": [
+      "splits/test/digital_wristwatch/digital_wristwatch_a3f231605c57.jpg",
+      "splits/test/digital_wristwatch/digital_wristwatch_e7619dafd5cc.jpg"
+    ],
+    "smartwatch": [
+      "splits/test/smartwatch/smartwatch_5460c8a92192.jpg",
+      "splits/test/smartwatch/smartwatch_bf968312a24d.jpg"
+    ],
+    "television": [
+      "splits/test/television/television_e39a845e3ce9.jpg",
+      "splits/test/television/television_66f70ab9dd6e.jpg"
+    ],
+    "wifi_router": [
+      "splits/test/wifi_router/wifi_router_a6d4dc4e5010.jpg",
+      "splits/test/wifi_router/wifi_router_031bad1e9087.jpg"
+    ],
+    "printer": [
+      "splits/test/printer/printer_63ee0658fbdb.jpg",
+      "splits/test/printer/printer_b4f528ef9f6d.jpg"
+    ],
+    "electric_fan": [
+      "splits/test/electric_fan/electric_fan_44a3429a5b11.jpg",
+      "splits/test/electric_fan/electric_fan_19a518972ed2.jpg"
+    ],
+    "led_bulb": [
+      "splits/test/led_bulb/led_bulb_01ed3cc0756f.jpg",
+      "splits/test/led_bulb/led_bulb_33ac6b0530f5.jpg"
+    ],
+    "cfl_bulb": [
+      "splits/test/cfl_bulb/cfl_bulb_4d77a914ab81.jpg",
+      "splits/test/cfl_bulb/cfl_bulb_17a8f1080165.jpg"
+    ],
+    "tube_light": [
+      "splits/test/tube_light/tube_light_30b6d6cb83d1.jpg",
+      "splits/test/tube_light/tube_light_e2f897b9d66a.jpg"
+    ],
+    "electric_iron": [
+      "splits/test/electric_iron/electric_iron_40dec7a94ee4.jpg",
+      "splits/test/electric_iron/electric_iron_6d6210adeb0b.jpg"
+    ],
+    "mixer_grinder": [
+      "splits/test/mixer_grinder/mixer_grinder_dae2ee9cd440.jpg",
+      "splits/test/mixer_grinder/mixer_grinder_713eb9b00ae4.jpg"
+    ],
+    "electric_kettle": [
+      "splits/test/electric_kettle/electric_kettle_2224ea76ce2a.jpg",
+      "splits/test/electric_kettle/electric_kettle_46e109e8922b.jpg",
+      "splits/test/electric_kettle/electric_kettle_9b0ddc6a3834.jpg",
+      "splits/test/electric_kettle/electric_kettle_71ca2d253c74.jpg"
+    ],
+    "newspaper": [
+      "splits/test/newspaper/newspaper_8c14f568998a.jpg",
+      "splits/test/newspaper/newspaper_d56a66e059fb.jpg"
+    ],
+    "old_books": [
+      "splits/test/old_books/old_books_9d3b0a5a15a5.jpg",
+      "splits/test/old_books/old_books_bd78b620611f.jpg"
+    ],
+    "used_notebooks": [
+      "splits/test/used_notebooks/used_notebooks_fc1ddebaf759.jpg",
+      "splits/test/used_notebooks/used_notebooks_3f891f4f9e77.jpg"
+    ],
+    "cardboard": [
+      "splits/test/cardboard/cardboard_962a8394f522.jpg",
+      "splits/test/cardboard/cardboard_3273e1ac4544.jpg"
+    ],
+    "paper_carton": [
+      "splits/test/paper_carton/paper_carton_4d5317c4a357.jpg",
+      "splits/test/paper_carton/paper_carton_28a3c5559ddf.jpg"
+    ],
+    "plastic_water_bottle": [
+      "splits/test/plastic_water_bottle/plastic_water_bottle_5b8241b76893.jpg",
+      "splits/test/plastic_water_bottle/plastic_water_bottle_12a0cecf41be.jpg"
+    ],
+    "plastic_container": [
+      "splits/test/plastic_container/plastic_container_395c256c830b.jpg",
+      "splits/test/plastic_container/plastic_container_cdc4cf56fd28.jpg"
+    ],
+    "plastic_bucket": [
+      "splits/test/plastic_bucket/plastic_bucket_a702a844f1da.jpg",
+      "splits/test/plastic_bucket/plastic_bucket_5769135b2b4c.jpg"
+    ],
+    "plastic_chair": [
+      "splits/test/plastic_chair/plastic_chair_59d073807e08.jpg",
+      "splits/test/plastic_chair/plastic_chair_dc3e726cfbe7.jpg"
+    ],
+    "plastic_pipe": [
+      "splits/test/plastic_pipe/plastic_pipe_03b80c36b325.jpg",
+      "splits/test/plastic_pipe/plastic_pipe_d5ce7b2edeb2.jpg"
+    ],
+    "iron_rod": [
+      "splits/test/iron_rod/iron_rod_0c2f675a3653.jpg",
+      "splits/test/iron_rod/iron_rod_e1d9fd699505.jpg"
+    ],
+    "iron_nails": [
+      "splits/test/iron_nails/iron_nails_db0d692eadf8.jpg",
+      "splits/test/iron_nails/iron_nails_cb6a0ee7ae7a.jpg"
+    ],
+    "steel_utensils": [
+      "splits/test/steel_utensils/steel_utensils_6216ce8c2932.jpg",
+      "splits/test/steel_utensils/steel_utensils_01b17ef4913c.jpg"
+    ],
+    "aluminium_can": [
+      "splits/test/aluminium_can/aluminium_can_3f28b75aa1c2.jpg",
+      "splits/test/aluminium_can/aluminium_can_755ad5da366a.jpg"
+    ],
+    "aluminium_vessel": [
+      "splits/test/aluminium_vessel/aluminium_vessel_05f6875a2ac7.jpg",
+      "splits/test/aluminium_vessel/aluminium_vessel_e2ff146d4fcc.jpg"
+    ],
+    "copper_wire": [
+      "splits/test/copper_wire/copper_wire_271906268bd0.jpg",
+      "splits/test/copper_wire/copper_wire_1649e41af7ed.jpg"
+    ],
+    "brass_tap": [
+      "splits/test/brass_tap/brass_tap_a65ad1c918a3.jpg",
+      "splits/test/brass_tap/brass_tap_e17581492a56.jpg"
+    ],
+    "glass_bottle": [
+      "splits/test/glass_bottle/glass_bottle_8b5bd4c5aa35.jpg",
+      "splits/test/glass_bottle/glass_bottle_ff4a11b54329.jpg"
+    ],
+    "glass_jar": [
+      "splits/test/glass_jar/glass_jar_adacfc91e539.jpg",
+      "splits/test/glass_jar/glass_jar_cc2e148d3054.jpg"
+    ],
+    "rubber_tyre": [
+      "splits/test/rubber_tyre/rubber_tyre_3cef85026c82.jpg",
+      "splits/test/rubber_tyre/rubber_tyre_634909de7719.jpg"
+    ],
+    "ood_negative": [
+      "splits/test/ood_negative/ood_negative_017cc14c8996.jpg",
+      "splits/test/ood_negative/ood_negative_274276a80608.jpg",
+      "splits/test/ood_negative/ood_negative_2f6159d6513e.jpg",
+      "splits/test/ood_negative/ood_negative_4c99239e784e.jpg",
+      "splits/test/ood_negative/ood_negative_4e7b02b447da.jpg",
+      "splits/test/ood_negative/ood_negative_4ee982f77a3b.jpg",
+      "splits/test/ood_negative/ood_negative_5a40160e4067.jpg",
+      "splits/test/ood_negative/ood_negative_7af91514f4d2.jpg",
+      "splits/test/ood_negative/ood_negative_9ef5fd9a9378.jpg",
+      "splits/test/ood_negative/ood_negative_a5c38c61a999.jpg",
+      "splits/test/ood_negative/ood_negative_bc234ac93b61.jpg",
+      "splits/test/ood_negative/ood_negative_be19dad7938d.jpg",
+      "splits/test/ood_negative/ood_negative_d70277ea7463.jpg",
+      "splits/test/ood_negative/ood_negative_e383ae8f822b.jpg",
+      "splits/test/ood_negative/ood_negative_f3a0028004e4.jpg"
+    ]
+  }
+}

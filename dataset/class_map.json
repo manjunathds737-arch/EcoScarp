@@ -1,0 +1,402 @@
+{
+  "0": {
+    "slug": "mobile_phone",
+    "label": "Mobile Phone",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Old Mobile Phone",
+    "is_ewaste": true,
+    "material": "Electronic components, numeric keypad or display, and plastic or metal outer casing. Internal composition requires manual inspection."
+  },
+  "1": {
+    "slug": "smartphone",
+    "label": "Smartphone",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Broken Smartphone",
+    "is_ewaste": true,
+    "material": "Electronic components, glass touchscreen front, and metal or plastic housing. Exact battery and internal composition require manual inspection."
+  },
+  "2": {
+    "slug": "laptop",
+    "label": "Laptop",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Laptop",
+    "is_ewaste": true,
+    "material": "Electronic components, hinged display, keyboard deck, and plastic or metal outer casing. Internal composition requires manual inspection."
+  },
+  "3": {
+    "slug": "desktop_computer",
+    "label": "Desktop Computer",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Desktop Computer",
+    "is_ewaste": true,
+    "material": "Electronic components inside a metal or plastic tower enclosure. Internal composition requires manual inspection."
+  },
+  "4": {
+    "slug": "computer_monitor",
+    "label": "Computer Monitor",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Computer Monitor",
+    "is_ewaste": true,
+    "material": "Electronic display panel, plastic outer bezel, and stand. Internal composition requires manual inspection."
+  },
+  "5": {
+    "slug": "computer_keyboard",
+    "label": "Computer Keyboard",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Computer Keyboard",
+    "is_ewaste": true,
+    "material": "Plastic keycaps and casing with electronic internals. Exact plastic type and internal composition require manual inspection."
+  },
+  "6": {
+    "slug": "computer_mouse",
+    "label": "Computer Mouse",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Computer Mouse",
+    "is_ewaste": true,
+    "material": "Plastic outer shell, scroll wheel, and electronic components. Exact plastic type and internal composition require manual inspection."
+  },
+  "7": {
+    "slug": "motherboard",
+    "label": "Motherboard",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Motherboard",
+    "is_ewaste": true,
+    "material": "Printed circuit board with mounted electronic components and connectors. Exact metal and solder composition require manual inspection."
+  },
+  "8": {
+    "slug": "ram_module",
+    "label": "RAM Module",
+    "super_category": "Electronic Waste",
+    "db_item_name": "RAM Module",
+    "is_ewaste": true,
+    "material": "Small printed circuit board strip with mounted memory chips and edge contacts. Exact metal content requires manual inspection."
+  },
+  "9": {
+    "slug": "hard_disk_drive",
+    "label": "Hard Disk Drive",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Hard Disk Drive",
+    "is_ewaste": true,
+    "material": "Metal enclosure with exposed circuit board and mechanical assembly. Exact internal composition requires manual inspection."
+  },
+  "10": {
+    "slug": "ssd",
+    "label": "SSD",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Electronic components in a compact flat casing or bare circuit stick. Exact internal composition requires manual inspection."
+  },
+  "11": {
+    "slug": "mobile_charger",
+    "label": "Mobile Charger",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Mobile Charger",
+    "is_ewaste": true,
+    "material": "Electronic components and plastic enclosure with metal plug prongs. Exact internal composition requires manual inspection."
+  },
+  "12": {
+    "slug": "laptop_charger",
+    "label": "Laptop Charger",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Laptop Charger",
+    "is_ewaste": true,
+    "material": "Plastic power adapter brick, attached cables, and electronic components. Exact internal composition requires manual inspection."
+  },
+  "13": {
+    "slug": "usb_cable",
+    "label": "USB Cable",
+    "super_category": "Electronic Waste",
+    "db_item_name": "USB Cable",
+    "is_ewaste": true,
+    "material": "Insulated electrical cable with metal connector ends. Exact conductor metal and insulation type require manual inspection."
+  },
+  "14": {
+    "slug": "earphones",
+    "label": "Earphones",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Earphones",
+    "is_ewaste": true,
+    "material": "Electronic audio components, insulated wire, and plastic/silicone tips. Exact composition requires manual inspection."
+  },
+  "15": {
+    "slug": "headphones",
+    "label": "Headphones",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Headphones",
+    "is_ewaste": true,
+    "material": "Plastic or metal headband, padded ear cups, and electronic components. Exact internal composition requires manual inspection."
+  },
+  "16": {
+    "slug": "wireless_earbuds",
+    "label": "Wireless Earbuds",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Electronic components and plastic enclosure. Internal battery and metal composition require manual inspection."
+  },
+  "17": {
+    "slug": "earbuds_charging_case",
+    "label": "Earbuds Charging Case",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Electronic components and plastic enclosure. Internal battery and exact composition require manual inspection."
+  },
+  "18": {
+    "slug": "digital_wristwatch",
+    "label": "Digital Wristwatch",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Electronic components, digital display, and metal or plastic casing with strap. Exact composition requires manual inspection."
+  },
+  "19": {
+    "slug": "smartwatch",
+    "label": "Smartwatch",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Electronic components, touchscreen display, wrist strap, and outer casing. Exact battery and internal composition require manual inspection."
+  },
+  "20": {
+    "slug": "television",
+    "label": "Television",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Television",
+    "is_ewaste": true,
+    "material": "Electronic display panel and plastic/metal housing. Internal composition requires manual inspection."
+  },
+  "21": {
+    "slug": "wifi_router",
+    "label": "Wi-Fi Router",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Wi-Fi Router",
+    "is_ewaste": true,
+    "material": "Electronic components and plastic enclosure with antennas. Exact internal composition requires manual inspection."
+  },
+  "22": {
+    "slug": "printer",
+    "label": "Printer",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Printer",
+    "is_ewaste": true,
+    "material": "Electronic components inside a plastic outer body with paper feed trays. Exact internal composition requires manual inspection."
+  },
+  "23": {
+    "slug": "electric_fan",
+    "label": "Electric Fan",
+    "super_category": "Electronic Waste",
+    "db_item_name": "Electric Fan",
+    "is_ewaste": true,
+    "material": "Fan blades, protective grille, motor housing, and electrical components. Exact metal/plastic composition requires manual inspection."
+  },
+  "24": {
+    "slug": "led_bulb",
+    "label": "LED Bulb",
+    "super_category": "Electronic Waste",
+    "db_item_name": "LED Bulb",
+    "is_ewaste": true,
+    "material": "Electronic components, LED diffuser dome, and bulb casing/base. Exact internal materials require manual inspection."
+  },
+  "25": {
+    "slug": "cfl_bulb",
+    "label": "CFL Bulb",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Spiral or folded glass tube, plastic base, and electronic ballast. Exact internal composition requires manual inspection."
+  },
+  "26": {
+    "slug": "tube_light",
+    "label": "Tube Light",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Long cylindrical glass or plastic light tube with end caps. Exact internal composition requires manual inspection."
+  },
+  "27": {
+    "slug": "electric_iron",
+    "label": "Electric Iron",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Metal soleplate, plastic body handle, power cord, and internal heating electronics. Exact metal type requires manual inspection."
+  },
+  "28": {
+    "slug": "mixer_grinder",
+    "label": "Mixer Grinder",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Plastic motor base housing, metal jar or blades, and electrical components. Exact internal composition requires manual inspection."
+  },
+  "29": {
+    "slug": "electric_kettle",
+    "label": "Electric Kettle",
+    "super_category": "Electronic Waste",
+    "db_item_name": "",
+    "is_ewaste": true,
+    "material": "Metal, glass, or plastic kettle body with electric power base. Exact composition requires manual inspection."
+  },
+  "30": {
+    "slug": "newspaper",
+    "label": "Newspaper",
+    "super_category": "General Scrap",
+    "db_item_name": "Newspaper",
+    "is_ewaste": false,
+    "material": "Printed paper sheets. Keep dry and verify absence of glossy/plastic laminates during collection."
+  },
+  "31": {
+    "slug": "old_books",
+    "label": "Old Books",
+    "super_category": "General Scrap",
+    "db_item_name": "Old Books",
+    "is_ewaste": false,
+    "material": "Bound paper pages and covers. Binding adhesives or coated covers require manual sorting."
+  },
+  "32": {
+    "slug": "used_notebooks",
+    "label": "Used Notebooks",
+    "super_category": "General Scrap",
+    "db_item_name": "Used Notebooks",
+    "is_ewaste": false,
+    "material": "Lined or blank paper sheets bound as notebooks. Spiral wires or plastic covers require manual separation."
+  },
+  "33": {
+    "slug": "cardboard",
+    "label": "Cardboard",
+    "super_category": "General Scrap",
+    "db_item_name": "Cardboard Boxes",
+    "is_ewaste": false,
+    "material": "Paper-based corrugated cardboard fiberboard."
+  },
+  "34": {
+    "slug": "paper_carton",
+    "label": "Paper Carton",
+    "super_category": "General Scrap",
+    "db_item_name": "Paper Cartons",
+    "is_ewaste": false,
+    "material": "Paperboard carton; laminated food/beverage linings require manual inspection."
+  },
+  "35": {
+    "slug": "plastic_water_bottle",
+    "label": "Plastic Water Bottle",
+    "super_category": "General Scrap",
+    "db_item_name": "Plastic Water Bottles",
+    "is_ewaste": false,
+    "material": "Clear or tinted plastic bottle body with cap. Exact plastic polymer type requires manual inspection."
+  },
+  "36": {
+    "slug": "plastic_container",
+    "label": "Plastic Container",
+    "super_category": "General Scrap",
+    "db_item_name": "Plastic Containers",
+    "is_ewaste": false,
+    "material": "Molded plastic container. Exact polymer resin type requires manual inspection."
+  },
+  "37": {
+    "slug": "plastic_bucket",
+    "label": "Plastic Bucket",
+    "super_category": "General Scrap",
+    "db_item_name": "Plastic Buckets",
+    "is_ewaste": false,
+    "material": "Rigid molded plastic bucket. Exact polymer type and metal handle require manual inspection."
+  },
+  "38": {
+    "slug": "plastic_chair",
+    "label": "Plastic Chair",
+    "super_category": "General Scrap",
+    "db_item_name": "Plastic Chairs",
+    "is_ewaste": false,
+    "material": "Molded plastic furniture frame. Exact polymer type requires manual inspection."
+  },
+  "39": {
+    "slug": "plastic_pipe",
+    "label": "Plastic Pipe",
+    "super_category": "General Scrap",
+    "db_item_name": "Plastic Pipes",
+    "is_ewaste": false,
+    "material": "Rigid cylindrical plastic pipe. Exact polymer type (e.g., PVC vs HDPE) requires manual inspection."
+  },
+  "40": {
+    "slug": "iron_rod",
+    "label": "Iron Rod",
+    "super_category": "General Scrap",
+    "db_item_name": "Iron Rods",
+    "is_ewaste": false,
+    "material": "Dark or rusted metallic rod scrap. Exact alloy/ferrous grade requires manual inspection."
+  },
+  "41": {
+    "slug": "iron_nails",
+    "label": "Iron Nails",
+    "super_category": "General Scrap",
+    "db_item_name": "Iron Nails",
+    "is_ewaste": false,
+    "material": "Small metallic nails/fasteners. Exact coating or alloy requires manual inspection."
+  },
+  "42": {
+    "slug": "steel_utensils",
+    "label": "Steel Utensils",
+    "super_category": "General Scrap",
+    "db_item_name": "Steel Utensils",
+    "is_ewaste": false,
+    "material": "Shiny metallic kitchenware. Exact steel grade requires manual inspection."
+  },
+  "43": {
+    "slug": "aluminium_can",
+    "label": "Aluminium Can",
+    "super_category": "General Scrap",
+    "db_item_name": "Aluminium Cans",
+    "is_ewaste": false,
+    "material": "Thin-walled metallic beverage can. Exact alloy/coating requires manual inspection."
+  },
+  "44": {
+    "slug": "aluminium_vessel",
+    "label": "Aluminium Vessel",
+    "super_category": "General Scrap",
+    "db_item_name": "Aluminium Vessels",
+    "is_ewaste": false,
+    "material": "Dull matte silver metallic vessel/cookware. Exact metal alloy requires manual inspection."
+  },
+  "45": {
+    "slug": "copper_wire",
+    "label": "Copper Wire",
+    "super_category": "General Scrap",
+    "db_item_name": "Copper Wire",
+    "is_ewaste": false,
+    "material": "Reddish-orange metallic wire or strands. Exact purity and insulation require manual inspection."
+  },
+  "46": {
+    "slug": "brass_tap",
+    "label": "Brass Tap",
+    "super_category": "General Scrap",
+    "db_item_name": "Brass Taps",
+    "is_ewaste": false,
+    "material": "Gold-yellow metallic plumbing fitting/tap. Exact alloy/plating requires manual inspection."
+  },
+  "47": {
+    "slug": "glass_bottle",
+    "label": "Glass Bottle",
+    "super_category": "General Scrap",
+    "db_item_name": "Glass Bottles",
+    "is_ewaste": false,
+    "material": "Rigid transparent, green, or amber glass bottle. Exact glass formulation requires manual inspection."
+  },
+  "48": {
+    "slug": "glass_jar",
+    "label": "Glass Jar",
+    "super_category": "General Scrap",
+    "db_item_name": "Glass Jars",
+    "is_ewaste": false,
+    "material": "Wide-mouth transparent glass jar. Exact glass type and lid material require manual inspection."
+  },
+  "49": {
+    "slug": "rubber_tyre",
+    "label": "Rubber Tyre",
+    "super_category": "General Scrap",
+    "db_item_name": "Old Rubber Tyres",
+    "is_ewaste": false,
+    "material": "Dark molded rubber tread with internal reinforcement (belt composition requires manual inspection)."
+  }
+}
