@@ -1,7 +1,325 @@
 {% extends 'base.html' %}
 {% block title %}{{ _('Home') }}{% endblock %}
 
+{% block extra_css %}
+<style>
+  /* ── 5.5-Second Cinematic Opening Intro Window ─────────────── */
+  #ecoIntroOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 48%, #073226 0%, #031510 52%, #010806 100%);
+    overflow: hidden;
+    color: #f8fafc;
+    transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #ecoIntroOverlay.intro-hidden {
+    display: none !important;
+  }
+  #ecoIntroOverlay.intro-exit {
+    opacity: 0;
+    transform: scale(1.06);
+    pointer-events: none;
+  }
+  #ecoIntroCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+  .eco-intro-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, transparent 28%, rgba(0, 0, 0, 0.68) 100%);
+    pointer-events: none;
+  }
+  .eco-intro-scanline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.0) 15%, rgba(52, 211, 153, 0.9) 50%, rgba(16, 185, 129, 0.0) 85%, transparent 100%);
+    box-shadow: 0 0 24px 6px rgba(16, 185, 129, 0.35);
+    top: -10%;
+    opacity: 0;
+    animation: ecoScanSweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
+    pointer-events: none;
+  }
+  @keyframes ecoScanSweep {
+    0%   { top: -4%; opacity: 0; }
+    15%  { opacity: 0.95; }
+    85%  { opacity: 0.7; }
+    100% { top: 104%; opacity: 0; }
+  }
+  .eco-intro-stage {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 1.5rem;
+    max-width: 92vw;
+  }
+  .eco-intro-emblem-wrap {
+    position: relative;
+    width: 126px;
+    height: 126px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    transform: scale(0.55);
+    animation: ecoEmblemPop 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.95s forwards;
+  }
+  @keyframes ecoEmblemPop {
+    0%   { opacity: 0; transform: scale(0.55) rotate(-35deg); }
+    65%  { opacity: 1; transform: scale(1.06) rotate(4deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  .eco-intro-halo {
+    position: absolute;
+    inset: -26px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.42) 0%, rgba(16, 185, 129, 0.12) 45%, transparent 72%);
+    animation: ecoHaloPulse 2.1s ease-in-out infinite 1.2s;
+  }
+  @keyframes ecoHaloPulse {
+    0%, 100% { transform: scale(0.95); opacity: 0.65; }
+    50%      { transform: scale(1.18); opacity: 1; }
+  }
+  .eco-intro-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: #34d399;
+    border-right-color: rgba(16, 185, 129, 0.45);
+    animation: ecoRingSpin 2.2s linear infinite;
+  }
+  .eco-intro-ring.ring-outer {
+    inset: -12px;
+    border-width: 1.5px;
+    border-top-color: transparent;
+    border-bottom-color: #6ee7b7;
+    border-left-color: rgba(52, 211, 153, 0.35);
+    animation: ecoRingSpinReverse 3.4s linear infinite;
+  }
+  @keyframes ecoRingSpin { to { transform: rotate(360deg); } }
+  @keyframes ecoRingSpinReverse { to { transform: rotate(-360deg); } }
+  .eco-intro-core {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #10b981 0%, #059669 55%, #064e3b 100%);
+    box-shadow: 0 0 38px rgba(16, 185, 129, 0.55), inset 0 2px 12px rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.9rem;
+    color: #fff;
+  }
+  .eco-intro-core i {
+    animation: ecoIconSlowTurn 5.5s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+  }
+  @keyframes ecoIconSlowTurn {
+    0%   { transform: rotate(-90deg) scale(0.8); }
+    45%  { transform: rotate(180deg) scale(1.04); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+  .eco-intro-brand {
+    font-size: clamp(2.4rem, 7vw, 4.4rem);
+    font-weight: 800;
+    letter-spacing: 0.48em;
+    text-indent: 0.48em;
+    margin: 0;
+    line-height: 1.05;
+    opacity: 0;
+    transform: translateY(18px);
+    background: linear-gradient(110deg, #a7f3d0 0%, #ffffff 35%, #34d399 55%, #ffffff 72%, #6ee7b7 100%);
+    background-size: 240% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation:
+      ecoBrandReveal 1.25s cubic-bezier(0.16, 1, 0.3, 1) 1.75s forwards,
+      ecoTextShimmer 2.8s ease-in-out 2.2s infinite;
+    filter: drop-shadow(0 6px 26px rgba(16, 185, 129, 0.45));
+  }
+  @keyframes ecoBrandReveal {
+    0%   { opacity: 0; transform: translateY(18px); letter-spacing: 0.55em; text-indent: 0.55em; }
+    100% { opacity: 1; transform: translateY(0); letter-spacing: 0.22em; text-indent: 0.22em; }
+  }
+  @keyframes ecoTextShimmer {
+    0%   { background-position: 180% 0; }
+    100% { background-position: -60% 0; }
+  }
+  .eco-intro-tagline {
+    margin-top: 0.9rem;
+    font-size: clamp(0.92rem, 2.5vw, 1.18rem);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: rgba(209, 250, 229, 0.9);
+    opacity: 0;
+    transform: translateY(12px);
+    animation: ecoFadeUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 2.55s forwards;
+  }
+  .eco-intro-pills {
+    margin-top: 1.45rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: ecoFadeUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) 3.15s forwards;
+  }
+  .eco-intro-pill {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 0.38rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    background: rgba(6, 78, 59, 0.45);
+    color: #d1fae5;
+    backdrop-filter: blur(6px);
+  }
+  @keyframes ecoFadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .eco-intro-topbar {
+    position: absolute;
+    top: 1.15rem;
+    right: 1.25rem;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .eco-intro-timer {
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #a7f3d0;
+    background: rgba(6, 78, 59, 0.55);
+    border: 1px solid rgba(52, 211, 153, 0.32);
+    border-radius: 999px;
+    padding: 0.34rem 0.72rem;
+  }
+  .eco-intro-skip {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #ecfdf5;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    padding: 0.36rem 0.95rem;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background 0.18s ease, transform 0.18s ease;
+  }
+  .eco-intro-skip:hover {
+    background: rgba(16, 185, 129, 0.35);
+    border-color: #34d399;
+    transform: translateY(-1px);
+  }
+  .eco-intro-progress-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    z-index: 5;
+  }
+  .eco-intro-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #059669 0%, #10b981 55%, #6ee7b7 100%);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.8);
+    animation: ecoProgressFill 5.5s linear forwards;
+  }
+  @keyframes ecoProgressFill {
+    from { width: 0%; }
+    to   { width: 100%; }
+  }
+  body.eco-intro-lock {
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .eco-intro-ring, .eco-intro-halo, .eco-intro-scanline, .eco-intro-core i {
+      animation: none !important;
+    }
+    .eco-intro-emblem-wrap, .eco-intro-brand, .eco-intro-tagline, .eco-intro-pills {
+      opacity: 1 !important;
+      transform: none !important;
+      animation: none !important;
+    }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
+<!-- 5.5-Second Cinematic Opening Window (plays once per fresh visit, or with ?intro=1) -->
+<div id="ecoIntroOverlay" role="dialog" aria-label="EcoScrap Opening Animation">
+  <canvas id="ecoIntroCanvas"></canvas>
+  <div class="eco-intro-vignette"></div>
+  <div class="eco-intro-scanline"></div>
+
+  <div class="eco-intro-topbar">
+    <span class="eco-intro-timer" id="ecoIntroTimer">5s</span>
+    <button type="button" class="eco-intro-skip" id="ecoIntroSkipBtn">
+      {% if current_lang == 'kn' %}ಸ್ಕಿಪ್ ಮಾಡಿ{% else %}Skip Intro{% endif %} &rarr;
+    </button>
+  </div>
+
+  <div class="eco-intro-stage">
+    <div class="eco-intro-emblem-wrap">
+      <div class="eco-intro-halo"></div>
+      <div class="eco-intro-ring ring-outer"></div>
+      <div class="eco-intro-ring"></div>
+      <div class="eco-intro-core">
+        <i class="bi bi-recycle"></i>
+      </div>
+    </div>
+    <h1 class="eco-intro-brand">ECOSCRAP</h1>
+    <p class="eco-intro-tagline">
+      {% if current_lang == 'kn' %}AI ಆಧಾರಿತ ಇ-ತ್ಯಾಜ್ಯ ಮತ್ತು ಸ್ಕ್ರ್ಯಾಪ್ ಮರುಬಳಕೆ ವೇದಿಕೆ{% else %}AI-Powered E-Waste &amp; Scrap Recycling{% endif %}
+    </p>
+    <div class="eco-intro-pills">
+      <span class="eco-intro-pill"><i class="bi bi-cpu me-1"></i>{% if current_lang == 'kn' %}AI ಗುರುತಿಸುವಿಕೆ{% else %}AI Detection{% endif %}</span>
+      <span class="eco-intro-pill"><i class="bi bi-currency-rupee me-1"></i>{% if current_lang == 'kn' %}ಮಾರುಕಟ್ಟೆ ದರಗಳು{% else %}Live Market Rates{% endif %}</span>
+      <span class="eco-intro-pill"><i class="bi bi-recycle me-1"></i>{% if current_lang == 'kn' %}ಹಸಿರು ಭವಿಷ್ಯ{% else %}Greener Future{% endif %}</span>
+    </div>
+  </div>
+
+  <div class="eco-intro-progress-wrap">
+    <div class="eco-intro-progress-bar"></div>
+  </div>
+</div>
+<script>
+  (function () {
+    var forceReplay = /[?&]intro=1(?:&|$)/.test(window.location.search);
+    var seen = false;
+    try { seen = sessionStorage.getItem('ecoscrap_intro_seen_v1') === '1'; } catch (_) {}
+    var el = document.getElementById('ecoIntroOverlay');
+    if (!el) return;
+    if (seen && !forceReplay) {
+      el.classList.add('intro-hidden');
+      return;
+    }
+    document.body.classList.add('eco-intro-lock');
+  })();
+</script>
+
 <!-- Hero Section -->
 <section class="hero-section">
     <div class="container">
@@ -276,4 +594,150 @@
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var overlay = document.getElementById('ecoIntroOverlay');
+  if (!overlay || overlay.classList.contains('intro-hidden')) return;
+
+  var DURATION_MS = 5500;
+  var startTs = performance.now();
+  var rafId = null;
+  var closed = false;
+  var timerEl = document.getElementById('ecoIntroTimer');
+  var skipBtn = document.getElementById('ecoIntroSkipBtn');
+  var canvas = document.getElementById('ecoIntroCanvas');
+
+  function closeIntro() {
+    if (closed) return;
+    closed = true;
+    try { sessionStorage.setItem('ecoscrap_intro_seen_v1', '1'); } catch (_) {}
+    if (rafId) cancelAnimationFrame(rafId);
+    overlay.classList.add('intro-exit');
+    document.body.classList.remove('eco-intro-lock');
+    setTimeout(function () {
+      overlay.classList.add('intro-hidden');
+    }, 780);
+  }
+
+  if (skipBtn) skipBtn.addEventListener('click', closeIntro);
+
+  // Subtle countdown badge (5s -> 1s)
+  var countdownInterval = setInterval(function () {
+    if (closed) { clearInterval(countdownInterval); return; }
+    var left = Math.max(0, Math.ceil((DURATION_MS - (performance.now() - startTs)) / 1000));
+    if (timerEl) timerEl.textContent = left + 's';
+    if (left <= 0) clearInterval(countdownInterval);
+  }, 200);
+
+  // Auto-open normal website after 5.5 seconds
+  setTimeout(closeIntro, DURATION_MS);
+
+  // Respect prefers-reduced-motion (short clean exit)
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setTimeout(closeIntro, 1400);
+    return;
+  }
+
+  // GPU-friendly 60fps emerald energy & circuit-node particle canvas
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  var w = 0, h = 0, dpr = 1;
+  var particles = [];
+  var PARTICLE_COUNT = window.innerWidth < 600 ? 42 : 76;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+
+  for (var i = 0; i < PARTICLE_COUNT; i++) {
+    var ang = Math.random() * Math.PI * 2;
+    var spd = 0.25 + Math.random() * 0.7;
+    particles.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 0.15,
+      r: 1.3 + Math.random() * 2.4,
+      a: 0.35 + Math.random() * 0.55
+    });
+  }
+
+  function frame(now) {
+    if (closed) return;
+    var elapsed = (now - startTs) / 1000;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle expanding radar/circuit pulse waves from center
+    var cx = w * 0.5, cy = h * 0.48;
+    var maxR = Math.hypot(cx, cy) * 0.9;
+    for (var ring = 0; ring < 3; ring++) {
+      var p = ((elapsed * 0.48 + ring * 0.33) % 1);
+      var rad = p * maxR;
+      var alpha = (1 - p) * 0.22;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(52, 211, 153, ' + alpha.toFixed(3) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Subtle dot-matrix grid shimmering outward
+    var gap = w < 600 ? 44 : 52;
+    for (var gy = gap * 0.5; gy < h; gy += gap) {
+      for (var gx = gap * 0.5; gx < w; gx += gap) {
+        var dist = Math.hypot(gx - cx, gy - cy) / maxR;
+        var wave = 0.5 + 0.5 * Math.sin(dist * 9 - elapsed * 3.8);
+        var da = Math.max(0.02, (1 - dist) * wave * 0.2);
+        ctx.fillStyle = 'rgba(16, 185, 129, ' + da.toFixed(3) + ')';
+        ctx.fillRect(gx - 1, gy - 1, 2, 2);
+      }
+    }
+
+    // Connected floating energy nodes (tech/recycling mesh)
+    var linkDist = w < 600 ? 95 : 130;
+    for (var j = 0; j < particles.length; j++) {
+      var pt = particles[j];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      if (pt.x < -20) pt.x = w + 20;
+      if (pt.x > w + 20) pt.x = -20;
+      if (pt.y < -20) pt.y = h + 20;
+      if (pt.y > h + 20) pt.y = -20;
+
+      for (var k = j + 1; k < particles.length; k++) {
+        var q = particles[k];
+        var dx = pt.x - q.x, dy = pt.y - q.y;
+        var d2 = dx * dx + dy * dy;
+        if (d2 < linkDist * linkDist) {
+          var la = (1 - Math.sqrt(d2) / linkDist) * 0.22;
+          ctx.strokeStyle = 'rgba(52, 211, 153, ' + la.toFixed(3) + ')';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.stroke();
+        }
+      }
+
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(110, 231, 183, ' + pt.a.toFixed(3) + ')';
+      ctx.fill();
+    }
+
+    rafId = requestAnimationFrame(frame);
+  }
+  rafId = requestAnimationFrame(frame);
+})();
+</script>
 {% endblock %}

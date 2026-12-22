@@ -1,5 +1,5 @@
-/* EcoScrap Service Worker v10 — Native label upload + Ctrl+V paste + drag-drop safety */
-const CACHE_NAME = 'ecoscrap-shell-v10';
+/* EcoScrap Service Worker v12 — 5.5s cinematic opening intro window on home page */
+const CACHE_NAME = 'ecoscrap-shell-v12';
 
 const CORE_ASSETS = [
   '/static/vendor/bootstrap.min.css',
