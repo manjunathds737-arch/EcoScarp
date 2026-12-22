@@ -1,5 +1,5 @@
-/* EcoScrap Service Worker v12 — 5.5s cinematic opening intro window on home page */
-const CACHE_NAME = 'ecoscrap-shell-v12';
+/* EcoScrap Service Worker v13 — Exploded e-waste & scrap parts cinematic intro */
+const CACHE_NAME = 'ecoscrap-shell-v13';
 
 const CORE_ASSETS = [
   '/static/vendor/bootstrap.min.css',
