@@ -33,9 +33,6 @@ static/uploads/*
 
 # AI Model Files
 ai_model/saved_model/
-_ml_cache/
-dataset/raw/
-dataset/splits/
 *.h5
 *.tflite
 

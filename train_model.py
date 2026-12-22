@@ -1,196 +1,211 @@
 """
-EcoScrap v2 AI Training & Transfer Learning Pipeline (50 Dedicated Classes).
+AI Model Training & Transfer Learning Pipeline for Universal E-Waste & Scrap Recognition.
+Supports training and fine-tuning MobileNetV2 on custom e-waste datasets with ONNX export.
 
-Supports TWO training modes:
-  1. --mode hybrid (default, CPU-ready — runs immediately with onnxruntime + scikit-learn):
-       Extracts L2-normalized vision embeddings from SigLIP Base-16-224 and CLIP ViT-B/32,
-       applies label-preserving augmentation on the 70% training split, trains a
-       class-balanced regularized Logistic Regression linear probe blended with
-       multi-prompt text prototypes, calibrates OOD/uncertainty rejection thresholds
-       on the 15% validation split, benchmarks on the untouched 15% test split, and
-       exports the winning quantized ONNX vision model + classifier head to models/.
+Recommended Open-Source Datasets:
+  1. TACO (Trash Annotations in Context) – CC-BY 4.0:
+     URL: http://tacodataset.org / https://github.com/pedropro/TACO
+     Contains real-world images of waste, plastics, metals, and packaging.
+  2. TrashNet (Stanford / MindSearch):
+     Contains 2,527 images covering Glass, Paper, Cardboard, Plastic, Metal, and Trash.
+     URL: https://github.com/garythung/trashnet
+  3. Kaggle E-Waste Detection & Classification Dataset:
+     Contains over 5,000 photos of circuit boards, motherboards, mobile phones, laptops, and cables.
+  4. RealWorldWaste Dataset:
+     Covers 8 core material classes with diverse lighting and complex backgrounds.
 
-  2. --mode finetune (PyTorch end-to-end transfer learning for GPU/Colab 300-500 img/class):
-       Fine-tunes EfficientNet-B0, MobileNetV3-Large, or ResNet18 across all 50 EcoScrap
-       classes with augmentation, class-weighted loss, validation early-stopping,
-       model versioning, and ONNX export.
+Dataset Directory Organization:
+  dataset/
+    train/
+      electronic_waste/     (Laptops, motherboards, phones, circuit boards, cables)
+      metal_scrap/          (Copper, aluminium, steel, brass, iron scrap)
+      plastic/              (PET bottles, HDPE containers, ABS casings, packaging)
+      paper_cardboard/      (Corrugated boxes, office paper, newspapers)
+      glass/                (Bottles, containers, window scrap)
+      other_materials/      (Rubber tyres, textiles, pallets)
+      special_handling/     (Swollen batteries, hazardous components)
+    val/
+      ... (Same subfolders with 15-20% split)
 
 Usage:
-  python train_model.py --mode hybrid
-  python train_model.py --mode finetune --arch efficientnet_b0 --dataset_dir dataset/splits --epochs 25 --export_onnx
+  python train_model.py --dataset_dir path/to/dataset --epochs 20 --export_onnx
 """
 
-from __future__ import annotations
-
-import argparse
-import json
 import os
-import sys
+import argparse
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(BASE_DIR))
+TAXONOMY_CLASSES = [
+    "electronic_waste",
+    "metal_scrap",
+    "plastic",
+    "paper_cardboard",
+    "glass",
+    "other_materials",
+    "special_handling"
+]
 
-from utils.ecoscrap_taxonomy import CLASS_SLUGS  # noqa: E402
 
+def train(dataset_dir: str, epochs: int = 15, batch_size: int = 32, output_model: str = "models/ewaste_custom.onnx"):
+    print("=" * 70)
+    print("EcoScrap Universal AI Training & Transfer Learning Engine")
+    print("=" * 70)
 
-def run_hybrid_pipeline():
-    from scripts.build_and_train import main as build_main
-    build_main()
-
-
-def run_pytorch_finetune(
-    dataset_dir: str,
-    arch: str = "efficientnet_b0",
-    epochs: int = 25,
-    batch_size: int = 32,
-    lr: float = 3e-4,
-    output_model: str = "models/ecoscrap_finetuned_50cls.onnx",
-):
     dataset_path = Path(dataset_dir)
-    train_dir = dataset_path / "train"
-    val_dir = dataset_path / "val"
-    if not train_dir.exists() or not val_dir.exists():
-        print(f"[ERROR] Expected '{train_dir}' and '{val_dir}'. Run scripts/split_dataset.py first.")
-        sys.exit(1)
+    if not dataset_path.exists():
+        print(f"\n[INFO] Dataset directory '{dataset_dir}' does not exist.")
+        print("To train a custom fine-tuned model, prepare your dataset structure:")
+        print("  dataset/")
+        print("    train/")
+        for c in TAXONOMY_CLASSES:
+            print(f"      {c}/")
+        print("    val/")
+        for c in TAXONOMY_CLASSES:
+            print(f"      {c}/")
+        print("\nOpen Datasets to download:")
+        print("  - TrashNet: https://github.com/garythung/trashnet")
+        print("  - TACO: http://tacodataset.org/")
+        print("  - Kaggle E-Waste: https://www.kaggle.com/datasets/asdasdasasdas/e-waste-dataset")
+        print("\nCurrently, EcoScrap uses the pretrained ONNX MobileNetV2 Deep Vision Engine")
+        print("located at 'models/mobilenetv2-7.onnx' which operates out-of-the-box.")
+        return
 
+    # If PyTorch / torchvision is installed, run PyTorch training
     try:
         import torch
         import torch.nn as nn
+        import torchvision
         from torchvision import datasets, models, transforms
-        from torch.utils.data import DataLoader
-    except ImportError:
-        print("[ERROR] PyTorch/torchvision not installed in this CPU environment.")
-        print("Use '--mode hybrid' locally, or run '--mode finetune' on a GPU machine / Google Colab.")
-        sys.exit(1)
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Fine-tuning {arch} on {device} using {dataset_path}")
+        device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+        print(f"Training on device: {device}")
 
-    data_transforms = {
-        "train": transforms.Compose([
-            transforms.RandomResizedCrop(224, scale=(0.75, 1.0)),
-            transforms.RandomHorizontalFlip(),
-            transforms.RandomRotation(15),
-            transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.15),
-            transforms.ToTensor(),
-            transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
-        ]),
-        "val": transforms.Compose([
-            transforms.Resize(256),
-            transforms.CenterCrop(224),
-            transforms.ToTensor(),
-            transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
-        ]),
-    }
+        data_transforms = {
+            'train': transforms.Compose([
+                transforms.RandomResizedCrop(224),
+                transforms.RandomHorizontalFlip(),
+                transforms.RandomRotation(15),
+                transforms.ColorJitter(brightness=0.2, contrast=0.2),
+                transforms.ToTensor(),
+                transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+            ]),
+            'val': transforms.Compose([
+                transforms.Resize(256),
+                transforms.CenterCrop(224),
+                transforms.ToTensor(),
+                transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+            ]),
+        }
 
-    train_ds = datasets.ImageFolder(train_dir, data_transforms["train"])
-    val_ds = datasets.ImageFolder(val_dir, data_transforms["val"])
-    num_classes = len(train_ds.classes)
+        train_dir = dataset_path / "train"
+        val_dir = dataset_path / "val"
+        train_dataset = datasets.ImageFolder(train_dir, data_transforms['train'])
+        val_dataset = datasets.ImageFolder(val_dir, data_transforms['val'])
 
-    # Inverse-frequency class balancing
-    counts = [0] * num_classes
-    for _, y in train_ds.samples:
-        counts[y] += 1
-    total = sum(counts)
-    weights = torch.tensor(
-        [total / max(1, num_classes * c) for c in counts], dtype=torch.float32, device=device
-    )
+        train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+        val_loader = torch.utils.data.DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
 
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=2)
-    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False, num_workers=2)
+        model = models.mobilenet_v2(weights=models.MobileNet_V2_Weights.DEFAULT)
+        # Freeze base
+        for param in model.features.parameters():
+            param.requires_grad = False
 
-    if arch == "mobilenet_v3_large":
-        model = models.mobilenet_v3_large(weights=models.MobileNet_V3_Large_Weights.DEFAULT)
-        model.classifier[3] = nn.Linear(model.classifier[3].in_features, num_classes)
-    elif arch == "resnet18":
-        model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
-        model.fc = nn.Linear(model.fc.in_features, num_classes)
-    else:
-        arch = "efficientnet_b0"
-        model = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT)
-        model.classifier[1] = nn.Linear(model.classifier[1].in_features, num_classes)
+        # Custom classification head
+        in_features = model.classifier[1].in_features
+        model.classifier = nn.Sequential(
+            nn.Dropout(0.3),
+            nn.Linear(in_features, 128),
+            nn.ReLU(),
+            nn.Linear(128, len(TAXONOMY_CLASSES))
+        )
+        model = model.to(device)
 
-    model = model.to(device)
-    criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=0.05)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+        criterion = nn.CrossEntropyLoss()
+        optimizer = torch.optim.Adam(model.classifier.parameters(), lr=0.001)
 
-    best_val_acc = 0.0
-    best_state = None
-    for epoch in range(epochs):
-        model.train()
-        tr_loss = tr_ok = 0
-        for x, y in train_loader:
-            x, y = x.to(device), y.to(device)
-            optimizer.zero_grad()
-            logits = model(x)
-            loss = criterion(logits, y)
-            loss.backward()
-            optimizer.step()
-            tr_loss += loss.item() * len(x)
-            tr_ok += int((logits.argmax(1) == y).sum().item())
-        scheduler.step()
+        print(f"\nCommencing training for {epochs} epochs...")
+        for epoch in range(epochs):
+            model.train()
+            running_loss, running_corrects = 0.0, 0
+            for inputs, labels in train_loader:
+                inputs, labels = inputs.to(device), labels.to(device)
+                optimizer.zero_grad()
+                outputs = model(inputs)
+                _, preds = torch.max(outputs, 1)
+                loss = criterion(outputs, labels)
+                loss.backward()
+                optimizer.step()
+                running_loss += loss.item() * inputs.size(0)
+                running_corrects += torch.sum(preds == labels.data)
 
+            epoch_loss = running_loss / len(train_dataset)
+            epoch_acc = running_corrects.double() / len(train_dataset)
+            print(f"Epoch {epoch+1}/{epochs} - Loss: {epoch_loss:.4f} Acc: {epoch_acc:.4f}")
+
+        # Export to ONNX
         model.eval()
-        va_ok = va_loss = 0
-        with torch.no_grad():
-            for x, y in val_loader:
-                x, y = x.to(device), y.to(device)
-                logits = model(x)
-                va_loss += criterion(logits, y).item() * len(x)
-                va_ok += int((logits.argmax(1) == y).sum().item())
-        tr_acc = tr_ok / max(1, len(train_ds))
-        va_acc = va_ok / max(1, len(val_ds))
-        print(f"Epoch {epoch+1:02d}/{epochs} | train_loss={tr_loss/len(train_ds):.4f} acc={tr_acc:.4f} | val_loss={va_loss/len(val_ds):.4f} acc={va_acc:.4f}")
-        if va_acc >= best_val_acc:
-            best_val_acc = va_acc
-            best_state = {k: v.cpu() for k, v in model.state_dict().items()}
+        dummy_input = torch.randn(1, 3, 224, 224, device=device)
+        os.makedirs(os.path.dirname(output_model), exist_ok=True)
+        torch.onnx.export(
+            model, dummy_input, output_model,
+            input_names=['data'], output_names=['output'],
+            dynamic_axes={'data': {0: 'batch'}, 'output': {0: 'batch'}}
+        )
+        print(f"\n[SUCCESS] Model successfully trained and exported to ONNX format: {output_model}")
+        return
 
-    if best_state:
-        model.load_state_dict(best_state)
-    out_path = Path(output_model)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(model.state_dict(), out_path.with_suffix(".pt"))
+    except ImportError:
+        pass
 
-    class_map_path = out_path.with_suffix(".classes.json")
-    class_map_path.write_text(json.dumps({
-        "model_version": f"ecoscrap-ft-{arch}-{num_classes}cls",
-        "arch": arch,
-        "classes": train_ds.classes,
-        "best_val_acc": round(best_val_acc, 4),
-    }, indent=2), encoding="utf-8")
+    # If TensorFlow is available, run TensorFlow training
+    try:
+        import tensorflow as tf
+        from tensorflow.keras import layers, models
+        from tensorflow.keras.applications import MobileNetV2
+        from tensorflow.keras.preprocessing.image import ImageDataGenerator
 
-    model.eval()
-    dummy = torch.randn(1, 3, 224, 224, device=device)
-    torch.onnx.export(
-        model, dummy, str(out_path),
-        input_names=["input"], output_names=["logits"],
-        dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}},
-        opset_version=17,
-    )
-    print(f"[DONE] Saved PyTorch weights, class map, and ONNX export to {out_path}")
+        print("Training using TensorFlow / Keras pipeline...")
+        train_dir = dataset_path / "train"
+        val_dir = dataset_path / "val"
+        train_datagen = ImageDataGenerator(rescale=1./255, rotation_range=20, horizontal_flip=True)
+        val_datagen = ImageDataGenerator(rescale=1./255)
+
+        train_gen = train_datagen.flow_from_directory(
+            str(train_dir), target_size=(224, 224), batch_size=batch_size, class_mode='categorical'
+        )
+        val_gen = val_datagen.flow_from_directory(
+            str(val_dir), target_size=(224, 224), batch_size=batch_size, class_mode='categorical'
+        )
+
+        base_model = MobileNetV2(weights='imagenet', include_top=False, input_shape=(224, 224, 3))
+        base_model.trainable = False
+
+        model = models.Sequential([
+            base_model,
+            layers.GlobalAveragePooling2D(),
+            layers.Dropout(0.3),
+            layers.Dense(128, activation='relu'),
+            layers.Dense(len(TAXONOMY_CLASSES), activation='softmax')
+        ])
+
+        model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
+        model.fit(train_gen, validation_data=val_gen, epochs=epochs)
+        keras_path = str(output_model).replace('.onnx', '.keras')
+        model.save(keras_path)
+        print(f"[SUCCESS] Model saved to {keras_path}")
+        return
+    except ImportError:
+        print("[NOTE] Neither PyTorch nor TensorFlow is installed in this environment.")
+        print("EcoScrap uses the lightweight, pre-compiled ONNX Runtime engine with")
+        print("'models/mobilenetv2-7.onnx' for fast CPU inference without training overhead.")
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="EcoScrap v2 AI Training Pipeline")
-    parser.add_argument("--mode", choices=["hybrid", "finetune"], default="hybrid")
-    parser.add_argument("--arch", choices=["efficientnet_b0", "mobilenet_v3_large", "resnet18"], default="efficientnet_b0")
-    parser.add_argument("--dataset_dir", type=str, default="dataset/splits")
-    parser.add_argument("--epochs", type=int, default=25)
-    parser.add_argument("--batch_size", type=int, default=32)
-    parser.add_argument("--lr", type=float, default=3e-4)
-    parser.add_argument("--output", type=str, default="models/ecoscrap_finetuned_50cls.onnx")
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description="Train custom e-waste recognition model")
+    parser.add_argument('--dataset_dir', type=str, default='dataset', help="Path to image dataset directory")
+    parser.add_argument('--epochs', type=int, default=15, help="Number of training epochs")
+    parser.add_argument('--batch_size', type=int, default=32, help="Batch size")
+    parser.add_argument('--output', type=str, default='models/ewaste_custom.onnx', help="Output model path")
     args = parser.parse_args()
 
-    if args.mode == "hybrid":
-        run_hybrid_pipeline()
-    else:
-        run_pytorch_finetune(
-            dataset_dir=args.dataset_dir,
-            arch=args.arch,
-            epochs=args.epochs,
-            batch_size=args.batch_size,
-            lr=args.lr,
-            output_model=args.output,
-        )
+    train(args.dataset_dir, epochs=args.epochs, batch_size=args.batch_size, output_model=args.output)

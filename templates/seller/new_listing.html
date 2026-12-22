@@ -342,12 +342,6 @@
 
 <form method="POST" action="{{ url_for('seller.new_listing') }}" enctype="multipart/form-data" id="listingForm">
   <input type="hidden" id="tempFilename" name="temp_filename" value="">
-  <input type="hidden" id="aiVerificationAction" name="ai_verification_action" value="">
-  <input type="hidden" id="aiPredictedClass" name="ai_predicted_class" value="">
-  <input type="hidden" id="aiPredictedCategory" name="ai_predicted_category" value="">
-  <input type="hidden" id="aiPredictedConfidence" name="ai_predicted_confidence" value="">
-  <input type="hidden" id="aiModelVersion" name="ai_model_version" value="">
-  <input type="hidden" id="aiIsConfident" name="ai_is_confident" value="0">
 
   <div class="row g-4">
 
@@ -430,10 +424,7 @@
             <div class="small text-muted mt-2">{{ _('Or drag & drop / paste (Ctrl+V) an image here') }}</div>
           </div>
           <div id="previewContainer" class="d-none">
-            <div class="position-relative d-inline-block" id="previewFrame">
-              <img id="imagePreview" class="upload-preview img-fluid" alt="Scrap preview">
-              <canvas id="bboxOverlayCanvas" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events:none;"></canvas>
-            </div>
+            <img id="imagePreview" class="upload-preview img-fluid" alt="Scrap preview">
             <div class="mt-3 d-flex gap-2 justify-content-center flex-wrap">
               <button type="button" class="btn btn-sm btn-outline-danger" id="removeImageBtn">
                 <i class="bi bi-trash me-1"></i>{{ _('Change Photograph') }}
@@ -467,12 +458,11 @@
           </div>
 
           <div id="aiDetectionBody">
-            <!-- Low-Confidence / OOD Warning Alert -->
+            <!-- Low-Confidence Warning Alert -->
             <div class="alert alert-warning mb-3 d-flex gap-2 align-items-center" id="lowConfAlert" style="display:none!important">
               <i class="bi bi-exclamation-triangle-fill fs-5 text-warning"></i>
               <div>
-                <strong id="lowConfMsg">{{ _('Unable to identify this item confidently. Please select the correct item manually.') }}</strong>
-                <div class="small text-muted mt-1" id="lowConfReason"></div>
+                <strong>{{ _('Unable to identify this material confidently.') }}</strong> {{ _('Please select the category manually in the form below.') }}
               </div>
             </div>
 
@@ -480,10 +470,10 @@
             <div class="mixed-waste-banner mb-3" id="mixedWasteBanner" style="display:none">
               <div class="d-flex align-items-center gap-2 mb-1">
                 <i class="bi bi-collection-fill fs-5"></i>
-                <strong>{{ _('Multiple Objects Detected') }}</strong>
+                <strong>{{ _('Mixed-Waste Image Detected') }}</strong>
               </div>
               <div class="small">
-                {{ _('Bounding boxes were detected around separate objects. Select the item card below to prefill your listing.') }}
+                {{ _('Multiple distinct scrap objects were recognized across different spatial regions of this photograph. Select the desired item card below to prefill your listing.') }}
               </div>
             </div>
 
@@ -497,33 +487,20 @@
                   <i class="bi fs-4" id="primaryIcon"></i>
                   <h5 class="mb-0 fw-bold" id="primaryItemLabel">—</h5>
                 </div>
-                <div class="mb-1 d-flex flex-wrap align-items-center gap-2">
+                <div class="mb-1">
                   <span class="detect-badge text-white" id="primaryCatBadge">—</span>
-                  <span class="small fw-semibold text-secondary" id="primaryConfBadge"></span>
                 </div>
-                <div class="small text-muted mb-1">
+                <div class="small text-muted">
                   <strong>{{ _('Material') }}:</strong> <span id="primaryMaterialText">—</span>
                 </div>
-                <div class="small text-muted fst-italic mb-2" id="primaryScoreNote"></div>
-                <div class="d-flex flex-wrap gap-2" id="detectionStatusBadges">
+                <div class="d-flex flex-wrap gap-2 mt-2" id="detectionStatusBadges">
                   <span class="detect-badge border" id="statusEwaste">—</span>
                   <span class="detect-badge border" id="statusRecyclable">—</span>
                 </div>
               </div>
             </div>
 
-            <!-- Seller Verification & Human-in-the-Loop Controls -->
-            <div class="d-flex flex-wrap align-items-center gap-2 mt-3" id="aiVerifyControls">
-              <button type="button" class="btn btn-success btn-sm fw-semibold" id="confirmAiBtn">
-                <i class="bi bi-check2-circle me-1"></i>{{ _('Confirm AI Result') }}
-              </button>
-              <button type="button" class="btn btn-outline-danger btn-sm fw-semibold" id="incorrectAiBtn">
-                <i class="bi bi-pencil-square me-1"></i>{{ _('Incorrect? Select Correct Item') }}
-              </button>
-              <span class="small fw-semibold ms-sm-auto d-none" id="aiVerifyStatus"></span>
-            </div>
-
-            <!-- Multiple Detected Objects Grid (only when YOLOv8n detects multiple objects) -->
+            <!-- Multiple Detected Objects Grid (only when mixed waste is detected) -->
             <div id="multiObjectSection" style="display:none">
               <div class="ai-section-title mt-3">
                 <i class="bi bi-grid-fill me-1"></i>{{ _('All Detected Objects in Photograph (Click to Select)') }}
@@ -997,7 +974,6 @@ function showPreview(file) {
 
 removeImageBtn.addEventListener('click', e => {
   e.stopPropagation();
-  clearBoundingBoxes();
   imageInput.value = '';
   if (cameraInput) cameraInput.value = '';
   selectedImageFile = null;
@@ -1008,7 +984,6 @@ removeImageBtn.addEventListener('click', e => {
   document.getElementById('aiItemMatchNote').textContent = '';
   document.getElementById('aiPrefillBadge').style.display = 'none';
   document.getElementById('tempFilename').value = '';
-  setAiVerificationHidden('', null, '');
 });
 
 /* ─── Scrap Price Estimation Engine ────────────────────────── */
@@ -1184,62 +1159,6 @@ async function runAIAnalysis() {
 /* ─── Render Clean AI Detection Report ─────────────────────── */
 let currentAIData = null;
 
-function clearBoundingBoxes() {
-  const cvs = document.getElementById('bboxOverlayCanvas');
-  if (!cvs) return;
-  const ctx = cvs.getContext('2d');
-  if (ctx) ctx.clearRect(0, 0, cvs.width, cvs.height);
-}
-
-function drawBoundingBoxes(detections, imgSize) {
-  const cvs = document.getElementById('bboxOverlayCanvas');
-  const imgEl = document.getElementById('imagePreview');
-  if (!cvs || !imgEl) return;
-  clearBoundingBoxes();
-  if (!detections || !detections.length || !imgSize || imgSize.length !== 2) return;
-  const boxes = detections.filter(d => d.bbox && d.bbox.length === 4 && !(d.bbox[0] === 0 && d.bbox[1] === 0 && d.bbox[2] === imgSize[0] && d.bbox[3] === imgSize[1]));
-  if (!boxes.length) return;
-  const rw = imgEl.clientWidth || imgSize[0];
-  const rh = imgEl.clientHeight || imgSize[1];
-  cvs.width = rw;
-  cvs.height = rh;
-  const ctx = cvs.getContext('2d');
-  const sx = rw / imgSize[0];
-  const sy = rh / imgSize[1];
-  boxes.forEach((d, idx) => {
-    const [x1, y1, x2, y2] = d.bbox;
-    const rx = x1 * sx, ry = y1 * sy, bw = (x2 - x1) * sx, bh = (y2 - y1) * sy;
-    const color = d.is_confident ? '#10b981' : '#f59e0b';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(rx, ry, bw, bh);
-    const label = `${idx + 1}. ${d.item_label || 'Object'}`;
-    ctx.font = 'bold 11px sans-serif';
-    const tw = ctx.measureText(label).width + 8;
-    ctx.fillStyle = color;
-    ctx.fillRect(rx, Math.max(0, ry - 18), tw, 18);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(label, rx + 4, Math.max(12, ry - 5));
-  });
-}
-
-function setAiVerificationHidden(action, primary, modelVersion) {
-  const actEl = document.getElementById('aiVerificationAction');
-  const clsEl = document.getElementById('aiPredictedClass');
-  const catEl = document.getElementById('aiPredictedCategory');
-  const confEl = document.getElementById('aiPredictedConfidence');
-  const verEl = document.getElementById('aiModelVersion');
-  const isConfEl = document.getElementById('aiIsConfident');
-  if (actEl) actEl.value = action || '';
-  if (primary) {
-    if (clsEl) clsEl.value = primary.item_label_en || primary.item_label || '';
-    if (catEl) catEl.value = primary.category_label_en || primary.category_label || '';
-    if (confEl) confEl.value = (primary.confidence !== undefined) ? String(primary.confidence) : '';
-    if (isConfEl) isConfEl.value = primary.is_confident ? '1' : '0';
-  }
-  if (verEl && modelVersion !== undefined) verEl.value = modelVersion || '';
-}
-
 function renderAIResult(data) {
   currentAIData = data;
   const panel   = document.getElementById('aiResultPanel');
@@ -1250,17 +1169,6 @@ function renderAIResult(data) {
   document.getElementById('aiDetectionBody').style.display = 'block';
 
   if (data.temp_filename) document.getElementById('tempFilename').value = data.temp_filename;
-
-  const verifyStatus = document.getElementById('aiVerifyStatus');
-  if (verifyStatus) { verifyStatus.classList.add('d-none'); verifyStatus.textContent = ''; }
-  const confirmBtn = document.getElementById('confirmAiBtn');
-  if (confirmBtn) confirmBtn.classList.toggle('d-none', !!data.low_confidence);
-
-  // Store initial metadata (never auto-mark low-confidence as confirmed AI!)
-  setAiVerificationHidden(data.low_confidence ? 'manual_fallback' : '', primary, data.model_version || '');
-
-  // Draw real YOLOv8n bounding boxes on the uploaded preview image
-  setTimeout(() => drawBoundingBoxes(data.detections || [], data.image_size || null), 60);
 
   // Mixed Waste Banner
   const mixedBanner = document.getElementById('mixedWasteBanner');
@@ -1275,13 +1183,10 @@ function renderAIResult(data) {
 
   // Low confidence warning check
   const lowAlert = document.getElementById('lowConfAlert');
-  const lowReason = document.getElementById('lowConfReason');
   if (data.low_confidence) {
     lowAlert.style.removeProperty('display');
-    if (lowReason) lowReason.textContent = primary.score_explanation || '';
   } else {
     lowAlert.style.setProperty('display', 'none', 'important');
-    if (lowReason) lowReason.textContent = '';
   }
 
   // Multi-Object Detected Grid
@@ -1316,7 +1221,7 @@ function renderAIResult(data) {
               <span class="fw-bold">${det.confidence.toFixed(1)}%</span>
             </div>
             <div class="conf-bar-wrap mb-2">
-              <div class="conf-bar-fill ${det.is_confident ? 'bg-success' : 'bg-warning'}" style="width:${Math.min(det.confidence, 99)}%"></div>
+              <div class="conf-bar-fill ${det.confidence >= 50 ? 'bg-success' : 'bg-warning'}" style="width:${Math.min(det.confidence, 99)}%"></div>
             </div>
             <button type="button" class="btn btn-sm btn-outline-primary w-100 py-1" style="font-size: .8rem;">
               <i class="bi bi-check2-circle me-1"></i>${t('Select for Listing')}
@@ -1331,65 +1236,10 @@ function renderAIResult(data) {
 
   panel.style.display = 'block';
 
-  // Only pre-fill dropdown when prediction passed confidence & OOD validation gates
-  if (!data.low_confidence && primary.is_confident) {
-    prefillForm(primary);
-    document.getElementById('aiPrefillBadge').style.display = 'inline-flex';
-  } else {
-    document.getElementById('aiPrefillBadge').style.display = 'none';
-    const note = document.getElementById('aiItemMatchNote');
-    if (note) {
-      note.textContent = t('Unable to identify this item confidently. Please select the correct item manually.');
-      note.style.color = '#d97706';
-    }
-  }
+  // Pre-fill form dropdown and price
+  prefillForm(primary);
+  document.getElementById('aiPrefillBadge').style.display = 'inline-flex';
 }
-
-const confirmAiBtnEl = document.getElementById('confirmAiBtn');
-if (confirmAiBtnEl) {
-  confirmAiBtnEl.addEventListener('click', () => {
-    const primary = currentAIData && currentAIData.primary;
-    setAiVerificationHidden('confirmed', primary, currentAIData && currentAIData.model_version);
-    const st = document.getElementById('aiVerifyStatus');
-    if (st) {
-      st.textContent = `✓ ${t('AI result confirmed by seller') || 'AI result confirmed by seller'}`;
-      st.className = 'small fw-semibold ms-sm-auto text-success';
-      st.classList.remove('d-none');
-    }
-  });
-}
-
-const incorrectAiBtnEl = document.getElementById('incorrectAiBtn');
-if (incorrectAiBtnEl) {
-  incorrectAiBtnEl.addEventListener('click', () => {
-    const primary = currentAIData && currentAIData.primary;
-    setAiVerificationHidden('corrected', primary, currentAIData && currentAIData.model_version);
-    document.getElementById('aiPrefillBadge').style.display = 'none';
-    const st = document.getElementById('aiVerifyStatus');
-    if (st) {
-      st.textContent = t('Please select the correct item above') || 'Please select the correct item above';
-      st.className = 'small fw-semibold ms-sm-auto text-danger';
-      st.classList.remove('d-none');
-    }
-    const target = document.getElementById('itemSearchInput') || document.getElementById('itemTypeId');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => target.focus(), 250);
-    }
-  });
-}
-
-itemTypeSelect.addEventListener('change', () => {
-  if (currentAIData && currentAIData.primary && !window._ecoscrapPrefilling) {
-    const selOpt = itemTypeSelect.options[itemTypeSelect.selectedIndex];
-    const picked = (selOpt && selOpt.dataset.itemName || '').trim().toLowerCase();
-    const predDb = (currentAIData.primary.db_item_name || '').trim().toLowerCase();
-    if (picked && predDb && picked !== predDb) {
-      setAiVerificationHidden('corrected', currentAIData.primary, currentAIData.model_version);
-      document.getElementById('aiPrefillBadge').style.display = 'none';
-    }
-  }
-});
 
 function renderSelectedObject(obj) {
   const isKn = (window.CURRENT_LANG === 'kn');
@@ -1415,15 +1265,6 @@ function renderSelectedObject(obj) {
   const catBadge = document.getElementById('primaryCatBadge');
   catBadge.textContent = catLabel;
   catBadge.className   = `detect-badge text-white ${obj.badge_class}`;
-
-  const confBadge = document.getElementById('primaryConfBadge');
-  if (confBadge) {
-    confBadge.textContent = obj.confidence !== undefined ? `${t('Score') || 'Score'}: ${Number(obj.confidence).toFixed(1)}%` : '';
-  }
-  const scoreNote = document.getElementById('primaryScoreNote');
-  if (scoreNote) {
-    scoreNote.textContent = obj.score_explanation || '';
-  }
 
   const ewasteBadge = document.getElementById('statusEwaste');
   if (ewasteBadge) {
@@ -1509,7 +1350,6 @@ function prefillForm(primary) {
   }
 
   const note = document.getElementById('aiItemMatchNote');
-  window._ecoscrapPrefilling = true;
   if (matched) {
     const matchedLabel = sel.options[sel.selectedIndex]?.text || primary.db_item_name;
     note.textContent = `✓ ${t('AI Pre-filled')}: ${matchedLabel}`;
@@ -1520,7 +1360,6 @@ function prefillForm(primary) {
   }
 
   updatePrice();
-  setTimeout(() => { window._ecoscrapPrefilling = false; }, 0);
 }
 
 function showAIError(msg) {

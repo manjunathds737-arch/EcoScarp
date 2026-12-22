@@ -62,9 +62,6 @@
             <a href="{{ url_for('admin.pickups') }}" class="sidebar-link {% if request.endpoint == 'admin.pickups' %}active{% endif %}">
                 <i class="bi bi-truck"></i><span>{{ _('Pickups') }}</span>
             </a>
-            <a href="{{ url_for('admin.ai_feedback') }}" class="sidebar-link {% if request.endpoint == 'admin.ai_feedback' %}active{% endif %}">
-                <i class="bi bi-cpu"></i><span>{{ _('AI Feedback') }}</span>
-            </a>
 
             {% elif session.get('role') == 'seller' %}
             <!-- Seller Menu -->

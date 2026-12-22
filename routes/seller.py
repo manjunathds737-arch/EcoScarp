@@ -247,44 +247,23 @@ def new_listing():
                 form_data=request.form
             )
 
-        # --- AI verification & classification metadata ---
-        # Never auto-save an unverified or low-confidence prediction as a confirmed AI item.
-        ai_action_raw = request.form.get('ai_verification_action', '').strip().lower()
-        ai_pred_class = request.form.get('ai_predicted_class', '').strip()[:100]
-        ai_pred_cat   = request.form.get('ai_predicted_category', '').strip()[:100]
-        ai_pred_conf_raw = request.form.get('ai_predicted_confidence', '').strip()
-        ai_model_ver  = request.form.get('ai_model_version', '').strip()[:80]
-        ai_is_conf_flag = request.form.get('ai_is_confident', '').strip().lower() in ('1', 'true', 'yes')
-
-        predicted_item_name   = ai_pred_class or None
-        ai_confidence         = None
-        if ai_pred_conf_raw:
-            try:
-                val = float(ai_pred_conf_raw)
-                if 0.0 <= val <= 100.0:
-                    ai_confidence = round(val, 2)
-            except (ValueError, TypeError):
-                ai_confidence = None
-
+        # --- AI classification ---
+        predicted_item_name = None
+        ai_confidence       = None
         identification_method = 'manual'
-        if ai_action_raw == 'confirmed' and ai_is_conf_flag and predicted_item_name:
-            identification_method = 'ai'
-        elif ai_action_raw in ('corrected', 'manual_fallback'):
-            identification_method = 'manual'
-        elif save_path and is_model_available() and not ai_pred_class:
-            # Direct form submit without AJAX pre-analysis: run model only to store diagnostic metadata,
-            # keep identification_method='manual' unless model was confident and seller did not override.
+
+        if save_path and is_model_available():
             try:
                 ai_res = classify_image(save_path)
                 if ai_res and ai_res.get('success'):
-                    predicted_item_name = (ai_res.get('predicted') or '')[:100] or None
-                    ai_pred_cat = (ai_res.get('category') or '')[:100] or ''
-                    ai_confidence = ai_res.get('confidence')
-                    ai_model_ver = (ai_res.get('model_version') or '')[:80]
-                    if ai_res.get('is_confident') and not ai_res.get('low_confidence'):
-                        identification_method = 'ai'
+                    predicted_item_name   = ai_res.get('item_name') or ai_res.get('predicted')
+                    ai_confidence         = ai_res.get('confidence')
+                    identification_method = 'ai'
             except Exception as e:
                 logger.warning("AI classification error: %s", e)
+
+        # If AI was done via AJAX, the confidence may already be encoded in the form
+        # (not strictly needed but harmless)
 
         # --- Price estimation ---
         price_info = estimate_price(item_type_id, condition_grade, weight_kg)
@@ -296,7 +275,7 @@ def new_listing():
             estimated_price       = 0.0
 
         # --- Save listing ---
-        new_listing_id = execute_query(
+        execute_query(
             """INSERT INTO listings (
                 seller_id, item_type_id, image_path, predicted_item_name,
                 ai_confidence, identification_method, weight_kg, condition_grade,
@@ -317,35 +296,6 @@ def new_listing():
             ),
             commit=True
         )
-
-        # --- Record human-in-the-loop feedback for review queue (never auto-used as ground truth) ---
-        if ai_action_raw in ('confirmed', 'corrected', 'manual_fallback') or (predicted_item_name and item_exists):
-            fb_action = ai_action_raw if ai_action_raw in ('confirmed', 'corrected', 'manual_fallback') else (
-                'confirmed' if identification_method == 'ai' else 'manual_fallback'
-            )
-            try:
-                execute_query(
-                    """INSERT INTO ai_feedback (
-                        listing_id, seller_id, image_path, model_version,
-                        predicted_class, predicted_category, prediction_confidence,
-                        seller_confirmed_class, seller_item_type_id, user_action, review_status
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'pending_review')""",
-                    (
-                        new_listing_id if isinstance(new_listing_id, int) else None,
-                        seller_id,
-                        image_db_path,
-                        ai_model_ver or None,
-                        predicted_item_name,
-                        ai_pred_cat or None,
-                        ai_confidence,
-                        item_exists['item_name'] if item_exists else '',
-                        item_type_id,
-                        fb_action,
-                    ),
-                    commit=True
-                )
-            except Exception as fb_exc:
-                logger.warning("Failed to persist AI feedback row: %s", fb_exc)
 
         cache_delete('landing_stats')
         flash('Listing published successfully! Buyers can now view and bid on your item.', 'success')

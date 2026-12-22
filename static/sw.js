@@ -1,5 +1,5 @@
-/* EcoScrap Service Worker v11 — EcoScrap v2 50-class AI, bounding boxes & seller verification UI */
-const CACHE_NAME = 'ecoscrap-shell-v11';
+/* EcoScrap Service Worker v10 — Native label upload + Ctrl+V paste + drag-drop safety */
+const CACHE_NAME = 'ecoscrap-shell-v10';
 
 const CORE_ASSETS = [
   '/static/vendor/bootstrap.min.css',

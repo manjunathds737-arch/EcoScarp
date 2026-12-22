@@ -192,35 +192,6 @@ CREATE TABLE IF NOT EXISTS `users` (
   KEY `idx_users_status` (`account_status`)
 ) ENGINE=InnoDB AUTO_INCREMENT=63 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Table structure for `ai_feedback` (human-in-the-loop review queue, never auto-treated as ground truth)
-CREATE TABLE IF NOT EXISTS `ai_feedback` (
-  `feedback_id` int NOT NULL AUTO_INCREMENT,
-  `listing_id` int DEFAULT NULL,
-  `seller_id` int NOT NULL,
-  `image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `model_version` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `predicted_class` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `predicted_category` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `prediction_confidence` decimal(5,2) DEFAULT NULL,
-  `seller_confirmed_class` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `seller_item_type_id` int DEFAULT NULL,
-  `user_action` enum('confirmed','corrected','manual_fallback') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'corrected',
-  `review_status` enum('pending_review','approved','rejected') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending_review',
-  `reviewed_by` int DEFAULT NULL,
-  `reviewed_at` datetime DEFAULT NULL,
-  `review_notes` text COLLATE utf8mb4_unicode_ci,
-  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`feedback_id`),
-  KEY `idx_ai_fb_status` (`review_status`),
-  KEY `idx_ai_fb_seller` (`seller_id`),
-  KEY `idx_ai_fb_listing` (`listing_id`),
-  KEY `idx_ai_fb_created` (`created_at`),
-  CONSTRAINT `fk_ai_fb_listing` FOREIGN KEY (`listing_id`) REFERENCES `listings` (`listing_id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_ai_fb_seller` FOREIGN KEY (`seller_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ai_fb_item` FOREIGN KEY (`seller_item_type_id`) REFERENCES `item_types` (`item_type_id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_ai_fb_reviewer` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 -- View structure for `vw_available_listings`
 CREATE OR REPLACE VIEW `vw_available_listings` AS 
 SELECT l.listing_id, l.seller_id, u.full_name AS seller_name, c.category_name, i.item_name, 
