@@ -1,12 +1,12 @@
 """
 EcoScrap Precision AI Engine for E-Waste and Scrap Material Recognition.
 Multi-Engine Deep Neural Architecture:
-  1. WasteWise YOLOv8-cls Deep Neural Network (fine-tuned on 15,000+ real waste images)
-  2. MobileNetV2 Deep Neural Network (electronic device & component recognition)
-  3. Solder Mask & Trace Grid Computer Vision (Motherboard / PCB detection)
-  4. Chromaticity & Reflectance Analyzer (Copper vs Aluminium vs Iron/Steel differentiation)
+  1. Label-First OCR Engine (RapidOCR PP-OCRv6 ONNX reads warning/chemical/brand text first)
+  2. WasteWise YOLOv8-cls Deep Neural Network (fine-tuned on 15,000+ real waste images)
+  3. MobileNetV2 Deep Neural Network (electronic device & component recognition)
+  4. Center-Focused Chromaticity, Solder Mask, Silhouette & OpenCV Geometry Physics
   5. Saliency & Contour-based Mixed-Waste Multi-Object Detection (true candidate bounding boxes)
-  6. Confidence Guardrails & Unrelated / Unknown Object Detection
+  6. Confidence Guardrails & Hazardous/Unrelated Object Protection
 """
 
 import os
@@ -158,6 +158,7 @@ TAXONOMY = {
                 "label": "Ferrous Metals (Magnetic Scrap)",
                 "items": {
                     "iron": {"label": "Iron", "material": "Cast or wrought iron scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Heavy melting scrap. Ensure dry storage to prevent rust oxidation.", "db_item_name": "Iron"},
+                    "iron_rods": {"label": "Iron Rods", "material": "Ribbed structural steel or iron reinforcement bars", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Bundle structural steel/iron bars for ferrous scrap melting furnace.", "db_item_name": "Iron Rods"},
                     "iron_nails": {"label": "Iron Nails", "material": "Small iron nails, screws, and hardware fasteners", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Collect in dry container for ferrous melting.", "db_item_name": "Iron Nails"},
                     "steel": {"label": "Steel", "material": "Carbon or stainless steel scrap", "is_reusable": False, "handling_category": HANDLING_RECYCLABLE_SCRAP, "action": "Sort into structural scrap or utensils. Infinitely recyclable.", "db_item_name": "Steel"},
                     "steel_utensils": {"label": "Steel Utensils", "material": "Stainless steel kitchenware, pots, and utensils", "is_reusable": False, "handling_category": HANDLING_RECOVERABLE, "action": "Rinse clean and recycle with stainless steel scrap.", "db_item_name": "Steel Utensils"},
@@ -290,6 +291,8 @@ TAXONOMY = {
             "hazardous_items": {
                 "label": "Hazardous & Damaged Items",
                 "items": {
+                    "hazardous_chemical": {"label": "Hazardous Chemical / Acid Container", "material": "Corrosive acid or hazardous chemical reagent (requires HAZMAT containment)", "is_ewaste": False, "is_reusable": False, "handling_category": HANDLING_SPECIAL, "action": "Keep sealed upright away from scrap or plastics. Hand over strictly to licensed hazardous chemical disposal.", "db_item_name": ""},
+                    "radioactive_waste": {"label": "Radioactive / Biohazard Material", "material": "Ionizing radiation or biohazard containment drum / vessel", "is_ewaste": False, "is_reusable": False, "handling_category": HANDLING_SPECIAL, "action": "CRITICAL HAZARD: Do not open or mix with regular scrap. Contact licensed HAZMAT disposal authorities immediately.", "db_item_name": ""},
                     "damaged_battery": {"label": "Damaged / Swollen Battery", "material": "Volatile Lithium Cobalt / Polymer chemistry", "is_reusable": False, "handling_category": HANDLING_SPECIAL, "action": "⚠ DANGER: Submerge in sand or vermiculite. Never puncture. Hand directly to authorized hazardous waste handler.", "db_item_name": "Charger"},
                     "broken_electronics": {"label": "Heavily Broken Electronics", "material": "Fragmented PCB, exposed capacitors, broken CRT/lead glass", "is_reusable": False, "handling_category": HANDLING_SPECIAL, "action": "Wear protective gear. Collect loose components in sealed hazardous containers.", "db_item_name": "Motherboard"},
                     "unknown_material": {"label": "Unidentified Object", "material": "Unknown visual composition", "is_reusable": False, "handling_category": HANDLING_UNKNOWN, "action": "Unable to identify this material confidently. Please select the category manually in the form below.", "db_item_name": "Plastic"},
@@ -300,13 +303,95 @@ TAXONOMY = {
 }
 
 # ---------------------------------------------------------------------------
-# LAZY ONNX RUNTIME INFERENCE SESSIONS
+# LAZY ONNX RUNTIME & OCR SESSIONS
 # ---------------------------------------------------------------------------
 _waste_session = None
 _mobilenet_session = None
 _synset_labels = None
 _models_loaded = False
 _MODEL_LOCK = threading.Lock()
+
+_ocr_engine = None
+_ocr_loaded = False
+_OCR_LOCK = threading.Lock()
+
+_STOCK_WATERMARKS = frozenset({
+    "shutterstock", "shutt", "shutter", "rstock", "istock", "getty", "gettyimages",
+    "alamy", "dreamstime", "123rf", "depositphotos", "vecteezy", "freepik",
+    "pixabay", "pexels", "stock", "khar", "shit", "image"
+})
+
+
+def _get_ocr_engine():
+    """Lazily initialize RapidOCR ONNX text reader in a thread-safe singleton."""
+    global _ocr_engine, _ocr_loaded
+    if _ocr_loaded:
+        return _ocr_engine
+    with _OCR_LOCK:
+        if _ocr_loaded:
+            return _ocr_engine
+        _ocr_loaded = True
+        try:
+            from rapidocr import RapidOCR
+            logging.getLogger("RapidOCR").setLevel(logging.ERROR)
+            _ocr_engine = RapidOCR()
+            logger.info("RapidOCR ONNX label reader loaded successfully.")
+        except Exception as exc:
+            logger.warning("RapidOCR unavailable (%s); continuing without OCR.", exc)
+            _ocr_engine = None
+    return _ocr_engine
+
+
+def _extract_image_labels(img: Image.Image) -> dict:
+    """
+    Read visible printed text/labels on an item first via RapidOCR.
+    Filters stock watermarks and tiny single-character artifacts.
+    """
+    ocr = _get_ocr_engine()
+    if ocr is None:
+        return {"texts": [], "joined_upper": "", "tokens": set(), "display_label": ""}
+
+    try:
+        work = img.convert("RGB")
+        work.thumbnail((640, 640), Image.Resampling.BILINEAR)
+        out = ocr(np.asarray(work), use_cls=False)
+        raw_txts = list(out.txts) if out and getattr(out, "txts", None) else []
+        raw_scores = list(out.scores) if out and getattr(out, "scores", None) else []
+
+        clean_phrases = []
+        tokens = set()
+        for idx, txt in enumerate(raw_txts):
+            score = float(raw_scores[idx]) if idx < len(raw_scores) else 0.8
+            if score < 0.45:
+                continue
+            cleaned = re.sub(r"[^A-Za-z0-9\-/+. ]+", " ", str(txt)).strip()
+            alnum_count = sum(ch.isalnum() for ch in cleaned)
+            if alnum_count < 2:
+                continue
+            words = [
+                w for w in cleaned.lower().split()
+                if w not in _STOCK_WATERMARKS
+                and not any(wm in w for wm in ("shutt", "rstock", "istock", "getty", "alamy", "autten", ".com", ".net"))
+                and not (w.isdigit() and len(w) >= 5)
+            ]
+            if not words:
+                continue
+            phrase = " ".join(words).upper()
+            clean_phrases.append(phrase)
+            for w in words:
+                tokens.add(w.upper())
+
+        joined_upper = " ".join(clean_phrases)
+        display_label = " ".join(clean_phrases[:4])[:48].strip()
+        return {
+            "texts": clean_phrases,
+            "joined_upper": joined_upper,
+            "tokens": tokens,
+            "display_label": display_label,
+        }
+    except Exception as exc:
+        logger.debug("OCR extraction skipped: %s", exc)
+        return {"texts": [], "joined_upper": "", "tokens": set(), "display_label": ""}
 
 
 def _get_ai_sessions():
@@ -369,10 +454,8 @@ def preprocess_letterbox(img: Image.Image, target_size=(224, 224)) -> Image.Imag
     return new_img
 
 
-def extract_material_physics(img: Image.Image) -> dict:
-    """Extract chromaticity, edge density, and reflectance cues using vectorized NumPy (50x faster on low CPU)."""
-    small = img.convert("RGB").resize((100, 100), Image.Resampling.BILINEAR)
-    arr = np.asarray(small, dtype=np.float32) * (1.0 / 255.0)
+def _compute_hsv_stats(arr: np.ndarray) -> dict:
+    """Compute vectorized chromaticity and reflectance ratios on a normalized [0,1] RGB array."""
     r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
 
     cmax = np.maximum(np.maximum(r, g), b)
@@ -391,38 +474,96 @@ def extract_material_physics(img: Image.Image) -> dict:
     h[mask_b] = ((r[mask_b] - g[mask_b]) / delta[mask_b]) + 4.0
     h /= 6.0
 
-    # Copper warm red-orange hue (10° to 38°, Saturation > 0.22, Value > 0.28)
-    copper_ratio = float(np.mean((h >= 10 / 360.0) & (h <= 38 / 360.0) & (s >= 0.22) & (v >= 0.28)))
-    # Green PCB solder mask (Hue 75° to 160°, Saturation > 0.18, Value > 0.15)
+    # Copper warm red-orange hue (8° to 34°)
+    copper_ratio = float(np.mean((h >= 8 / 360.0) & (h <= 34 / 360.0) & (s >= 0.24) & (v >= 0.22)))
+    # Brass golden-yellow alloy hue (34° to 60°, moderate saturation)
+    brass_ratio = float(np.mean((h >= 34 / 360.0) & (h <= 60 / 360.0) & (s >= 0.18) & (s <= 0.78) & (v >= 0.20) & (v <= 0.88)))
+    # Vivid safety/hazard yellow-orange (caution/radioactive signs & drums)
+    hazard_yellow_ratio = float(np.mean((h >= 24 / 360.0) & (h <= 62 / 360.0) & (s >= 0.55) & (v >= 0.45)))
+    # Green PCB solder mask (Hue 75° to 160°)
     green_pcb_ratio = float(np.mean((h >= 75 / 360.0) & (h <= 160 / 360.0) & (s >= 0.18) & (v >= 0.15)))
-    # Blue PCB solder mask (Hue 185° to 255°, Saturation > 0.15, Value > 0.15)
+    # Blue PCB solder mask (Hue 185° to 255°)
     blue_pcb_ratio = float(np.mean((h >= 185 / 360.0) & (h <= 255 / 360.0) & (s >= 0.15) & (v >= 0.15)))
     # Specular metallic reflection
     silver_ratio = float(np.mean((s <= 0.09) & (v >= 0.65) & (v <= 0.98)))
+    # Dark low-saturation glass/LCD screen pixels
+    dark_screen_ratio = float(np.mean((s <= 0.24) & (v <= 0.34)))
+    # Slate/tinted shattered smartphone glass reflectance (dark-to-mid cool glass)
+    slate_glass_ratio = float(np.mean((s <= 0.26) & (v >= 0.10) & (v <= 0.56)))
+    # Bright saturated UI / app icon reflectance (distinguishes phone screens from matte remotes)
+    vivid_screen_ratio = float(np.mean((s >= 0.43) & (v >= 0.43)))
     # Diffuse white/cream paper reflectance
     diffuse_paper_ratio = float(np.mean((s <= 0.16) & (v >= 0.45) & (v <= 0.98)))
     # Cardboard Kraft Brown
     kraft_ratio = float(np.mean((h >= 22 / 360.0) & (h <= 48 / 360.0) & (s >= 0.18) & (s <= 0.55) & (v >= 0.30) & (v <= 0.85)))
 
+    return {
+        "copper_ratio": copper_ratio,
+        "brass_ratio": brass_ratio,
+        "hazard_yellow_ratio": hazard_yellow_ratio,
+        "green_pcb_ratio": green_pcb_ratio,
+        "blue_pcb_ratio": blue_pcb_ratio,
+        "silver_ratio": silver_ratio,
+        "dark_screen_ratio": dark_screen_ratio,
+        "slate_glass_ratio": slate_glass_ratio,
+        "vivid_screen_ratio": vivid_screen_ratio,
+        "diffuse_paper_ratio": diffuse_paper_ratio,
+        "kraft_ratio": kraft_ratio,
+    }
+
+
+def extract_material_physics(img: Image.Image) -> dict:
+    """Extract full + center-object chromaticity, reflectance, edge density, and line-geometry cues."""
+    small = img.convert("RGB").resize((120, 120), Image.Resampling.BILINEAR)
+    arr = np.asarray(small, dtype=np.float32) * (1.0 / 255.0)
+    full_stats = _compute_hsv_stats(arr)
+    center_stats = _compute_hsv_stats(arr[24:96, 24:96])
+
     # Edge density & trace structure
     grey = small.convert("L")
     edges = np.asarray(grey.filter(ImageFilter.FIND_EDGES), dtype=np.uint8)
     edge_density = float(np.mean(edges > 30))
+    center_edge_density = float(np.mean(edges[24:96, 24:96] > 30))
 
     # Sharpness via Laplacian variance
     arr_g = np.asarray(grey, dtype=np.float32)
     lap = np.abs(arr_g[1:-1, 1:-1] * 4 - arr_g[:-2, 1:-1] - arr_g[2:, 1:-1] - arr_g[1:-1, :-2] - arr_g[1:-1, 2:])
     sharpness = float(np.var(lap))
 
+    # Optional OpenCV straight/parallel line geometry (helps distinguish steel bars & cracked screens)
+    hough_line_count = 0
+    parallel_line_peak = 0
+    try:
+        import cv2
+        gray_u8 = np.asarray(small.resize((160, 160), Image.Resampling.BILINEAR).convert("L"), dtype=np.uint8)
+        canny = cv2.Canny(gray_u8, 60, 160)
+        lines = cv2.HoughLinesP(canny, 1, np.pi / 180.0, threshold=35, minLineLength=40, maxLineGap=8)
+        if lines is not None:
+            hough_line_count = int(len(lines))
+            if hough_line_count >= 4:
+                angs = [
+                    abs(float(np.degrees(np.arctan2(y2 - y1, x2 - x1)))) % 180.0
+                    for x1, y1, x2, y2 in lines.reshape(-1, 4)
+                ]
+                hist, _ = np.histogram(angs, bins=18, range=(0, 180))
+                parallel_line_peak = int(np.max(hist))
+    except Exception:
+        pass
+
     return {
-        "copper_ratio": copper_ratio,
-        "green_pcb_ratio": green_pcb_ratio,
-        "blue_pcb_ratio": blue_pcb_ratio,
-        "silver_ratio": silver_ratio,
-        "diffuse_paper_ratio": diffuse_paper_ratio,
-        "kraft_ratio": kraft_ratio,
+        **full_stats,
+        "center_copper_ratio": center_stats["copper_ratio"],
+        "center_brass_ratio": center_stats["brass_ratio"],
+        "center_dark_screen_ratio": center_stats["dark_screen_ratio"],
+        "center_slate_glass_ratio": center_stats["slate_glass_ratio"],
+        "center_vivid_screen_ratio": center_stats["vivid_screen_ratio"],
+        "center_diffuse_paper_ratio": center_stats["diffuse_paper_ratio"],
+        "center_kraft_ratio": center_stats["kraft_ratio"],
         "edge_density": edge_density,
+        "center_edge_density": center_edge_density,
         "sharpness": sharpness,
+        "hough_line_count": hough_line_count,
+        "parallel_line_peak": parallel_line_peak,
     }
 
 
@@ -528,6 +669,7 @@ def _build_detection_dict(
     region_name: str = "Full Photograph",
     crop_b64: str = None,
     raw_label: str = "",
+    detected_label: str = "",
 ) -> dict:
     """Construct an enriched detection dictionary adhering to the 6-level taxonomy."""
     category = TAXONOMY.get(cat_key, TAXONOMY["special_handling"])
@@ -537,18 +679,22 @@ def _build_detection_dict(
     item_label = item.get("label", item_key.replace("_", " ").title())
     db_name = item.get("db_item_name", "Plastic")
     handling_cat = item.get("handling_category", category.get("handling_category", HANDLING_RECYCLABLE_SCRAP))
+    is_ewaste_val = item.get("is_ewaste", category.get("is_ewaste", False))
+    is_recyclable_val = item.get("is_recyclable", category.get("is_recyclable", True))
+    is_scrap_val = item.get("is_scrap", category.get("is_scrap", True))
 
-    is_low_conf = score < CONFIDENCE_THRESHOLD or cat_key == "special_handling"
+    is_low_conf = (score < CONFIDENCE_THRESHOLD) or (item_key == "unknown_material") or (cat_key == "special_handling" and score < 70.0)
 
     return {
         "item_key": item_key,
         "item_label": item_label,
         "object_name": item_label,
         "material": item.get("material", "Unknown visual composition"),
-        "is_ewaste": category.get("is_ewaste", False),
-        "is_recyclable": category.get("is_recyclable", True),
+        "detected_label": detected_label or "",
+        "is_ewaste": is_ewaste_val,
+        "is_recyclable": is_recyclable_val,
         "is_reusable": item.get("is_reusable", False),
-        "is_scrap": category.get("is_scrap", True),
+        "is_scrap": is_scrap_val,
         "handling_category": handling_cat,
         "recommended_action": item.get("action", "Hand over to verified recycling facility."),
         "level_1_category": category.get("label", cat_key),
@@ -573,11 +719,152 @@ def _build_detection_dict(
     }
 
 
+def _classify_from_labels(ocr_info: dict, feats: dict, matched_device, top_waste_class: str) -> dict | None:
+    """
+    Stage 1 Label-First Arbitration: reads printed hazard warnings, chemical names,
+    battery ratings, electronic model tags, and product labels before visual fallbacks.
+    """
+    txt = ocr_info.get("joined_upper", "")
+    tokens = ocr_info.get("tokens", set())
+    display = ocr_info.get("display_label", "")
+    if not txt:
+        return None
+
+    # 1. Radioactive / Biohazard Drums & Warnings
+    rad_tokens = {"RADIOACTIVE", "ADIDACTIVE", "RADICACTIVE", "RADIATION", "BIOHAZARD", "URANIUM", "PLUTONIUM", "IONIZING"}
+    has_hazard_banner = bool(tokens & {"CAUTION", "DANGER", "WARNING", "HAZMAT"}) and feats["hazard_yellow_ratio"] >= 0.10
+    if (tokens & rad_tokens) or ("RADIOACTIVE" in txt) or ("BIOHAZARD" in txt) or (has_hazard_banner and not matched_device):
+        return {
+            "cat_key": "special_handling",
+            "sub_key": "hazardous_items",
+            "item_key": "radioactive_waste",
+            "score": 96.0,
+            "raw_label": f"Label Read: {display}",
+            "detected_label": display,
+            "engine": "Label-First OCR + Hazard Safety Classifier",
+        }
+
+    # 2. Hazardous Chemical / Corrosive Acid Bottles & Containers
+    chem_tokens = {
+        "SULFURIC", "SULPHURIC", "HYDROCHLORIC", "NITRIC", "PHOSPHORIC", "HYDROFLUORIC",
+        "OXALIC", "CORROSIVE", "CAUSTIC", "H2SO4", "HCL", "HNO3", "NAOH",
+        "POISON", "TOXIC", "FLAMMABLE", "HAZMAT", "PESTICIDE", "INSECTICIDE",
+        "HERBICIDE", "CYANIDE", "FORMALIN", "SOLVENT", "REAGENT", "CHEMICAL",
+        "AMMONIA", "CHLORINE", "ACETONE", "METHANOL",
+    }
+    safe_acid_words = {"AMINO", "ASCORBIC", "CITRIC", "FOLIC", "HYALURONIC", "OMEGA", "LACTIC"}
+    has_acid_word = ("ACID" in tokens) and not bool(tokens & safe_acid_words)
+    if (tokens & chem_tokens) or has_acid_word or ("SULFURIC ACID" in txt) or ("SULPHURIC ACID" in txt):
+        return {
+            "cat_key": "special_handling",
+            "sub_key": "hazardous_items",
+            "item_key": "hazardous_chemical",
+            "score": 95.0,
+            "raw_label": f"Label Read: {display}",
+            "detected_label": display,
+            "engine": "Label-First OCR + Chemical Safety Classifier",
+        }
+
+    # 3. Battery & Power Cell Labels
+    bat_tokens = {"LI-ION", "LITHIUM", "NIMH", "NICD", "18650", "EXIDE", "AMARON", "DURACELL", "ENERGIZER", "BATTERY"}
+    if (tokens & bat_tokens) or re.search(r"\b\d{3,5}\s*MAH\b", txt) or ("LEAD ACID" in txt):
+        return {
+            "cat_key": "electronic_waste",
+            "sub_key": "power_networking",
+            "item_key": "battery",
+            "score": 91.0,
+            "raw_label": f"Label Read: {display}",
+            "detected_label": display,
+            "engine": "Label-First OCR + E-Waste Classifier",
+        }
+
+    # 4. Remote Control Button Legends (must NOT have bright colorful phone touchscreen)
+    remote_cues = {"POWER", "FOWER", "MUTE", "VOLUME", "VOLME", "VOL", "CHANNEL", "ANGLE", "REPEAT", "SUBTITLE", "DISPLAY", "DIPLAY", "TV", "DVD"}
+    if len(tokens & remote_cues) >= 2 and feats["center_vivid_screen_ratio"] < 0.08:
+        return {
+            "cat_key": "electronic_waste",
+            "sub_key": "peripherals",
+            "item_key": "remote_control",
+            "score": 95.0,
+            "raw_label": f"Label Read: {display}",
+            "detected_label": display,
+            "engine": "Label-First OCR + Device Classifier",
+        }
+
+    # 5. Computer Memory / Storage / Networking / Printer Labels
+    if tokens & {"DDR2", "DDR3", "DDR4", "DDR5", "SODIMM", "DIMM", "SDRAM", "HYPERX", "CRUCIAL"}:
+        return {
+            "cat_key": "electronic_waste", "sub_key": "computer_components", "item_key": "ram",
+            "score": 92.0, "raw_label": f"Label Read: {display}", "detected_label": display,
+            "engine": "Label-First OCR + Component Classifier",
+        }
+    if (tokens & {"SEAGATE", "BARRACUDA", "7200RPM", "SATA", "HDD", "SSD", "NVME"}) or ("WESTERN DIGITAL" in txt):
+        item_k = "ssd" if ("SSD" in tokens or "NVME" in tokens) else "hard_disk"
+        return {
+            "cat_key": "electronic_waste", "sub_key": "computer_components", "item_key": item_k,
+            "score": 92.0, "raw_label": f"Label Read: {display}", "detected_label": display,
+            "engine": "Label-First OCR + Component Classifier",
+        }
+    if tokens & {"TP-LINK", "NETGEAR", "D-LINK", "TENDA", "MERCUSYS", "LINKSYS", "CISCO", "ROUTER", "WLAN", "WPS", "2.4GHZ", "5GHZ"}:
+        return {
+            "cat_key": "electronic_waste", "sub_key": "power_networking", "item_key": "router",
+            "score": 91.0, "raw_label": f"Label Read: {display}", "detected_label": display,
+            "engine": "Label-First OCR + Component Classifier",
+        }
+    if tokens & {"LASERJET", "DESKJET", "INKJET", "ECOTANK", "PIXMA", "EPSON", "PRINTER", "COPIER"}:
+        return {
+            "cat_key": "electronic_waste", "sub_key": "peripherals", "item_key": "printer",
+            "score": 90.0, "raw_label": f"Label Read: {display}", "detected_label": display,
+            "engine": "Label-First OCR + Device Classifier",
+        }
+
+    # 6. LED Bulb Brand / Wattage Labels (strictly guard against metallic brass/copper/PCBs)
+    led_cues = {"SYSKA", "HAVELLS", "OSRAM", "BAJAJ", "CROMPTON", "LUMENS", "6500K"}
+    has_watt = bool(re.search(r"\b\d{1,2}W\b", txt) and ("LED" in tokens or "PHILIPS" in tokens or "WIPRO" in tokens))
+    if (tokens & led_cues or has_watt) and feats["brass_ratio"] < 0.03 and feats["copper_ratio"] < 0.03 and feats["green_pcb_ratio"] < 0.06:
+        return {
+            "cat_key": "electronic_waste", "sub_key": "peripherals", "item_key": "led_bulb",
+            "score": 90.0, "raw_label": f"Label Read: {display}", "detected_label": display,
+            "engine": "Label-First OCR + Lighting Classifier",
+        }
+
+    # 7. Plastic Water Bottle Brands (safe ONLY after hazard checks above)
+    bottle_brands = {"BISLERI", "KINLEY", "AQUAFINA", "BAILLEY", "OXYRICH", "MINERAL", "PEPSI", "SPRITE"}
+    if (tokens & bottle_brands) or ("COCA COLA" in txt) or ("DRINKING WATER" in txt):
+        return {
+            "cat_key": "plastic", "sub_key": "plastic_containers", "item_key": "plastic_bottle",
+            "score": 90.0, "raw_label": f"Label Read: {display}", "detected_label": display,
+            "engine": "Label-First OCR + Polymer Classifier",
+        }
+
+    # 8. Newspaper / Book / Cardboard Markings
+    if any(k in txt for k in ("TIMES OF INDIA", "THE HINDU", "DECCAN HERALD", "INDIAN EXPRESS", "PRAJAVANI", "NEWSPAPER")):
+        return {
+            "cat_key": "paper_cardboard", "sub_key": "paper_materials", "item_key": "newspaper",
+            "score": 89.0, "raw_label": f"Label Read: {display}", "detected_label": display,
+            "engine": "Label-First OCR + Paper Classifier",
+        }
+    if tokens & {"ISBN", "TEXTBOOK", "NCERT", "EDITION", "DICTIONARY", "HANDBOOK"}:
+        return {
+            "cat_key": "paper_cardboard", "sub_key": "paper_materials", "item_key": "book",
+            "score": 88.0, "raw_label": f"Label Read: {display}", "detected_label": display,
+            "engine": "Label-First OCR + Book Classifier",
+        }
+    if (tokens & {"FRAGILE", "CORRUGATED", "CARDBOARD"}) and feats["kraft_ratio"] > 0.08:
+        return {
+            "cat_key": "paper_cardboard", "sub_key": "paper_materials", "item_key": "cardboard",
+            "score": 88.0, "raw_label": f"Label Read: {display}", "detected_label": display,
+            "engine": "Label-First OCR + Carton Classifier",
+        }
+
+    return None
+
+
 # ---------------------------------------------------------------------------
 # CORE DUAL-ENGINE CLASSIFICATION LOGIC
 # ---------------------------------------------------------------------------
-def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> dict:
-    """Run dual-engine inference and physical feature arbitration on an image region."""
+def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels, ocr_info: dict = None) -> dict:
+    """Run label-first OCR, dual-engine ONNX inference, and physical feature arbitration."""
     # Preprocess with letterbox
     img_lb = preprocess_letterbox(img, (224, 224))
     arr_lb = np.array(img_lb, dtype=np.float32) / 255.0
@@ -636,6 +923,7 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
         "modem": ("electronic_waste", "power_networking", "router"),
         "router": ("electronic_waste", "power_networking", "router"),
         "printer": ("electronic_waste", "peripherals", "printer"),
+        "photocopier": ("electronic_waste", "peripherals", "printer"),
         "electric fan": ("electronic_waste", "peripherals", "electric_fan"),
         "blower": ("electronic_waste", "peripherals", "electric_fan"),
         "table lamp": ("electronic_waste", "peripherals", "led_bulb"),
@@ -773,6 +1061,14 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "is_unrelated": True,
         }
 
+    # Tier 0.5: Label-First OCR Identification (reads printed hazard/chemical/product text first!)
+    if ocr_info:
+        label_decision = _classify_from_labels(ocr_info, feats, matched_device, top_waste_class)
+        if label_decision is not None:
+            return label_decision
+
+    detected_lbl = ""
+
     # Guardrail 0: Featureless / Flat monochrome noise filter
     if feats["sharpness"] < 10.0 and feats["edge_density"] < 0.02:
         return {
@@ -789,20 +1085,64 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
     # Multi-Tier Decision Arbitration
     # -----------------------------------------------------------------------
 
-    # Tier 1: Strong Manufactured Electronics from MobileNet (e.g. Laptop, Mobile Phone, TV)
+    # Tier 1a: Strong PCB / Motherboard Trace Check (prevents PCB piles like E-waste/chips from mimicking Hard Disk Drives)
+    is_strong_green_pcb = (feats["green_pcb_ratio"] > 0.12 and feats["edge_density"] > 0.20)
+    is_strong_blue_pcb = (feats["blue_pcb_ratio"] > 0.22 and feats["edge_density"] > 0.25 and feats["hough_line_count"] >= 70)
+    if is_strong_green_pcb or is_strong_blue_pcb:
+        conf = float(round(min(89.0 + (feats["green_pcb_ratio"] + feats["blue_pcb_ratio"]) * 18.0, 98.5), 1))
+        return {
+            "cat_key": "electronic_waste",
+            "sub_key": "computer_components",
+            "item_key": "motherboard",
+            "score": conf,
+            "raw_label": "Printed Circuit Board / Motherboard",
+            "detected_label": detected_lbl,
+            "engine": "Multi-Engine Precision Waste AI (Deep CNN + Solder Mask Spectrum)",
+        }
+
+    # Tier 1b: Brass Plumbing / Tap Alloy Check (stops golden brass taps from mimicking LED Bulbs or Soap Dispensers)
+    is_brass_fixture = (
+        feats["brass_ratio"] >= 0.04
+        and feats["copper_ratio"] < feats["brass_ratio"] * 1.4
+        and feats["green_pcb_ratio"] < 0.04
+        and feats["hazard_yellow_ratio"] < 0.12
+    )
+    has_fixture_cue = any(
+        _kw_match(fk, lbl.lower())
+        for lbl, p in mb_ranked[:5]
+        if p >= 0.08
+        for fk in ("soap dispenser", "corkscrew", "brass", "faucet", "plumbing")
+    )
+    if is_brass_fixture and (has_fixture_cue or top_waste_class in ("metal", "glass", "trash")):
+        return {
+            "cat_key": "metal_scrap",
+            "sub_key": "non_ferrous_metals",
+            "item_key": "brass",
+            "score": float(round(min(82.0 + feats["brass_ratio"] * 60.0, 95.0), 1)),
+            "raw_label": f"Brass Alloy Metal Fixture (brass_ratio={feats['brass_ratio']:.2f})",
+            "detected_label": detected_lbl,
+            "engine": "Multi-Engine Precision Waste AI (Brass Chromaticity + Shape Cue)",
+        }
+
+    # Tier 1c: Strong Manufactured Electronics from MobileNet (e.g. Laptop, Mobile Phone, TV, Printer)
     if matched_device:
         target, prob, lbl = matched_device
+        # Distinguish colorful touchscreen smartphones from dark matte remote controls
+        if target[2] == "remote_control" and feats["center_vivid_screen_ratio"] >= 0.10:
+            target = ("electronic_waste", "mobile_devices", "mobile_phone")
+            lbl = "Mobile Phone (Touchscreen Display)"
         return {
             "cat_key": target[0],
             "sub_key": target[1],
             "item_key": target[2],
             "score": float(round(max(prob * 100.0, 72.0), 1)),
             "raw_label": lbl,
+            "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (MobileNetV2 Deep Neural Network)",
         }
 
-    # Tier 2: Motherboard / PCB spectral & trace density check
-    is_green_pcb = (feats["green_pcb_ratio"] > 0.12 and feats["edge_density"] > 0.12)
+    # Tier 2: Motherboard / PCB spectral & trace density check (moderate traces)
+    is_green_pcb = (feats["green_pcb_ratio"] > 0.10 and feats["edge_density"] > 0.12)
     is_blue_pcb = (feats["blue_pcb_ratio"] > 0.22 and feats["edge_density"] > 0.16 and top_waste_class in ("metal", "battery", "trash") and not matched_container)
     if is_green_pcb or is_blue_pcb:
         conf = float(round(min(88.0 + (feats["green_pcb_ratio"] + feats["blue_pcb_ratio"]) * 20.0, 98.5), 1))
@@ -812,21 +1152,27 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "item_key": "motherboard",
             "score": conf,
             "raw_label": "Printed Circuit Board / Motherboard",
+            "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (Deep CNN + Solder Mask Spectrum)",
         }
 
-    # Tier 2b: LED / Light Bulb geometric + lighting-cue detector
-    # Standard white LED bulbs are absent from ImageNet-1000 and WasteWise often labels them 'plastic' (99%).
-    # Detect bright symmetric diffuser dome tapering down to a narrower metallic bayonet/screw cap + lighting cues.
+    # Tier 2b: LED / Light Bulb geometric + lighting-cue detector (strictly rejects golden brass / copper fixtures)
     mb_top8_lower = [lbl.lower() for lbl, _ in mb_ranked[:8]]
     has_bulb_cue = any(
         _kw_match(bk, lbl)
         for lbl in mb_top8_lower
         for bk in ("spotlight", "spot", "table lamp", "lampshade", "bulb", "cocktail shaker", "soap dispenser", "lightbulb")
     )
-    if has_bulb_cue and not matched_device and not matched_container:
+    has_corkscrew_conflict = any(_kw_match("corkscrew", lbl) and p >= 0.10 for lbl, p in mb_ranked[:4])
+    if (
+        has_bulb_cue
+        and not matched_device
+        and not matched_container
+        and not has_corkscrew_conflict
+        and feats["brass_ratio"] < 0.035
+        and feats["copper_ratio"] < 0.035
+    ):
         arr_rgb = np.asarray(img.convert("RGB").resize((96, 96), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
-        # Non-white foreground mask (distinguishes the bulb body/cap against light backgrounds)
         lum = 0.299 * arr_rgb[:, :, 0] + 0.587 * arr_rgb[:, :, 1] + 0.114 * arr_rgb[:, :, 2]
         sat = np.max(arr_rgb, axis=2) - np.min(arr_rgb, axis=2)
         fg = (lum < 0.96) & (sat < 0.18)
@@ -837,23 +1183,96 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             return int(cols[-1] - cols[0]) if cols.size >= 2 else 0
         top_w = _span_width(top_fg)
         bot_w = _span_width(bot_fg)
-        # Metallic base in lower third is darker than bright white diffuser dome above
         top_lum_mean = float(np.mean(lum[12:48, 24:72]))
+        top_sat_mean = float(np.mean(sat[12:48, 24:72]))
         bot_dark_pixels = float(np.mean(lum[64:92, 28:68] < 0.72))
         has_bulb_silhouette = (
             top_w >= 18 and bot_w >= 6 and bot_w < top_w * 0.80
-            and top_lum_mean >= 0.82 and bot_dark_pixels >= 0.08
-            and feats["copper_ratio"] < 0.05 and feats["green_pcb_ratio"] < 0.05
+            and top_lum_mean >= 0.82 and top_sat_mean < 0.12 and bot_dark_pixels >= 0.08
+            and feats["green_pcb_ratio"] < 0.05
         )
-        if has_bulb_silhouette or (any("spotlight" in lbl or "bulb" in lbl for lbl in mb_top8_lower[:5]) and bot_dark_pixels >= 0.06 and top_lum_mean >= 0.78):
+        if has_bulb_silhouette or (any("spotlight" in lbl or "bulb" in lbl for lbl in mb_top8_lower[:5]) and bot_dark_pixels >= 0.06 and top_lum_mean >= 0.78 and top_sat_mean < 0.12):
             return {
                 "cat_key": "electronic_waste",
                 "sub_key": "peripherals",
                 "item_key": "led_bulb",
                 "score": 82.0,
                 "raw_label": "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)",
+                "detected_label": detected_lbl,
                 "engine": "Multi-Engine Precision Waste AI (Silhouette + Spectral Bulb Detector)",
             }
+
+    # Tier 2c: Cracked Smartphone / Broken Glass Device Detector (prevents shattered dark/blue glass from matching Paper)
+    has_glass_slab = (
+        feats["center_dark_screen_ratio"] >= 0.16
+        or (feats["blue_pcb_ratio"] >= 0.18 and feats["silver_ratio"] >= 0.30 and feats["center_edge_density"] >= 0.16 and feats["hough_line_count"] < 55)
+        or (feats["dark_screen_ratio"] >= 0.07 and feats["center_edge_density"] >= 0.20 and feats["hough_line_count"] >= 28)
+    )
+    is_cracked_phone = (
+        not matched_paper
+        and not matched_container
+        and has_glass_slab
+        and feats["brass_ratio"] < 0.03
+        and feats["green_pcb_ratio"] < 0.04
+        and feats["hazard_yellow_ratio"] < 0.08
+        and feats["kraft_ratio"] < 0.05
+        and top_waste_class != "metal"
+    )
+    if is_cracked_phone and any(kw in top_mb_label.lower() for kw in ("cleaver", "lighter", "modem", "hand-held", "cellular", "projector", "pencil box", "rule")):
+        return {
+            "cat_key": "electronic_waste",
+            "sub_key": "mobile_devices",
+            "item_key": "broken_smartphone",
+            "score": 81.5,
+            "raw_label": "Cracked Smartphone Glass & Metallic Frame",
+            "detected_label": detected_lbl,
+            "engine": "Multi-Engine Precision Waste AI (Dark Glass Slab + Crack Edge Detector)",
+        }
+
+    # Tier 2d: Structural Ferrous Bar / Iron Rod Detector (prevents ribbed iron bars from matching Battery)
+    is_ferrous_rods = (
+        feats["parallel_line_peak"] >= 14
+        and feats["hough_line_count"] >= 20
+        and feats["copper_ratio"] < 0.025
+        and feats["brass_ratio"] < 0.025
+        and feats["green_pcb_ratio"] < 0.025
+        and feats["vivid_screen_ratio"] < 0.03
+        and not matched_paper
+        and not matched_device
+        and not matched_container
+        and not matched_metal_can
+    )
+    if is_ferrous_rods and (top_waste_class in ("battery", "metal", "trash") or any(kw in top_mb_label.lower() for kw in ("space bar", "bannister", "dome", "broom", "bar"))):
+        return {
+            "cat_key": "metal_scrap",
+            "sub_key": "ferrous_metals",
+            "item_key": "iron_rods",
+            "score": 84.0,
+            "raw_label": f"Parallel Metallic Bars / Iron Rods (lines={feats['hough_line_count']})",
+            "detected_label": detected_lbl,
+            "engine": "Multi-Engine Precision Waste AI (Ferrous Parallel Geometry Detector)",
+        }
+
+    # Tier 2e: Strong Direct Copper Chromaticity Detector (strictly rejects warm brown cardboard!)
+    if (
+        feats["center_copper_ratio"] >= 0.25
+        and feats["edge_density"] >= 0.15
+        and feats["kraft_ratio"] < 0.06
+        and feats["center_kraft_ratio"] < 0.08
+        and feats["hazard_yellow_ratio"] < 0.08
+        and top_waste_class != "cardboard"
+        and not is_unrelated
+        and not matched_container
+    ):
+        return {
+            "cat_key": "metal_scrap",
+            "sub_key": "non_ferrous_metals",
+            "item_key": "copper",
+            "score": float(round(min(84.0 + feats["center_copper_ratio"] * 35.0, 96.0), 1)),
+            "raw_label": f"Copper Metal Spectrum (center_copper={feats['center_copper_ratio']:.2f})",
+            "detected_label": detected_lbl,
+            "engine": "Multi-Engine Precision Waste AI (Copper Chromaticity Detector)",
+        }
 
     # Tier 3: Glass Containers / Bottles from MobileNet
     if matched_container and matched_container[1] >= 0.22:
@@ -864,6 +1283,7 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "item_key": target[2],
             "score": float(round(prob * 100.0, 1)),
             "raw_label": lbl,
+            "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (MobileNetV2 Deep Neural Network)",
         }
 
@@ -876,26 +1296,42 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "item_key": target[2],
             "score": float(round(prob * 100.0, 1)),
             "raw_label": lbl,
+            "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (MobileNetV2 Deep Neural Network)",
         }
 
-    # Tier 4: Paper & Cardboard (CRITICAL: Prioritized to eliminate false metal predictions on paper!)
+    # Tier 4: Paper & Cardboard (Strictly guarded against white/brown background false triggers!)
     mb_paper_top3 = [lbl.lower() for lbl, p in mb_ranked[:3] if p >= 0.08]
     has_mb_paper = (
         matched_paper is not None
         or any(pkw in lbl for pkw in ["envelope", "binder", "book", "comic", "novel", "menu", "paper towel", "carton", "packet"] for lbl in mb_paper_top3)
     )
+    has_cardboard_evidence = (
+        top_waste_class in ("cardboard", "paper")
+        and top_waste_prob >= 0.65
+        and feats["center_kraft_ratio"] >= 0.16
+        and feats["silver_ratio"] < 0.20
+        and feats["center_dark_screen_ratio"] < 0.12
+    )
+    has_paper_center_evidence = (
+        feats["center_diffuse_paper_ratio"] >= 0.28
+        and feats["hazard_yellow_ratio"] < 0.08
+        and feats["brass_ratio"] < 0.04
+        and feats["copper_ratio"] < 0.06
+        and feats["center_dark_screen_ratio"] < 0.12
+    )
+    has_strong_waste_paper = has_cardboard_evidence or (top_waste_class == "paper" and top_waste_prob >= 0.65 and has_paper_center_evidence)
 
-    if has_mb_paper or (top_waste_class in ("cardboard", "paper") and top_waste_prob >= 0.28):
-        if top_waste_class == "cardboard" or feats["kraft_ratio"] > 0.14 or any("carton" in lbl or "packet" in lbl for lbl in mb_paper_top3):
+    if has_mb_paper or has_strong_waste_paper:
+        if (top_waste_class in ("cardboard", "paper") and feats["center_kraft_ratio"] >= 0.16) or any("carton" in lbl or "packet" in lbl for lbl in mb_paper_top3):
             item_k = "cardboard"
+            sub_k = "paper_materials"
+        elif any(bkw in lbl for bkw in ["book", "comic", "novel", "library", "bookstore", "bookshop", "binder", "dust cover"] for lbl in mb_paper_top3):
+            item_k = "book"
             sub_k = "paper_materials"
         elif matched_paper:
             item_k = matched_paper[0][2]
             sub_k = matched_paper[0][1]
-        elif any(bkw in lbl for bkw in ["book", "comic", "novel", "library", "bookstore", "bookshop"] for lbl in mb_paper_top3):
-            item_k = "book"
-            sub_k = "paper_materials"
         elif any(nkw in lbl for nkw in ["newspaper", "newsprint"] for lbl in mb_paper_top3):
             item_k = "newspaper"
             sub_k = "paper_materials"
@@ -910,12 +1346,12 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "item_key": item_k,
             "score": conf,
             "raw_label": matched_paper[2] if matched_paper else f"Paper / Waste ({top_waste_class})",
+            "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (MobileNetV2 + WasteWise YOLOv8)",
         }
 
     # Tier 5: Scrap Metal Classification (WasteWise YOLOv8 + Chromaticity Physics)
     if top_waste_class == "metal" and top_waste_prob >= 0.40:
-        # Strict paper guard: Never report aluminium/metal if paper cues dominate
         has_paper_cues = (
             matched_paper is not None
             or any(kw in top_mb_label.lower() for kw in ["paper", "book", "envelope", "page", "binder", "text", "sheet"])
@@ -928,11 +1364,15 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
                 "item_key": "office_paper",
                 "score": float(round(max(top_mb_prob * 100.0, 75.0), 1)),
                 "raw_label": "Paper (Protected against false metal detection)",
+                "detected_label": detected_lbl,
                 "engine": "Multi-Engine Precision Waste AI (Evidence Guardrail)",
             }
 
         if feats["copper_ratio"] > 0.10:
             item_k = "copper"
+            sub_k = "non_ferrous_metals"
+        elif feats["brass_ratio"] > 0.06:
+            item_k = "brass"
             sub_k = "non_ferrous_metals"
         elif feats["silver_ratio"] > 0.25:
             item_k = "aluminium"
@@ -947,6 +1387,7 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "item_key": item_k,
             "score": float(round(float(top_waste_prob) * 100.0, 1)),
             "raw_label": f"Metal Scrap ({top_waste_class}: {top_waste_prob*100:.1f}%)",
+            "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (WasteWise YOLOv8 + Chromaticity Reflectance)",
         }
 
@@ -964,6 +1405,7 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "item_key": "plastic_bottle" if has_bottle_cue else "plastic_generic",
             "score": float(round(float(top_waste_prob) * 100.0, 1)),
             "raw_label": f"Waste ({top_waste_class})",
+            "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (WasteWise YOLOv8)",
         }
 
@@ -975,28 +1417,31 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels) -> di
             "item_key": "glass_bottle",
             "score": float(round(float(top_waste_prob) * 100.0, 1)),
             "raw_label": f"Waste ({top_waste_class})",
+            "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (WasteWise YOLOv8)",
         }
 
-    # Tier 8: Battery (WasteWise YOLOv8)
-    if top_waste_class == "battery" and top_waste_prob >= 0.35:
+    # Tier 8: Battery (WasteWise YOLOv8 — requires high >= 70% probability to prevent false battery alerts on metal)
+    if top_waste_class == "battery" and top_waste_prob >= 0.70:
         return {
             "cat_key": "special_handling",
             "sub_key": "hazardous_items",
             "item_key": "damaged_battery",
             "score": float(round(float(top_waste_prob) * 100.0, 1)),
             "raw_label": f"Waste ({top_waste_class})",
+            "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (WasteWise YOLOv8)",
         }
 
     # Tier 9: Low confidence / Unknown fallback
-    top_score = max(top_waste_prob * 100.0, top_mb_prob * 100.0)
+    top_score = min(max(top_waste_prob * 100.0, top_mb_prob * 100.0), 34.0)
     return {
         "cat_key": "special_handling",
         "sub_key": "hazardous_items",
         "item_key": "unknown_material",
-        "score": top_score,
+        "score": float(round(top_score, 1)),
         "raw_label": top_mb_label or "Unidentified",
+        "detected_label": detected_lbl,
         "engine": "Multi-Engine Precision Waste AI (Uncertain Inference)",
     }
 
@@ -1041,12 +1486,13 @@ def _classify_with_gemini(image_path: str, orig_img: Image.Image) -> dict | None
 
         catalog_str = ", ".join(_ECOSCRAP_CATALOG_LIST)
         prompt = (
-            "Identify the primary object in this photograph precisely for an Indian e-waste & scrap marketplace. "
-            "Do NOT guess wrong items (for example: do not call an LED bulb a water bottle, and do not call a TV/DVD remote control a mobile phone). "
+            "First read any printed labels, text, chemical names, or warning symbols visible on the object (for example: 'SULFURIC ACID', 'RADIOACTIVE', 'BIOHAZARD', 'CORROSIVE', 'LI-ION'). "
+            "If it is a hazardous chemical acid/corrosive bottle or radioactive/biohazard vessel, classify category_label as 'Special Handling / Hazardous', set is_ewaste=false, is_recyclable=false, and db_item_name=\"\". "
+            "Otherwise identify the primary e-waste or scrap object accurately without guessing wrong items. "
             f"If it matches one of these EcoScrap catalog items exactly, set db_item_name to that exact string; otherwise set db_item_name to \"\": [{catalog_str}]. "
             "Return STRICT JSON only with keys: "
             "{\"item_label\": string, \"category_label\": \"Electronic Waste\"|\"Plastic\"|\"Metal Scrap\"|\"Paper & Cardboard\"|\"Glass\"|\"Rubber, Textiles & Wood\"|\"Special Handling / Hazardous\", "
-            "\"db_item_name\": string, \"material\": string, \"is_ewaste\": boolean, \"is_recyclable\": boolean, \"confidence\": number (0-100)}."
+            "\"db_item_name\": string, \"material\": string, \"detected_label\": string, \"is_ewaste\": boolean, \"is_recyclable\": boolean, \"confidence\": number (0-100)}."
         )
         body = {
             "contents": [{
@@ -1112,6 +1558,7 @@ def _classify_with_gemini(image_path: str, orig_img: Image.Image) -> dict | None
             "region_name": "Primary Object",
             "crop_image": crop_b64,
             "raw_label": item_label,
+            "detected_label": str(parsed.get("detected_label") or "").strip(),
             "db_item_name": db_name,
             "recycling_classification": "Electronic Waste" if is_ewaste else "Recyclable Scrap",
             "is_confident": conf >= CONFIDENCE_THRESHOLD,
@@ -1196,7 +1643,8 @@ def classify_image(image_path: str) -> dict:
                 "raw_top5": [],
             }
 
-        # 1. Multi-Object Region Detection via Saliency & Contours
+        # 1. Read printed labels first (OCR), then detect salient candidate regions
+        primary_ocr = _extract_image_labels(orig_img)
         regions = detect_salient_regions(orig_img, max_objects=4)
 
         all_detections: list[dict] = []
@@ -1208,17 +1656,19 @@ def classify_image(image_path: str) -> dict:
             if pw < 32 or ph < 32:
                 continue
 
-            decision = _classify_region(patch, waste_sess, mb_sess, synset_labels)
+            use_ocr = primary_ocr if region_name in ("Full Photograph", "Primary Object") else None
+            decision = _classify_region(patch, waste_sess, mb_sess, synset_labels, ocr_info=use_ocr)
             cat_k = decision["cat_key"]
             sub_k = decision["sub_key"]
             it_k = decision["item_key"]
             sc = decision["score"]
             raw_lbl = decision["raw_label"]
+            det_lbl = decision.get("detected_label", "")
 
             crop_b64 = _crop_to_base64_jpeg(patch)
             det = _build_detection_dict(
                 cat_k, sub_k, it_k, float(sc),
-                region_name=region_name, crop_b64=crop_b64, raw_label=raw_lbl
+                region_name=region_name, crop_b64=crop_b64, raw_label=raw_lbl, detected_label=det_lbl
             )
             all_detections.append(det)
 
@@ -1295,7 +1745,8 @@ def classify_image(image_path: str) -> dict:
             "laptop", "mobile_phone", "broken_smartphone", "desktop", "television",
             "monitor", "keyboard", "computer_mouse", "printer", "electric_fan",
             "led_bulb", "remote_control", "headphones", "earphones", "router",
-            "hard_disk", "ram", "charger", "laptop_charger"
+            "hard_disk", "ram", "charger", "laptop_charger",
+            "hazardous_chemical", "radioactive_waste", "brass", "iron_rods"
         )
         if primary["is_ewaste"] and not is_single_device and not verified_secondary and len(all_detections) > 1:
             for det in all_detections[1:]:
@@ -1318,12 +1769,13 @@ def classify_image(image_path: str) -> dict:
         return {
             "success": True,
             "model_available": True,
-            "engine": "Dual-Engine ONNX Precision Waste AI (WasteWise YOLOv8 ONNX + MobileNetV2 ONNX + Saliency Detection)",
+            "engine": "Label-First OCR + Dual-Engine ONNX Waste AI (RapidOCR PP-OCRv6 + WasteWise YOLOv8 + MobileNetV2 + OpenCV Physics)",
             "is_mixed_waste": is_mixed,
             "object_count": object_count,
             "primary": primary,
             "detections": final_detections,
             "other_detected_objects": [d["item_label"] for d in verified_secondary] if is_mixed else None,
+            "detected_label": primary_ocr.get("display_label", "") if primary_ocr else "",
             "raw_top5": raw_top5,
             "confidence": primary_conf,
             "low_confidence": is_low_conf,

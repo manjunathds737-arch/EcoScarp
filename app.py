@@ -179,7 +179,9 @@ def create_app():
     def health_check():
         """Health check endpoint for Render / Railway uptime monitoring (supports ?ping=1 fast wake ping)."""
         if request.args.get('ping') == '1':
-            return jsonify({'status': 'ok', 'service': 'EcoScrap'}), 200
+            resp = jsonify({'status': 'ok', 'service': 'EcoScrap'})
+            resp.headers['Cache-Control'] = 'no-store'
+            return resp, 200
         db_status = "connected"
         try:
             from db import execute_query
@@ -266,9 +268,10 @@ def create_app():
             from utils.i18n import translate, get_current_language
             cur_lang = get_current_language()
 
-            def _localize_obj(obj):
-                if not isinstance(obj, dict):
+            def _localize_obj(obj, _seen=set()):
+                if not isinstance(obj, dict) or id(obj) in _seen:
                     return
+                _seen.add(id(obj))
                 obj['item_label_en'] = obj.get('item_label')
                 obj['category_label_en'] = obj.get('category_label')
                 obj['handling_category_en'] = obj.get('handling_category')
@@ -280,6 +283,12 @@ def create_app():
                 obj['handling_category_kn'] = translate(obj.get('handling_category'), 'kn')
                 obj['material_kn'] = translate(obj.get('material'), 'kn')
                 obj['recommended_action_kn'] = translate(obj.get('recommended_action'), 'kn')
+
+                det_lbl = str(obj.get('detected_label') or '').strip()
+                if det_lbl:
+                    obj['material_en'] = f"{obj['material_en']} [Label Read: {det_lbl}]"
+                    obj['material_kn'] = f"{obj['material_kn']} [{translate('Label Read', 'kn')}: {det_lbl}]"
+                    obj['material'] = obj['material_kn'] if cur_lang == 'kn' else obj['material_en']
 
                 if cur_lang == 'kn':
                     obj['item_label'] = obj['item_label_kn']
@@ -298,10 +307,11 @@ def create_app():
                     if 'level_6_recommended_action' in obj:
                         obj['level_6_recommended_action'] = translate(obj['level_6_recommended_action'], 'kn')
 
+            seen_objs = set()
             if result.get('primary'):
-                _localize_obj(result['primary'])
+                _localize_obj(result['primary'], seen_objs)
             for det in result.get('detections', []):
-                _localize_obj(det)
+                _localize_obj(det, seen_objs)
 
             return jsonify(result)
 
@@ -345,6 +355,18 @@ def create_app():
             title='Temporary Connection Issue',
             message='The server took a moment to respond. Please tap Retry to open the page properly.'
         ), 500
+
+    # ── Background AI + OCR Warmup (keeps cold-starts snappy) ─
+    if os.environ.get('ECOSCRAP_PREWARM', '1') == '1' and os.environ.get('FLASK_ENV') == 'production':
+        import threading
+        def _prewarm_models():
+            try:
+                from utils.ai_engine import _get_ai_sessions, _get_ocr_engine
+                _get_ai_sessions()
+                _get_ocr_engine()
+            except Exception:
+                pass
+        threading.Thread(target=_prewarm_models, daemon=True, name='ai-prewarm').start()
 
     return app
 

@@ -877,5 +877,14 @@
   "ABS plastic body, silicone keypad, IR LED, small PCB": "ABS plastic body, silicone keypad, IR LED, small PCB",
   "LED driver PCB, aluminium heatsink, polycarbonate diffuser": "LED driver PCB, aluminium heatsink, polycarbonate diffuser",
   "Recyclable plastic material (verify exact type)": "Recyclable plastic material (verify exact type)",
-  "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)": "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)"
+  "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)": "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)",
+  "Hazardous Chemical / Acid Container": "Hazardous Chemical / Acid Container",
+  "Corrosive acid or hazardous chemical reagent (requires HAZMAT containment)": "Corrosive acid or hazardous chemical reagent (requires HAZMAT containment)",
+  "Keep sealed upright away from scrap or plastics. Hand over strictly to licensed hazardous chemical disposal.": "Keep sealed upright away from scrap or plastics. Hand over strictly to licensed hazardous chemical disposal.",
+  "Radioactive / Biohazard Material": "Radioactive / Biohazard Material",
+  "Ionizing radiation or biohazard containment drum / vessel": "Ionizing radiation or biohazard containment drum / vessel",
+  "CRITICAL HAZARD: Do not open or mix with regular scrap. Contact licensed HAZMAT disposal authorities immediately.": "CRITICAL HAZARD: Do not open or mix with regular scrap. Contact licensed HAZMAT disposal authorities immediately.",
+  "Ribbed structural steel or iron reinforcement bars": "Ribbed structural steel or iron reinforcement bars",
+  "Bundle structural steel/iron bars for ferrous scrap melting furnace.": "Bundle structural steel/iron bars for ferrous scrap melting furnace.",
+  "Label Read": "Label Read"
 }

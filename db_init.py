@@ -44,6 +44,22 @@ def init_database():
         f"db={Config.DB_NAME} ssl_disabled={Config.DB_SSL_DISABLED}"
     )
 
+    # Fast-path check for restarts when schema, 50 seed items, 150 active rates & admin already exist
+    try:
+        fast = execute_query(
+            """SELECT
+                 (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()) AS tcnt,
+                 (SELECT COUNT(*) FROM item_types) AS icnt,
+                 (SELECT COUNT(*) FROM price_rates WHERE is_active = 1 AND valid_from > '2026-11-07') AS rcnt,
+                 (SELECT COUNT(*) FROM users WHERE role = 'admin') AS acnt""",
+            fetchone=True
+        )
+        if fast and fast.get('tcnt', 0) >= 13 and fast.get('icnt', 0) >= 50 and fast.get('rcnt', 0) >= 150 and fast.get('acnt', 0) >= 1:
+            log("Database schema and 50-item seed data already initialized (fast-path).")
+            return True
+    except Exception:
+        pass
+
     # 1. Execute schema.sql
     schema_file = BASE_DIR / 'schema.sql'
     if not schema_file.exists():

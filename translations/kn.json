@@ -877,5 +877,14 @@
   "ABS plastic body, silicone keypad, IR LED, small PCB": "ABS ಪ್ಲಾಸ್ಟಿಕ್ ಬಾಡಿ, ಸಿಲಿಕಾನ್ ಕೀಪ್ಯಾಡ್, IR LED, ಚಿಕ್ಕ PCB",
   "LED driver PCB, aluminium heatsink, polycarbonate diffuser": "LED ಡ್ರೈವರ್ PCB, ಅಲ್ಯೂಮಿನಿಯಂ ಹೀಟ್‌ಸಿಂಕ್, ಪಾಲಿಕಾರ್ಬೊನೇಟ್ ಡಿಫ್ಯೂಸರ್",
   "Recyclable plastic material (verify exact type)": "ಮರುಬಳಕೆ ಮಾಡಬಹುದಾದ ಪ್ಲಾಸ್ಟಿಕ್ ವಸ್ತು",
-  "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)": "LED ಬಲ್ಬ್"
+  "LED Bulb (Diffuser Dome + Metallic Base + Lighting Cue)": "LED ಬಲ್ಬ್",
+  "Hazardous Chemical / Acid Container": "ಅಪಾಯಕಾರಿ ರಾಸಾಯನಿಕ / ಆಮ್ಲದ ಬಾಟಲಿ",
+  "Corrosive acid or hazardous chemical reagent (requires HAZMAT containment)": "ಸವೆತಕಾರಿ ಆಮ್ಲ ಅಥವಾ ಅಪಾಯಕಾರಿ ರಾಸಾಯನಿಕ (HAZMAT ಸುರಕ್ಷಿತ ನಿರ್ವಹಣೆ ಅಗತ್ಯವಿದೆ)",
+  "Keep sealed upright away from scrap or plastics. Hand over strictly to licensed hazardous chemical disposal.": "ಬಾಟಲಿಯನ್ನು ನೇರವಾಗಿ ಮುಚ್ಚಿಟ್ಟು ಸ್ಕ್ರ್ಯಾಪ್ ಅಥವಾ ಪ್ಲಾಸ್ಟಿಕ್‌ನಿಂದ ದೂರವಿಡಿ. ಪರವಾನಗಿ ಪಡೆದ ರಾಸಾಯನಿಕ ತ್ಯಾಜ್ಯ ವಿಲೇವಾರಿ ಕೇಂದ್ರಕ್ಕೆ ಮಾತ್ರ ನೀಡಿ.",
+  "Radioactive / Biohazard Material": "ವಿಕಿರಣಶೀಲ / ಜೈವಿಕ ಅಪಾಯಕಾರಿ ವಸ್ತು",
+  "Ionizing radiation or biohazard containment drum / vessel": "ವಿಕಿರಣಶೀಲ ಅಥವಾ ಜೈವಿಕ ಅಪಾಯಕಾರಿ ಡ್ರಮ್ / ಪಾತ್ರೆ",
+  "CRITICAL HAZARD: Do not open or mix with regular scrap. Contact licensed HAZMAT disposal authorities immediately.": "ತೀವ್ರ ಅಪಾಯ: ತೆರೆಯಬೇಡಿ ಅಥವಾ ಸಾಮಾನ್ಯ ಸ್ಕ್ರ್ಯಾಪ್ ಜೊತೆ ಸೇರಿಸಬೇಡಿ. ತಕ್ಷಣವೇ ಅಧಿಕೃತ HAZMAT ಅಧಿಕಾರಿಗಳನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+  "Ribbed structural steel or iron reinforcement bars": "ಕಬ್ಬಿಣದ ರಾಡ್‌ಗಳು / ಸ್ಟೀಲ್ ಬಾರ್‌ಗಳು",
+  "Bundle structural steel/iron bars for ferrous scrap melting furnace.": "ಕಬ್ಬಿಣದ ರಾಡ್‌ಗಳನ್ನು ಕಟ್ಟುಗಳಾಗಿ ಕಟ್ಟಿ ಸ್ಕ್ರ್ಯಾಪ್ ಮರುಬಳಕೆಗೆ ನೀಡಿ.",
+  "Label Read": "ಓದಿದ ಲೇಬಲ್"
 }
