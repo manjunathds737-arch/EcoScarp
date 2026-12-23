@@ -184,10 +184,11 @@ def create_app():
             return resp, 200
         if request.args.get('ai') == '1':
             from utils.ai_engine import get_model_status
-            ai_status = get_model_status()
+            do_load = request.args.get('load') == '1'
+            ai_status = get_model_status(load=do_load)
             resp = jsonify({'service': 'EcoScrap', **ai_status})
             resp.headers['Cache-Control'] = 'no-store'
-            return resp, (200 if ai_status['ai_ready'] else 503)
+            return resp, (200 if (ai_status['ai_ready'] or not do_load) else 503)
         db_status = "connected"
         try:
             from db import execute_query
@@ -238,13 +239,17 @@ def create_app():
             return jsonify({'error': 'Login required'}), 401
 
         try:
-            from utils.ai_engine import classify_image, is_model_available
+            from utils.ai_engine import classify_image, is_model_available, get_last_model_error
 
             if not is_model_available():
+                detail = get_last_model_error()
+                err_msg = 'AI engine not available. ONNX model missing.'
+                if detail:
+                    err_msg = f'{err_msg} ({detail})'
                 return jsonify({
                     'success': False,
                     'model_available': False,
-                    'error': 'AI engine not available. ONNX model missing.',
+                    'error': err_msg,
                 }), 503
 
             image_file = request.files.get('image')
@@ -274,7 +279,9 @@ def create_app():
             from utils.i18n import translate, get_current_language
             cur_lang = get_current_language()
 
-            def _localize_obj(obj, _seen=set()):
+            def _localize_obj(obj, _seen=None):
+                if _seen is None:
+                    _seen = set()
                 if not isinstance(obj, dict) or id(obj) in _seen:
                     return
                 _seen.add(id(obj))
@@ -361,18 +368,6 @@ def create_app():
             title='Temporary Connection Issue',
             message='The server took a moment to respond. Please tap Retry to open the page properly.'
         ), 500
-
-    # ── Background AI + OCR Warmup (keeps cold-starts snappy) ─
-    if os.environ.get('ECOSCRAP_PREWARM', '1') == '1' and os.environ.get('FLASK_ENV') == 'production':
-        import threading
-        def _prewarm_models():
-            try:
-                from utils.ai_engine import _get_ai_sessions, _get_ocr_engine
-                _get_ai_sessions()
-                _get_ocr_engine()
-            except Exception:
-                pass
-        threading.Thread(target=_prewarm_models, daemon=True, name='ai-prewarm').start()
 
     return app
 

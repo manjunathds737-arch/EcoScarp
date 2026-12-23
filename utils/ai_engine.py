@@ -309,10 +309,12 @@ _waste_session = None
 _mobilenet_session = None
 _synset_labels = None
 _models_loaded = False
+_models_loading = False
 _MODEL_LOCK = threading.Lock()
 
 _ocr_engine = None
 _ocr_loaded = False
+_ocr_loading = False
 _OCR_LOCK = threading.Lock()
 
 _STOCK_WATERMARKS = frozenset({
@@ -328,12 +330,13 @@ _last_ocr_error = None
 
 def _get_ocr_engine():
     """Lazily initialize RapidOCR ONNX text reader in a thread-safe singleton."""
-    global _ocr_engine, _ocr_loaded, _last_ocr_error
+    global _ocr_engine, _ocr_loaded, _ocr_loading, _last_ocr_error
     if _ocr_loaded:
         return _ocr_engine
     with _OCR_LOCK:
         if _ocr_loaded:
             return _ocr_engine
+        _ocr_loading = True
         try:
             from rapidocr import RapidOCR
             logging.getLogger("RapidOCR").setLevel(logging.ERROR)
@@ -345,6 +348,7 @@ def _get_ocr_engine():
             logger.warning("RapidOCR unavailable (%s); continuing without OCR.", exc)
             _ocr_engine = None
         finally:
+            _ocr_loading = False
             _ocr_loaded = True
     return _ocr_engine
 
@@ -402,23 +406,24 @@ def _extract_image_labels(img: Image.Image) -> dict:
 
 
 def _get_ai_sessions():
-    """Load ONNX Runtime sessions for WasteWise and MobileNetV2 with thread safety and graph optimization."""
-    global _waste_session, _mobilenet_session, _synset_labels, _models_loaded, _last_model_error
+    """Load ONNX Runtime sessions for WasteWise and MobileNetV2 with thread safety (single-thread CPU safe)."""
+    global _waste_session, _mobilenet_session, _synset_labels, _models_loaded, _models_loading, _last_model_error
     if _models_loaded:
         return _waste_session, _mobilenet_session, _synset_labels
     with _MODEL_LOCK:
         if _models_loaded:
             return _waste_session, _mobilenet_session, _synset_labels
 
+        _models_loading = True
         errors = []
         try:
             import onnxruntime as ort
 
             opts = ort.SessionOptions()
             opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
             opts.inter_op_num_threads = 1
-            opts.intra_op_num_threads = 2
+            opts.intra_op_num_threads = 1
 
             # 1. WasteWise YOLOv8 Waste Classifier
             if _waste_session is None:
@@ -448,6 +453,7 @@ def _get_ai_sessions():
             _last_model_error = f"{type(exc).__name__}: {str(exc)[:180]}"
             logger.exception("Failed to initialize AI ONNX sessions: %s", exc)
         finally:
+            _models_loading = False
             _models_loaded = (_waste_session is not None) or (_mobilenet_session is not None)
 
     return _waste_session, _mobilenet_session, _synset_labels
@@ -459,18 +465,44 @@ def is_model_available() -> bool:
     return (w_sess is not None) or (mb_sess is not None)
 
 
-def get_model_status() -> dict:
-    """Return safe, path-free diagnostic status for AI & OCR sessions."""
-    w_sess, mb_sess, _ = _get_ai_sessions()
+def get_last_model_error() -> str | None:
+    """Return the last ONNX initialization error string, if any."""
+    return _last_model_error
+
+
+def get_model_status(load: bool = False) -> dict:
+    """Return safe, path-free diagnostic status for AI & OCR sessions (non-blocking by default)."""
+    import time as _time
+    load_ms = None
+    if load:
+        t0 = _time.perf_counter()
+        _get_ai_sessions()
+        load_ms = round((_time.perf_counter() - t0) * 1000, 1)
+
+    ocr_files = False
+    try:
+        import importlib.util
+        spec = importlib.util.find_spec("rapidocr")
+        if spec and spec.submodule_search_locations:
+            m_dir = Path(list(spec.submodule_search_locations)[0]) / "models"
+            ocr_files = m_dir.is_dir() and any(m_dir.glob("*.onnx"))
+    except Exception:
+        ocr_files = False
+
     return {
-        "ai_ready": (w_sess is not None) or (mb_sess is not None),
-        "waste_model_loaded": w_sess is not None,
-        "mobilenet_loaded": mb_sess is not None,
+        "ai_ready": (_waste_session is not None) or (_mobilenet_session is not None),
+        "models_loaded": _models_loaded,
+        "models_loading": _models_loading,
+        "waste_model_loaded": _waste_session is not None,
+        "mobilenet_loaded": _mobilenet_session is not None,
         "waste_file_exists": WASTE_MODEL_PATH.exists(),
         "mobilenet_file_exists": MOBILENET_MODEL_PATH.exists(),
         "synset_file_exists": SYNSET_PATH.exists(),
         "ocr_loaded": _ocr_engine is not None,
+        "ocr_loading": _ocr_loading,
         "ocr_attempted": _ocr_loaded,
+        "ocr_files_present": ocr_files,
+        "load_ms": load_ms,
         "last_model_error": _last_model_error,
         "last_ocr_error": _last_ocr_error,
     }
