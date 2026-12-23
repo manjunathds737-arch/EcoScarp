@@ -1137,6 +1137,12 @@ async function runAIAnalysis() {
       credentials: 'same-origin',
     });
 
+    const contentType = resp.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      showAIError(`AI server temporarily busy (HTTP ${resp.status}). Please tap Re-Analyse in a moment.`);
+      return;
+    }
+
     const data = await resp.json();
 
     if (!resp.ok || !data.success) {

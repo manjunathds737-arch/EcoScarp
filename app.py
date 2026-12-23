@@ -185,7 +185,8 @@ def create_app():
         if request.args.get('ai') == '1':
             from utils.ai_engine import get_model_status
             do_load = request.args.get('load') == '1'
-            ai_status = get_model_status(load=do_load)
+            do_ocr = request.args.get('ocr') == '1'
+            ai_status = get_model_status(load=do_load, test_ocr=do_ocr)
             resp = jsonify({'service': 'EcoScrap', **ai_status})
             resp.headers['Cache-Control'] = 'no-store'
             return resp, (200 if (ai_status['ai_ready'] or not do_load) else 503)

@@ -10,7 +10,11 @@ Multi-Engine Deep Neural Architecture:
 """
 
 import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 import io
+import gc
 import math
 import base64
 import json
@@ -329,7 +333,7 @@ _last_ocr_error = None
 
 
 def _get_ocr_engine():
-    """Lazily initialize RapidOCR ONNX text reader in a thread-safe singleton."""
+    """Lazily initialize memory-safe single-thread RapidOCR ONNX reader (safe on 512 MB hosts)."""
     global _ocr_engine, _ocr_loaded, _ocr_loading, _last_ocr_error
     if _ocr_loaded:
         return _ocr_engine
@@ -338,11 +342,28 @@ def _get_ocr_engine():
             return _ocr_engine
         _ocr_loading = True
         try:
+            try:
+                import cv2
+                cv2.setNumThreads(1)
+            except Exception:
+                pass
             from rapidocr import RapidOCR
             logging.getLogger("RapidOCR").setLevel(logging.ERROR)
-            _ocr_engine = RapidOCR()
+            # Crucial for Render Free (512 MB RAM / 0.1 vCPU):
+            # default RapidOCR uses use_cls=True (3rd model), max_side_len=2000, and threads=-1 (spawns host-core threads -> OOM!)
+            _ocr_engine = RapidOCR(params={
+                "Global.use_cls": False,
+                "Global.max_side_len": 560,
+                "Global.min_side_len": 30,
+                "Global.log_level": "error",
+                "Det.limit_side_len": 560,
+                "EngineConfig.onnxruntime.intra_op_num_threads": 1,
+                "EngineConfig.onnxruntime.inter_op_num_threads": 1,
+                "EngineConfig.onnxruntime.enable_cpu_mem_arena": False,
+                "EngineConfig.onnxruntime.enable_mem_pattern": False,
+            })
             _last_ocr_error = None
-            logger.info("RapidOCR ONNX label reader loaded successfully.")
+            logger.info("RapidOCR ONNX label reader loaded successfully (low-memory 1-thread mode).")
         except Exception as exc:
             _last_ocr_error = f"{type(exc).__name__}: {str(exc)[:160]}"
             logger.warning("RapidOCR unavailable (%s); continuing without OCR.", exc)
@@ -364,8 +385,9 @@ def _extract_image_labels(img: Image.Image) -> dict:
 
     try:
         work = img.convert("RGB")
-        work.thumbnail((640, 640), Image.Resampling.BILINEAR)
-        out = ocr(np.asarray(work), use_cls=False)
+        work.thumbnail((560, 560), Image.Resampling.BILINEAR)
+        out = ocr(np.asarray(work))
+        gc.collect()
         raw_txts = list(out.txts) if out and getattr(out, "txts", None) else []
         raw_scores = list(out.scores) if out and getattr(out, "scores", None) else []
 
@@ -424,6 +446,8 @@ def _get_ai_sessions():
             opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
             opts.inter_op_num_threads = 1
             opts.intra_op_num_threads = 1
+            opts.enable_cpu_mem_arena = False
+            opts.enable_mem_pattern = False
 
             # 1. WasteWise YOLOv8 Waste Classifier
             if _waste_session is None:
@@ -470,14 +494,40 @@ def get_last_model_error() -> str | None:
     return _last_model_error
 
 
-def get_model_status(load: bool = False) -> dict:
+def _read_linux_mem_mb() -> dict:
+    """Read current RSS and peak HWM from /proc/self/status on Linux (empty dict on Windows)."""
+    info = {}
+    try:
+        with open("/proc/self/status", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith(("VmRSS:", "VmHWM:")):
+                    parts = line.split()
+                    if len(parts) >= 2:
+                        info[parts[0].rstrip(":")] = round(int(parts[1]) / 1024.0, 1)
+    except Exception:
+        pass
+    return info
+
+
+def get_model_status(load: bool = False, test_ocr: bool = False) -> dict:
     """Return safe, path-free diagnostic status for AI & OCR sessions (non-blocking by default)."""
     import time as _time
     load_ms = None
+    ocr_ms = None
+    ocr_sample = None
     if load:
         t0 = _time.perf_counter()
         _get_ai_sessions()
         load_ms = round((_time.perf_counter() - t0) * 1000, 1)
+    if test_ocr:
+        t1 = _time.perf_counter()
+        from PIL import ImageDraw
+        sample_img = Image.new("RGB", (320, 90), (255, 255, 255))
+        draw = ImageDraw.Draw(sample_img)
+        draw.text((20, 32), "SULFURIC ACID", fill=(0, 0, 0))
+        res_ocr = _extract_image_labels(sample_img)
+        ocr_sample = res_ocr.get("texts", [])
+        ocr_ms = round((_time.perf_counter() - t1) * 1000, 1)
 
     ocr_files = False
     try:
@@ -503,6 +553,9 @@ def get_model_status(load: bool = False) -> dict:
         "ocr_attempted": _ocr_loaded,
         "ocr_files_present": ocr_files,
         "load_ms": load_ms,
+        "ocr_ms": ocr_ms,
+        "ocr_sample": ocr_sample,
+        "mem_mb": _read_linux_mem_mb(),
         "last_model_error": _last_model_error,
         "last_ocr_error": _last_ocr_error,
     }
