@@ -330,7 +330,6 @@ def _get_ocr_engine():
     with _OCR_LOCK:
         if _ocr_loaded:
             return _ocr_engine
-        _ocr_loaded = True
         try:
             from rapidocr import RapidOCR
             logging.getLogger("RapidOCR").setLevel(logging.ERROR)
@@ -339,6 +338,8 @@ def _get_ocr_engine():
         except Exception as exc:
             logger.warning("RapidOCR unavailable (%s); continuing without OCR.", exc)
             _ocr_engine = None
+        finally:
+            _ocr_loaded = True
     return _ocr_engine
 
 
@@ -402,7 +403,6 @@ def _get_ai_sessions():
     with _MODEL_LOCK:
         if _models_loaded:
             return _waste_session, _mobilenet_session, _synset_labels
-        _models_loaded = True
 
         try:
             import onnxruntime as ort
@@ -414,22 +414,30 @@ def _get_ai_sessions():
             opts.intra_op_num_threads = 2
 
             # 1. WasteWise YOLOv8 Waste Classifier
-            if WASTE_MODEL_PATH.exists():
-                _waste_session = ort.InferenceSession(str(WASTE_MODEL_PATH), opts)
-                logger.info("WasteWise YOLOv8 ONNX model loaded successfully.")
+            if _waste_session is None:
+                if WASTE_MODEL_PATH.exists():
+                    _waste_session = ort.InferenceSession(str(WASTE_MODEL_PATH), opts)
+                    logger.info("WasteWise YOLOv8 ONNX model loaded successfully.")
+                else:
+                    logger.error("WasteWise ONNX missing at %s", WASTE_MODEL_PATH)
 
             # 2. MobileNetV2 ImageNet Classifier
-            if MOBILENET_MODEL_PATH.exists() and SYNSET_PATH.exists():
-                with open(SYNSET_PATH, "r", encoding="utf-8") as f:
-                    _synset_labels = [
-                        line.strip().split(" ", 1)[1] if " " in line else line.strip()
-                        for line in f
-                    ]
-                _mobilenet_session = ort.InferenceSession(str(MOBILENET_MODEL_PATH), opts)
-                logger.info("MobileNetV2 ONNX model loaded successfully.")
+            if _mobilenet_session is None:
+                if MOBILENET_MODEL_PATH.exists() and SYNSET_PATH.exists():
+                    with open(SYNSET_PATH, "r", encoding="utf-8") as f:
+                        _synset_labels = [
+                            line.strip().split(" ", 1)[1] if " " in line else line.strip()
+                            for line in f
+                        ]
+                    _mobilenet_session = ort.InferenceSession(str(MOBILENET_MODEL_PATH), opts)
+                    logger.info("MobileNetV2 ONNX model loaded successfully.")
+                else:
+                    logger.error("MobileNetV2 ONNX or synset missing at %s", MOBILENET_MODEL_PATH)
 
         except Exception as exc:
-            logger.error("Failed to initialize AI ONNX sessions: %s", exc)
+            logger.exception("Failed to initialize AI ONNX sessions: %s", exc)
+        finally:
+            _models_loaded = (_waste_session is not None) or (_mobilenet_session is not None)
 
     return _waste_session, _mobilenet_session, _synset_labels
 
