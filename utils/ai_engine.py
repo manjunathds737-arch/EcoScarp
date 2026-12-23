@@ -322,9 +322,13 @@ _STOCK_WATERMARKS = frozenset({
 })
 
 
+_last_model_error = None
+_last_ocr_error = None
+
+
 def _get_ocr_engine():
     """Lazily initialize RapidOCR ONNX text reader in a thread-safe singleton."""
-    global _ocr_engine, _ocr_loaded
+    global _ocr_engine, _ocr_loaded, _last_ocr_error
     if _ocr_loaded:
         return _ocr_engine
     with _OCR_LOCK:
@@ -334,8 +338,10 @@ def _get_ocr_engine():
             from rapidocr import RapidOCR
             logging.getLogger("RapidOCR").setLevel(logging.ERROR)
             _ocr_engine = RapidOCR()
+            _last_ocr_error = None
             logger.info("RapidOCR ONNX label reader loaded successfully.")
         except Exception as exc:
+            _last_ocr_error = f"{type(exc).__name__}: {str(exc)[:160]}"
             logger.warning("RapidOCR unavailable (%s); continuing without OCR.", exc)
             _ocr_engine = None
         finally:
@@ -397,13 +403,14 @@ def _extract_image_labels(img: Image.Image) -> dict:
 
 def _get_ai_sessions():
     """Load ONNX Runtime sessions for WasteWise and MobileNetV2 with thread safety and graph optimization."""
-    global _waste_session, _mobilenet_session, _synset_labels, _models_loaded
+    global _waste_session, _mobilenet_session, _synset_labels, _models_loaded, _last_model_error
     if _models_loaded:
         return _waste_session, _mobilenet_session, _synset_labels
     with _MODEL_LOCK:
         if _models_loaded:
             return _waste_session, _mobilenet_session, _synset_labels
 
+        errors = []
         try:
             import onnxruntime as ort
 
@@ -419,6 +426,7 @@ def _get_ai_sessions():
                     _waste_session = ort.InferenceSession(str(WASTE_MODEL_PATH), opts)
                     logger.info("WasteWise YOLOv8 ONNX model loaded successfully.")
                 else:
+                    errors.append("wastewise_missing")
                     logger.error("WasteWise ONNX missing at %s", WASTE_MODEL_PATH)
 
             # 2. MobileNetV2 ImageNet Classifier
@@ -432,9 +440,12 @@ def _get_ai_sessions():
                     _mobilenet_session = ort.InferenceSession(str(MOBILENET_MODEL_PATH), opts)
                     logger.info("MobileNetV2 ONNX model loaded successfully.")
                 else:
+                    errors.append("mobilenet_or_synset_missing")
                     logger.error("MobileNetV2 ONNX or synset missing at %s", MOBILENET_MODEL_PATH)
 
+            _last_model_error = "; ".join(errors) if errors else None
         except Exception as exc:
+            _last_model_error = f"{type(exc).__name__}: {str(exc)[:180]}"
             logger.exception("Failed to initialize AI ONNX sessions: %s", exc)
         finally:
             _models_loaded = (_waste_session is not None) or (_mobilenet_session is not None)
@@ -446,6 +457,23 @@ def is_model_available() -> bool:
     """Return True if AI inference is available."""
     w_sess, mb_sess, _ = _get_ai_sessions()
     return (w_sess is not None) or (mb_sess is not None)
+
+
+def get_model_status() -> dict:
+    """Return safe, path-free diagnostic status for AI & OCR sessions."""
+    w_sess, mb_sess, _ = _get_ai_sessions()
+    return {
+        "ai_ready": (w_sess is not None) or (mb_sess is not None),
+        "waste_model_loaded": w_sess is not None,
+        "mobilenet_loaded": mb_sess is not None,
+        "waste_file_exists": WASTE_MODEL_PATH.exists(),
+        "mobilenet_file_exists": MOBILENET_MODEL_PATH.exists(),
+        "synset_file_exists": SYNSET_PATH.exists(),
+        "ocr_loaded": _ocr_engine is not None,
+        "ocr_attempted": _ocr_loaded,
+        "last_model_error": _last_model_error,
+        "last_ocr_error": _last_ocr_error,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1362,8 +1390,19 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels, ocr_i
     if top_waste_class == "metal" and top_waste_prob >= 0.40:
         has_paper_cues = (
             matched_paper is not None
-            or any(kw in top_mb_label.lower() for kw in ["paper", "book", "envelope", "page", "binder", "text", "sheet"])
+            or any(
+                kw in lbl.lower()
+                for lbl, p in mb_ranked[:3]
+                if p >= 0.06
+                for kw in ("paper", "book", "envelope", "page", "binder", "text", "sheet")
+            )
             or (feats["diffuse_paper_ratio"] > 0.40 and feats["silver_ratio"] < 0.20)
+            or (
+                feats["center_diffuse_paper_ratio"] >= 0.65
+                and feats["center_edge_density"] <= 0.08
+                and feats["copper_ratio"] < 0.02
+                and feats["brass_ratio"] < 0.02
+            )
         )
         if has_paper_cues:
             return {

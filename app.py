@@ -177,11 +177,17 @@ def create_app():
     # ── Health Check Endpoint ──────────────────────────────────
     @app.route('/health')
     def health_check():
-        """Health check endpoint for Render / Railway uptime monitoring (supports ?ping=1 fast wake ping)."""
+        """Health check endpoint for Render / Railway uptime monitoring (supports ?ping=1 and ?ai=1)."""
         if request.args.get('ping') == '1':
             resp = jsonify({'status': 'ok', 'service': 'EcoScrap'})
             resp.headers['Cache-Control'] = 'no-store'
             return resp, 200
+        if request.args.get('ai') == '1':
+            from utils.ai_engine import get_model_status
+            ai_status = get_model_status()
+            resp = jsonify({'service': 'EcoScrap', **ai_status})
+            resp.headers['Cache-Control'] = 'no-store'
+            return resp, (200 if ai_status['ai_ready'] else 503)
         db_status = "connected"
         try:
             from db import execute_query
