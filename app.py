@@ -271,8 +271,9 @@ def create_app():
             save_path = os.path.join(upload_dir, unique_filename)
             image_file.save(save_path)
 
-            # Run AI classification
-            result = classify_image(save_path)
+            # Run AI classification (prefers zero-RAM browser OCR text when provided)
+            client_ocr_text = (request.form.get('ocr_text') or '').strip()[:1000]
+            result = classify_image(save_path, client_ocr_text=client_ocr_text)
             result['temp_image_path'] = f"uploads/{unique_filename}"
             result['temp_filename'] = unique_filename
 

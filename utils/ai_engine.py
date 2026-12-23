@@ -332,9 +332,58 @@ _last_model_error = None
 _last_ocr_error = None
 
 
+def _is_server_ocr_enabled() -> bool:
+    """Enable heavy server-side RapidOCR only when explicitly enabled or off low-RAM Render hosts."""
+    env_flag = os.environ.get("ECOSCRAP_ENABLE_OCR", "").strip().lower()
+    if env_flag in ("1", "true", "yes"):
+        return True
+    if env_flag in ("0", "false", "no"):
+        return False
+    # Render Free enforces a hard 512 MB cgroup limit (RapidOCR spikes >450 MB & OOM-kills Gunicorn)
+    if os.environ.get("RENDER"):
+        return False
+    return True
+
+
+def _build_ocr_info(raw_txts, raw_scores=None) -> dict:
+    """Normalize raw OCR phrases/lines from either browser Tesseract.js or local RapidOCR."""
+    clean_phrases = []
+    tokens = set()
+    for idx, txt in enumerate(raw_txts or []):
+        score = float(raw_scores[idx]) if raw_scores is not None and idx < len(raw_scores) else 0.8
+        if score < 0.45:
+            continue
+        cleaned = re.sub(r"[^A-Za-z0-9\-/+. ]+", " ", str(txt)).strip()
+        if sum(ch.isalnum() for ch in cleaned) < 2:
+            continue
+        words = [
+            w for w in cleaned.lower().split()
+            if w not in _STOCK_WATERMARKS
+            and not any(wm in w for wm in ("shutt", "rstock", "istock", "getty", "alamy", "autten", ".com", ".net"))
+            and not (w.isdigit() and len(w) >= 5)
+        ]
+        if not words:
+            continue
+        phrase = " ".join(words).upper()
+        clean_phrases.append(phrase)
+        for w in words:
+            tokens.add(w.upper())
+
+    joined_upper = " ".join(clean_phrases)
+    display_label = " ".join(clean_phrases[:4])[:48].strip()
+    return {
+        "texts": clean_phrases,
+        "joined_upper": joined_upper,
+        "tokens": tokens,
+        "display_label": display_label,
+    }
+
+
 def _get_ocr_engine():
-    """Lazily initialize memory-safe single-thread RapidOCR ONNX reader (safe on 512 MB hosts)."""
+    """Lazily initialize memory-safe single-thread RapidOCR ONNX reader when server OCR is enabled."""
     global _ocr_engine, _ocr_loaded, _ocr_loading, _last_ocr_error
+    if not _is_server_ocr_enabled():
+        return None
     if _ocr_loaded:
         return _ocr_engine
     with _OCR_LOCK:
@@ -349,8 +398,6 @@ def _get_ocr_engine():
                 pass
             from rapidocr import RapidOCR
             logging.getLogger("RapidOCR").setLevel(logging.ERROR)
-            # Crucial for Render Free (512 MB RAM / 0.1 vCPU):
-            # default RapidOCR uses use_cls=True (3rd model), max_side_len=2000, and threads=-1 (spawns host-core threads -> OOM!)
             _ocr_engine = RapidOCR(params={
                 "Global.use_cls": False,
                 "Global.max_side_len": 560,
@@ -375,10 +422,7 @@ def _get_ocr_engine():
 
 
 def _extract_image_labels(img: Image.Image) -> dict:
-    """
-    Read visible printed text/labels on an item first via RapidOCR.
-    Filters stock watermarks and tiny single-character artifacts.
-    """
+    """Read visible printed text/labels via local RapidOCR when enabled."""
     ocr = _get_ocr_engine()
     if ocr is None:
         return {"texts": [], "joined_upper": "", "tokens": set(), "display_label": ""}
@@ -390,38 +434,7 @@ def _extract_image_labels(img: Image.Image) -> dict:
         gc.collect()
         raw_txts = list(out.txts) if out and getattr(out, "txts", None) else []
         raw_scores = list(out.scores) if out and getattr(out, "scores", None) else []
-
-        clean_phrases = []
-        tokens = set()
-        for idx, txt in enumerate(raw_txts):
-            score = float(raw_scores[idx]) if idx < len(raw_scores) else 0.8
-            if score < 0.45:
-                continue
-            cleaned = re.sub(r"[^A-Za-z0-9\-/+. ]+", " ", str(txt)).strip()
-            alnum_count = sum(ch.isalnum() for ch in cleaned)
-            if alnum_count < 2:
-                continue
-            words = [
-                w for w in cleaned.lower().split()
-                if w not in _STOCK_WATERMARKS
-                and not any(wm in w for wm in ("shutt", "rstock", "istock", "getty", "alamy", "autten", ".com", ".net"))
-                and not (w.isdigit() and len(w) >= 5)
-            ]
-            if not words:
-                continue
-            phrase = " ".join(words).upper()
-            clean_phrases.append(phrase)
-            for w in words:
-                tokens.add(w.upper())
-
-        joined_upper = " ".join(clean_phrases)
-        display_label = " ".join(clean_phrases[:4])[:48].strip()
-        return {
-            "texts": clean_phrases,
-            "joined_upper": joined_upper,
-            "tokens": tokens,
-            "display_label": display_label,
-        }
+        return _build_ocr_info(raw_txts, raw_scores)
     except Exception as exc:
         logger.debug("OCR extraction skipped: %s", exc)
         return {"texts": [], "joined_upper": "", "tokens": set(), "display_label": ""}
@@ -551,6 +564,7 @@ def get_model_status(load: bool = False, test_ocr: bool = False) -> dict:
         "ocr_loaded": _ocr_engine is not None,
         "ocr_loading": _ocr_loading,
         "ocr_attempted": _ocr_loaded,
+        "server_ocr_enabled": _is_server_ocr_enabled(),
         "ocr_files_present": ocr_files,
         "load_ms": load_ms,
         "ocr_ms": ocr_ms,
@@ -651,25 +665,18 @@ def extract_material_physics(img: Image.Image) -> dict:
     lap = np.abs(arr_g[1:-1, 1:-1] * 4 - arr_g[:-2, 1:-1] - arr_g[2:, 1:-1] - arr_g[1:-1, :-2] - arr_g[1:-1, 2:])
     sharpness = float(np.var(lap))
 
-    # Optional OpenCV straight/parallel line geometry (helps distinguish steel bars & cracked screens)
-    hough_line_count = 0
-    parallel_line_peak = 0
-    try:
-        import cv2
-        gray_u8 = np.asarray(small.resize((160, 160), Image.Resampling.BILINEAR).convert("L"), dtype=np.uint8)
-        canny = cv2.Canny(gray_u8, 60, 160)
-        lines = cv2.HoughLinesP(canny, 1, np.pi / 180.0, threshold=35, minLineLength=40, maxLineGap=8)
-        if lines is not None:
-            hough_line_count = int(len(lines))
-            if hough_line_count >= 4:
-                angs = [
-                    abs(float(np.degrees(np.arctan2(y2 - y1, x2 - x1)))) % 180.0
-                    for x1, y1, x2, y2 in lines.reshape(-1, 4)
-                ]
-                hist, _ = np.histogram(angs, bins=18, range=(0, 180))
-                parallel_line_peak = int(np.max(hist))
-    except Exception:
-        pass
+    # Pure-NumPy gradient orientation stats (0 MB OpenCV overhead; separates parallel bars & PCB grids)
+    g160 = np.asarray(small.resize((160, 160), Image.Resampling.BILINEAR).convert("L"), dtype=np.float32)
+    gx = g160[1:-1, 2:] - g160[1:-1, :-2]
+    gy = g160[2:, 1:-1] - g160[:-2, 1:-1]
+    mag = np.hypot(gx, gy)
+    strong_mask = mag > 45.0
+    strong_edge_ratio = float(np.mean(strong_mask))
+    orient_peak = 0.0
+    if strong_edge_ratio > 0.01:
+        angs = np.degrees(np.arctan2(gy[strong_mask], gx[strong_mask])) % 180.0
+        hist, _ = np.histogram(angs, bins=18, range=(0.0, 180.0))
+        orient_peak = float(np.max(hist) / max(1, int(np.sum(strong_mask))))
 
     return {
         **full_stats,
@@ -683,8 +690,8 @@ def extract_material_physics(img: Image.Image) -> dict:
         "edge_density": edge_density,
         "center_edge_density": center_edge_density,
         "sharpness": sharpness,
-        "hough_line_count": hough_line_count,
-        "parallel_line_peak": parallel_line_peak,
+        "strong_edge_ratio": strong_edge_ratio,
+        "orient_peak": orient_peak,
     }
 
 
@@ -1208,7 +1215,7 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels, ocr_i
 
     # Tier 1a: Strong PCB / Motherboard Trace Check (prevents PCB piles like E-waste/chips from mimicking Hard Disk Drives)
     is_strong_green_pcb = (feats["green_pcb_ratio"] > 0.12 and feats["edge_density"] > 0.20)
-    is_strong_blue_pcb = (feats["blue_pcb_ratio"] > 0.22 and feats["edge_density"] > 0.25 and feats["hough_line_count"] >= 70)
+    is_strong_blue_pcb = (feats["blue_pcb_ratio"] > 0.22 and feats["edge_density"] > 0.25 and feats["strong_edge_ratio"] >= 0.22)
     if is_strong_green_pcb or is_strong_blue_pcb:
         conf = float(round(min(89.0 + (feats["green_pcb_ratio"] + feats["blue_pcb_ratio"]) * 18.0, 98.5), 1))
         return {
@@ -1219,6 +1226,24 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels, ocr_i
             "raw_label": "Printed Circuit Board / Motherboard",
             "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (Deep CNN + Solder Mask Spectrum)",
+        }
+
+    # Tier 1a2: Visual Hazard Drum Safeguard (even when OCR is unavailable/offline)
+    if (
+        feats["hazard_yellow_ratio"] >= 0.22
+        and feats["kraft_ratio"] < 0.08
+        and feats["green_pcb_ratio"] < 0.08
+        and not matched_device
+        and not is_unrelated
+    ):
+        return {
+            "cat_key": "special_handling",
+            "sub_key": "hazardous_items",
+            "item_key": "radioactive_waste",
+            "score": 88.0,
+            "raw_label": "High-Visibility Yellow Hazard Containment Visual Cue",
+            "detected_label": detected_lbl,
+            "engine": "Multi-Engine Precision Waste AI (Hazard Color & Drum Safety Guard)",
         }
 
     # Tier 1b: Brass Plumbing / Tap Alloy Check (stops golden brass taps from mimicking LED Bulbs or Soap Dispensers)
@@ -1326,8 +1351,8 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels, ocr_i
     # Tier 2c: Cracked Smartphone / Broken Glass Device Detector (prevents shattered dark/blue glass from matching Paper)
     has_glass_slab = (
         feats["center_dark_screen_ratio"] >= 0.16
-        or (feats["blue_pcb_ratio"] >= 0.18 and feats["silver_ratio"] >= 0.30 and feats["center_edge_density"] >= 0.16 and feats["hough_line_count"] < 55)
-        or (feats["dark_screen_ratio"] >= 0.07 and feats["center_edge_density"] >= 0.20 and feats["hough_line_count"] >= 28)
+        or (feats["blue_pcb_ratio"] >= 0.18 and feats["silver_ratio"] >= 0.30 and feats["center_edge_density"] >= 0.16 and feats["strong_edge_ratio"] < 0.22)
+        or (feats["dark_screen_ratio"] >= 0.07 and feats["center_edge_density"] >= 0.20 and feats["orient_peak"] >= 0.16)
     )
     is_cracked_phone = (
         not matched_paper
@@ -1352,8 +1377,8 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels, ocr_i
 
     # Tier 2d: Structural Ferrous Bar / Iron Rod Detector (prevents ribbed iron bars from matching Battery)
     is_ferrous_rods = (
-        feats["parallel_line_peak"] >= 14
-        and feats["hough_line_count"] >= 20
+        feats["orient_peak"] >= 0.22
+        and feats["strong_edge_ratio"] >= 0.10
         and feats["copper_ratio"] < 0.025
         and feats["brass_ratio"] < 0.025
         and feats["green_pcb_ratio"] < 0.025
@@ -1369,7 +1394,7 @@ def _classify_region(img: Image.Image, waste_sess, mb_sess, synset_labels, ocr_i
             "sub_key": "ferrous_metals",
             "item_key": "iron_rods",
             "score": 84.0,
-            "raw_label": f"Parallel Metallic Bars / Iron Rods (lines={feats['hough_line_count']})",
+            "raw_label": f"Parallel Metallic Bars / Iron Rods (orient_peak={feats['orient_peak']:.2f})",
             "detected_label": detected_lbl,
             "engine": "Multi-Engine Precision Waste AI (Ferrous Parallel Geometry Detector)",
         }
@@ -1726,7 +1751,7 @@ def _classify_with_gemini(image_path: str, orig_img: Image.Image) -> dict | None
 # ---------------------------------------------------------------------------
 # PUBLIC ENTRYPOINT API: classify_image
 # ---------------------------------------------------------------------------
-def classify_image(image_path: str) -> dict:
+def classify_image(image_path: str, client_ocr_text: str = "") -> dict:
     """
     Main Classification Pipeline:
     - Preprocessing with aspect ratio preservation (letterbox).
@@ -1775,8 +1800,12 @@ def classify_image(image_path: str) -> dict:
                 "raw_top5": [],
             }
 
-        # 1. Read printed labels first (OCR), then detect salient candidate regions
-        primary_ocr = _extract_image_labels(orig_img)
+        # 1. Read printed labels first (prefer 0-MB-RAM browser Tesseract.js text, fallback to local RapidOCR if enabled)
+        if client_ocr_text and str(client_ocr_text).strip():
+            raw_lines = [ln.strip() for ln in re.split(r"[\r\n|]+", str(client_ocr_text)) if ln.strip()]
+            primary_ocr = _build_ocr_info(raw_lines)
+        else:
+            primary_ocr = _extract_image_labels(orig_img)
         regions = detect_salient_regions(orig_img, max_objects=4)
 
         all_detections: list[dict] = []
@@ -1898,10 +1927,11 @@ def classify_image(image_path: str) -> dict:
             w_out = waste_sess.run(None, {waste_sess.get_inputs()[0].name: arr_lb.transpose(2, 0, 1)[np.newaxis]})[0][0]
             raw_top5 = [{"label": f"Material: {c.title()}", "score": float(round(float(p) * 100.0, 1))} for c, p in sorted(zip(WASTE_CLASSES, w_out), key=lambda x: x[1], reverse=True)[:5]]
 
+        ocr_label_tag = "Browser/Local OCR + " if (primary_ocr and primary_ocr.get("joined_upper")) else ""
         return {
             "success": True,
             "model_available": True,
-            "engine": "Label-First OCR + Dual-Engine ONNX Waste AI (RapidOCR PP-OCRv6 + WasteWise YOLOv8 + MobileNetV2 + OpenCV Physics)",
+            "engine": f"{ocr_label_tag}Dual-Engine ONNX Waste AI (WasteWise YOLOv8 + MobileNetV2 + NumPy Physics)",
             "is_mixed_waste": is_mixed,
             "object_count": object_count,
             "primary": primary,

@@ -13,5 +13,4 @@ packaging==26.3
 pillow==13.0.0
 protobuf==7.36.2
 python-dotenv==1.2.4
-rapidocr>=3.10.0
 Werkzeug==3.1.9
