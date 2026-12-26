@@ -29,6 +29,7 @@ _SKIP_SESSION_ENDPOINTS = frozenset({
     'main.pwa_service_worker',
     'language.js_translations',
     'health_check',
+    'ping_check',
 })
 
 
@@ -174,14 +175,19 @@ def create_app():
 
         return response
 
-    # ── Health Check Endpoint ──────────────────────────────────
+    # ── Zero-Dependency Liveness & Health Check Endpoints ─────
+    @app.route('/ping')
+    def ping_check():
+        """Ultra-fast liveness endpoint for Render healthCheckPath & external 24/7 monitors (no DB/AI)."""
+        resp = jsonify({'status': 'ok', 'service': 'EcoScrap'})
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp, 200
+
     @app.route('/health')
     def health_check():
         """Health check endpoint for Render / Railway uptime monitoring (supports ?ping=1 and ?ai=1)."""
         if request.args.get('ping') == '1':
-            resp = jsonify({'status': 'ok', 'service': 'EcoScrap'})
-            resp.headers['Cache-Control'] = 'no-store'
-            return resp, 200
+            return ping_check()
         if request.args.get('ai') == '1':
             from utils.ai_engine import get_model_status
             do_load = request.args.get('load') == '1'
@@ -193,17 +199,19 @@ def create_app():
         db_status = "connected"
         try:
             from db import execute_query
-            execute_query("SELECT 1", fetchone=True)
+            execute_query("SELECT 1", fetchone=True, retries=0)
         except Exception as e:
-            db_status = f"error: {str(e)}"
+            db_status = f"error: {type(e).__name__}: {str(e)}"
 
         is_healthy = (db_status == "connected")
-        return jsonify({
+        resp = jsonify({
             'status': 'healthy' if is_healthy else 'degraded',
             'database': db_status,
             'service': 'EcoScrap',
             'environment': Config.ENV
-        }), (200 if is_healthy else 503)
+        })
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp, (200 if is_healthy else 503)
 
     # ── API: Price Estimation (used by listing forms) ─────────
     from utils.price_estimator import estimate_price

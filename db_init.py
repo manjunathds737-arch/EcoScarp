@@ -9,13 +9,14 @@ Usage:
 import os
 import sys
 import json
+import time
 from pathlib import Path
 
 # Use a single connection during one-shot initialization
 os.environ.setdefault('DB_POOL_SIZE', '1')
 
 from config import Config
-from db import execute_query, get_db, cache_delete_prefix
+from db import execute_query, get_db, _reset_pool, cache_delete_prefix
 from utils.auth_helpers import hash_password
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -26,7 +27,36 @@ def log(msg):
     print(msg, flush=True)
 
 
-def init_database():
+def _is_non_fatal(explicit_flag=None) -> bool:
+    """Allow Gunicorn to boot on cloud hosts even if MySQL has a transient outage at startup."""
+    if explicit_flag is not None:
+        return bool(explicit_flag)
+    if '--non-fatal' in sys.argv:
+        return True
+    return bool(os.getenv('RENDER') or os.getenv('ECOSCRAP_NON_FATAL_DB_INIT', '').lower() in ('1', 'true', 'yes'))
+
+
+def _wait_for_db_connection(max_attempts=4):
+    """Try connecting to MySQL with short exponential backoff; return connection or last error."""
+    last_err = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            conn = get_db()
+            return conn, None
+        except Exception as e:
+            last_err = e
+            log(f"  DB connect attempt {attempt}/{max_attempts} failed: {type(e).__name__}: {e}")
+            _reset_pool()
+            if attempt < max_attempts:
+                wait_s = min(2 * attempt, 8)
+                log(f"  Retrying in {wait_s}s...")
+                time.sleep(wait_s)
+    return None, last_err
+
+
+def init_database(non_fatal=None):
+    non_fatal = _is_non_fatal(non_fatal)
+    max_attempts = int(os.getenv('DB_INIT_RETRY_ATTEMPTS', '3'))
     log("=" * 60)
     log("EcoScrap Database Safe Initializer")
     log("=" * 60)
@@ -37,11 +67,14 @@ def init_database():
             "ERROR: DATABASE_URL is not a valid MySQL URI (must start with mysql://). "
             "Set it to your Aiven/TiDB Service URI in Render -> Environment."
         )
+        if non_fatal:
+            log("WARNING: Starting in degraded mode so /health exposes this configuration error.")
+            return False
         sys.exit(1)
 
     log(
         f"Target MySQL: host={Config.DB_HOST} port={Config.DB_PORT} "
-        f"db={Config.DB_NAME} ssl_disabled={Config.DB_SSL_DISABLED}"
+        f"db={Config.DB_NAME} ssl_disabled={Config.DB_SSL_DISABLED} non_fatal={non_fatal}"
     )
 
     # Fast-path check for restarts when schema, 50 seed items, 150 active rates & admin already exist
@@ -52,13 +85,15 @@ def init_database():
                  (SELECT COUNT(*) FROM item_types) AS icnt,
                  (SELECT COUNT(*) FROM price_rates WHERE is_active = 1 AND valid_from > '2026-11-07') AS rcnt,
                  (SELECT COUNT(*) FROM users WHERE role = 'admin') AS acnt""",
-            fetchone=True
+            fetchone=True,
+            retries=0,
         )
         if fast and fast.get('tcnt', 0) >= 13 and fast.get('icnt', 0) >= 50 and fast.get('rcnt', 0) >= 150 and fast.get('acnt', 0) >= 1:
             log("Database schema and 50-item seed data already initialized (fast-path).")
             return True
-    except Exception:
-        pass
+    except Exception as e:
+        _reset_pool()
+        log(f"  Fast-path check skipped: {type(e).__name__}: {e}")
 
     # 1. Execute schema.sql
     schema_file = BASE_DIR / 'schema.sql'
@@ -72,11 +107,13 @@ def init_database():
 
     # Split statements by semicolon
     statements = [stmt.strip() for stmt in sql_content.split(';') if stmt.strip()]
-    try:
-        conn = get_db()
-    except Exception as e:
-        log(f"ERROR: Could not connect to MySQL: {e}")
+    conn, conn_err = _wait_for_db_connection(max_attempts=max_attempts)
+    if conn is None:
+        log(f"ERROR: Could not connect to MySQL after {max_attempts} attempts: {conn_err}")
         log("Check DATABASE_URL, cloud MySQL status (Running/Active), and SSL settings.")
+        if non_fatal:
+            log("WARNING: Continuing startup in degraded mode so Gunicorn binds $PORT instead of exiting with status 1.")
+            return False
         sys.exit(1)
 
     cursor = conn.cursor()
@@ -266,4 +303,13 @@ def init_database():
     return True
 
 if __name__ == '__main__':
-    init_database()
+    try:
+        ok = init_database()
+        if not ok and not _is_non_fatal():
+            sys.exit(1)
+    except Exception as exc:
+        log(f"ERROR during db_init: {type(exc).__name__}: {exc}")
+        if _is_non_fatal():
+            log("WARNING: Continuing startup in degraded mode so Gunicorn stays online.")
+            sys.exit(0)
+        sys.exit(1)

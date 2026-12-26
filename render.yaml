@@ -3,8 +3,8 @@ services:
     name: ecoscrap
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: python -u db_init.py && gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --keep-alive 5 --timeout 120
-    healthCheckPath: /health
+    startCommand: python -u db_init.py --non-fatal && gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --keep-alive 5 --timeout 120 --graceful-timeout 30
+    healthCheckPath: /ping
     plan: free
     autoDeploy: true
     envVars:

@@ -2,15 +2,36 @@ name: Keep EcoScrap Awake 24/7
 
 on:
   schedule:
-    # Pings /health?ping=1 every 5 minutes to prevent Render Free 15-minute idle sleep
+    # Note: GitHub Actions cron is best-effort and may be delayed past 15 min on free repos.
+    # Pair with a dedicated 5-min pinger (cron-job.org / UptimeRobot) pointed at /ping for true 24/7 uptime.
     - cron: '*/5 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: keep-alive-ecoscrap
+  cancel-in-progress: true
 
 jobs:
   keep-awake:
     runs-on: ubuntu-latest
+    timeout-minutes: 4
     steps:
-      - name: Ping EcoScrap Render Health Endpoint
+      - name: Wake & Ping EcoScrap (/ping)
         run: |
-          curl -fsS --retry 2 --retry-delay 5 --max-time 45 "https://ecoscarp.onrender.com/health?ping=1"
-          echo ""
+          set -e
+          URL="https://ecoscarp.onrender.com/ping"
+          echo "Fast check: $URL"
+          if curl -fsS --connect-timeout 10 --max-time 15 -w "\nHTTP %{http_code} in %{time_total}s\n" "$URL"; then
+            echo "EcoScrap is already awake."
+          else
+            echo "Service appears asleep or slow — sending extended wake-up request (up to 95s)..."
+            curl -fsS --connect-timeout 15 --max-time 95 --retry 1 --retry-delay 10 --retry-all-errors \
+              -w "\nHTTP %{http_code} in %{time_total}s\n" "$URL"
+          fi
+
+      - name: Check Database Health (informational)
+        continue-on-error: true
+        run: |
+          curl -sS --connect-timeout 10 --max-time 20 \
+            -w "\nDB_HEALTH HTTP %{http_code} in %{time_total}s\n" \
+            "https://ecoscarp.onrender.com/health"

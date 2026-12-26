@@ -105,13 +105,14 @@ def _is_transient_disconnect(err) -> bool:
     return isinstance(err, (mysql.connector.InterfaceError, mysql.connector.OperationalError))
 
 
-def execute_query(query, params=None, fetchone=False, fetchall=False, commit=False):
+def execute_query(query, params=None, fetchone=False, fetchall=False, commit=False, retries=2):
     """
     Execute a SQL query and return the result.
-    Safely discards dead sockets and retries up to 2 times on transient disconnects/SSL/pool errors.
+    Safely discards dead sockets and retries up to `retries` times on transient disconnects/SSL/pool errors.
     """
     last_err = None
-    for attempt in range(3):
+    attempts = max(1, int(retries) + 1)
+    for attempt in range(attempts):
         conn = None
         cursor = None
         discard_conn = False
@@ -149,7 +150,7 @@ def execute_query(query, params=None, fetchone=False, fetchall=False, commit=Fal
                     pass
             if _is_transient_disconnect(e):
                 discard_conn = True
-                if attempt < 2:
+                if attempt < attempts - 1:
                     if isinstance(e, PoolError) or attempt == 1:
                         _reset_pool()
                     time.sleep(0.15 if attempt == 0 else 0.35)
